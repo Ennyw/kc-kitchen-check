@@ -22,5 +22,11 @@ Data stays on the device in the browser's localStorage. A busy site makes about 
 ## Run it
 Open `index.html` in Chrome, Edge or Safari. On a tablet, use "Add to Home Screen" for a full-screen app.
 
+## Voice
+The mic in **Tell KC** uses Claude's dictation inside the Claude app. Elsewhere it uses the browser's built-in speech recognition (Chrome, Edge, Safari). Chrome and Edge send the audio to their own speech service to turn it into text.
+
+## Licence
+MIT. Use it, change it and share it. See [LICENSE](LICENSE).
+
 ## Status
 This is a demo and pilot build. It is not a substitute for your own food-safety management system or a HACCP review.

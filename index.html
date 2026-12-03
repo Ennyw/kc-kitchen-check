@@ -1594,6 +1594,24 @@ if(EMBED){
   try{claude.use('sample').then(s=>{sampleFn=s||null}).catch(()=>{})}catch(e){}
   try{claude.use('dictation').then(d=>{dictation=d||null}).catch(()=>{})}catch(e){}
 }
+// fallback: the browser's own speech recognition (Chrome, Edge, Safari), wrapped to look like Claude's dictation
+function webSpeech(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  let rec=null,on=false;const L={p:new Set,f:new Set,s:new Set};
+  const sub=(set,fn)=>{set.add(fn);return()=>set.delete(fn)},emit=(set,v)=>set.forEach(f=>{try{f(v)}catch(_){}});
+  const CODES={'not-allowed':'not_granted','service-not-allowed':'not_granted',network:'upstream_error','audio-capture':'unavailable','no-speech':'stopped',aborted:'viewer_stopped'};
+  return{onPartial:fn=>sub(L.p,fn),onFinal:fn=>sub(L.f,fn),onState:fn=>sub(L.s,fn),active:()=>on,
+    start(o={}){return new Promise((res,rej)=>{
+      let reason='stopped';rec=new SR();rec.lang=o.language||'en-GB';rec.interimResults=true;rec.continuous=true;
+      rec.onstart=()=>{on=true;emit(L.s,{state:'listening'});res()};
+      rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)emit(L.f,{text:r[0].transcript.trim()+' '});else interim+=r[0].transcript}emit(L.p,{text:interim})};
+      rec.onerror=e=>{reason=CODES[e.error]||'upstream_error';if(!on)rej({code:reason==='not_granted'?'not_granted':'unavailable'})};
+      rec.onend=()=>{const was=on;on=false;rec=null;if(was)emit(L.s,{state:'idle',reason})};
+      try{rec.start()}catch(e){rej({code:'unavailable'})}})},
+    stop(){try{rec&&rec.stop()}catch(_){}return Promise.resolve()}};
+}
+let browserVoice;
+const voice=()=>dictation||(browserVoice===undefined?(browserVoice=webSpeech()):browserVoice);
 const norm=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/[-\/]/g,' ').replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ').trim();
 const GENERIC=new Set(['fridge','freezer','chiller','the','and','of','a','an','in','on','bar','for','with','portion','each','glass','pint','bottle']);
 // pick the list entry whose name best matches some words
@@ -1717,6 +1735,7 @@ function resolveActs(acts){
   });
 }
 A.tell=()=>{
+  const dictation=voice();
   let base='',entries=[],busy=null;
   const ex=['Walk-in chiller 3 degrees, dessert fridge 4.5','Binned 2 beef burgers, dropped on the floor','Spilt a pint of lager','Pork belly probed at 82','Coleslaw on the salad bar is 6 degrees','3 bags of chips left, order 20 chips'];
   modal(`${mh('Tell KC','Say or type what you did. Nothing is saved until you check it.')}
