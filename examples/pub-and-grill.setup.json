@@ -1,0 +1,43 @@
+{
+ "kc": "kitchen-setup",
+ "v": 1,
+ "made": "2026-12-03T00:00:00.000Z",
+ "from": "Example pub & grill",
+ "settings": {
+  "type": "pub",
+  "accent": "#1b6a4d",
+  "probeName": "Grill probes",
+  "modules": { "grill": true, "rotis": true, "salad": true, "cooling": true, "order": true, "bar": true },
+  "lists": { "opening": false, "cleaning": true, "closing": true },
+  "schedule": { "openAt": "07:00", "closeAt": "23:00", "amBy": "08:00", "openBy": "08:00", "deliveryBy": "09:30", "cleanBy": "14:30", "pmBy": "17:00", "closeBy": "23:30" },
+  "units": [
+   { "id": "u1", "name": "Walk-in chiller", "type": "fridge" },
+   { "id": "u2", "name": "Grill under-counter", "type": "fridge" },
+   { "id": "u3", "name": "Salad bar", "type": "display" },
+   { "id": "u4", "name": "Dessert fridge", "type": "fridge" },
+   { "id": "u5", "name": "Walk-in freezer", "type": "freezer" }
+  ],
+  "grillItems": [
+   { "name": "Beef burger", "target": 75 },
+   { "name": "Chicken breast", "target": 75 },
+   { "name": "Gammon steak", "target": 75 },
+   { "name": "Pork ribs", "target": 75 }
+  ],
+  "services": [ { "name": "Lunch", "from": "11:30", "to": "15:00" }, { "name": "Dinner", "from": "17:00", "to": "21:30" } ],
+  "saladItems": [ "Coleslaw", "Potato salad", "Pasta salad", "Grated cheese", "Cherry tomatoes" ],
+  "saladTimes": { "am": "12:00", "pm": "18:00" },
+  "waste": {
+   "food": [ { "name": "Beef burger patty", "unit": "each", "cost": 0.85 }, { "name": "Rotisserie chicken (half)", "unit": "half bird", "cost": 2.1 }, { "name": "Chips", "unit": "portion", "cost": 0.35 } ],
+   "bar": [ { "name": "Lager", "unit": "pint", "cost": 1.45 }, { "name": "House wine", "unit": "175ml", "cost": 1.3 } ]
+  },
+  "rotis": { "cookMins": 80, "holdMins": 90, "checkEvery": 30, "spits": 4, "defaultQty": 10 }
+ },
+ "suppliers": [ { "id": "s1", "name": "Main wholesaler", "cutoff": "20:00", "days": [1, 3, 5] } ],
+ "stock": [
+  { "id": "k1", "name": "Iceberg lettuce", "code": "", "cat": "Fresh fruit & veg", "sup": "s1", "unit": "each", "par": 12, "onHand": 0 },
+  { "id": "k2", "name": "Whole chickens (rotisserie)", "code": "", "cat": "Raw meat & poultry", "sup": "s1", "unit": "case of 10", "par": 10, "onHand": 0 },
+  { "id": "k3", "name": "Beef burgers 6oz", "code": "", "cat": "Raw meat & poultry", "sup": "s1", "unit": "case of 48", "par": 4, "onHand": 0 },
+  { "id": "k4", "name": "Chips", "code": "", "cat": "Frozen", "sup": "s1", "unit": "2.5kg bag", "par": 24, "onHand": 0 },
+  { "id": "k5", "name": "Brioche buns", "code": "", "cat": "Bakery", "sup": "s1", "unit": "pack of 24", "par": 8, "onHand": 0 }
+ ]
+}

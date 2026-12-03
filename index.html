@@ -600,6 +600,8 @@ nav a.on .badge{background:#fff;color:var(--fail)}
 .sw.custom{display:grid;place-items:center;background:conic-gradient(#e11d48,#f59e0b,#22c55e,#06b6d4,#6366f1,#e11d48);cursor:pointer;overflow:hidden}
 .sw.custom input{opacity:0;width:100%;height:100%;cursor:pointer}
 .toggle.mod{align-items:flex-start}.toggle.mod span b{display:block;font-weight:600}.toggle.mod span small{display:block;font-size:12.5px}
+.wz-import{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:0 0 14px;border:1px dashed var(--line);border-radius:10px;font-size:14px}
+.wzday{display:grid;gap:6px}.wzday label{display:flex;align-items:center;gap:12px}.wzday .inp{width:auto;flex:0 0 auto}.wzday .off{opacity:.4;text-decoration:line-through}
 .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
 .tpl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r);background:#fff;position:relative}
 .tpl i{width:18px;height:4px;border-radius:1px;margin-bottom:8px}
@@ -818,6 +820,33 @@ function applyTemplate(key,st=state){
   delete S.checklists;st.orderQty={};if(!S.modules.rotis)st.batches=[];
 }
 function applyTheme(){document.documentElement.style.setProperty('--brand',state.settings.accent||'#1b6a4d')}
+/* ---- the day's timeline, worked out from when the kitchen opens for work ---- */
+const s2m=s=>{const[h,m]=String(s||'0:0').split(':').map(Number);return(h||0)*60+(m||0)},m2s=m=>{m=Math.max(0,Math.min(1439,m));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const DAY_STEPS=[['amBy','Fridge & freezer temps'],['deliveryBy','Deliveries checked (delivery days)'],['openBy','Opening checks','opening'],['cleanBy','Daily cleaning','cleaning'],['pmBy','PM fridge & freezer temps'],['closeBy','Closing checks','closing']];
+function planDay(open,close){const o=s2m(open),c=s2m(close)<o?1439:s2m(close);
+  return{openAt:m2s(o),closeAt:m2s(c),amBy:m2s(o+60),openBy:m2s(o+60),deliveryBy:m2s(o+150),cleanBy:m2s(Math.max(o+420,s2m('14:30'))),pmBy:m2s(Math.max(o+600,s2m('17:00'))),closeBy:m2s(c+30)}}
+/* ---- kitchen set-up files: the organisation of a kitchen, without records, staff or the site name ---- */
+const SETUP_KEYS=['type','accent','probeName','modules','lists','schedule','units','grillItems','services','saladItems','saladTimes','waste','rotis','checklists'];
+function setupFile(){const S=state.settings;
+  return JSON.stringify({kc:'kitchen-setup',v:1,made:new Date().toISOString(),from:S.site,settings:Object.fromEntries(SETUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,S[k]])),suppliers:state.suppliers,stock:state.stock.map(k=>({...k,onHand:0}))},null,1)}
+function readSetup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+  i.onchange=async()=>{const f=i.files[0];if(!f)return res(null);
+    try{const j=JSON.parse(await f.text()),S=j&&j.settings;if(j.kc!=='kitchen-setup'||!S||typeof S!=='object')throw 0;
+      if(!Array.isArray(S.units||[])||!Array.isArray(j.suppliers||[])||!Array.isArray(j.stock||[]))throw 0;cleanSetup(j);res(j)}
+    catch(e){toast("That file isn't a KC kitchen set-up",'warn');res(null)}};i.click()})}
+// a set-up file comes from outside the app: keep only values the app can show safely
+function cleanSetup(j){const J=j.settings,tm=/^\d\d:\d\d$/;
+  if(J.accent&&!/^#[0-9a-f]{6}$/i.test(J.accent))delete J.accent;if(J.type&&!TEMPLATES[J.type])delete J.type;
+  if(J.schedule)J.schedule=Object.fromEntries(Object.entries(J.schedule).filter(([k,v])=>DAY_STEPS.some(s=>s[0]===k)||k==="openAt"||k==="closeAt").filter(([k,v])=>tm.test(v)));
+  if(J.saladTimes&&!Object.values(J.saladTimes).every(v=>tm.test(v)))delete J.saladTimes;
+  (J.services||[]).forEach(s=>{if(!tm.test(s.from))s.from='12:00';if(!tm.test(s.to))s.to='14:00'});
+  (j.suppliers||[]).forEach(s=>{if(!tm.test(s.cutoff))s.cutoff='20:00'})}
+function applySetup(j,st=state){const S=st.settings,D=defaults().settings;cleanSetup(j);
+  SETUP_KEYS.forEach(k=>{if(j.settings[k]!==undefined)S[k]=j.settings[k]});
+  S.schedule={...D.schedule,...(S.schedule||{})};if(!S.lists)S.lists={...D.lists};
+  if(Array.isArray(j.suppliers)&&j.suppliers.length)st.suppliers=j.suppliers.map(s=>({...s,days:Array.isArray(s.days)?s.days:[]}));
+  if(Array.isArray(j.stock))st.stock=j.stock.map(k=>({...k,onHand:+k.onHand||0}));
+  st.orderQty={};if(!S.modules?.rotis)st.batches=[]}
 // checklists: the built-in lists (minus rotisserie lines if that module is off), or the site's own edited lists
 const BASE_CL=Object.fromEntries(Object.entries(CHECKLISTS).map(([k,v])=>[k,v.items]));
 function applyChecklists(){
@@ -867,7 +896,7 @@ function defaults(){
         {id:'u5',name:'Bar fridge',type:'fridge'},{id:'u6',name:'Walk-in freezer',type:'freezer'},
         {id:'u7',name:'Chest freezer',type:'freezer'}],
       rotis:{cookMins:80,holdMins:90,checkEvery:30,spits:4,defaultQty:10},
-      schedule:{openBy:'10:00',amBy:'10:00',deliveryBy:'10:30',cleanBy:'15:00',pmBy:'17:00',closeBy:'23:30'},
+      schedule:planDay('07:00','23:00'),
       saladItems:['Coleslaw','Potato salad','Pasta salad','Tuna mayo','Grated cheese','Sweetcorn','Cooked beetroot','Cherry tomatoes','Cut melon'],
       saladTimes:{am:'12:00',pm:'18:00'},
       grillItems:[
@@ -926,21 +955,21 @@ const ui={gi:{},check:{},orderQty:{},recDate:dayKey(Date.now()),recKind:'all',la
 
 /* ================= demo data ================= */
 function seed(st=defaults()){
-  const R=[], staff=st.settings.staff, now=Date.now(), M=k=>st.settings.modules?.[k]!==false;
+  const R=[], staff=st.settings.staff, now=Date.now(), M=k=>st.settings.modules?.[k]!==false, O=s2m(st.settings.schedule?.openAt||"07:00");
   const rnd=(a,b)=>a+Math.random()*(b-a), r1=x=>Math.round(x*10)/10, pick=a=>a[Math.floor(Math.random()*a.length)];
   for(let d=6;d>=0;d--){
     const base=sod(now)-d*DAY;
     const push=(h,m,o)=>{const ts=base+Math.round((h*60+m)*MIN);if(ts<=now)R.push({id:uid(),ts,user:pick(staff),...o})};
     const cl=(l,fails=0)=>{const items=CHECKLISTS[l].items.map((it,i)=>({t:it.t,ok:!(fails&&i===2),note:fails&&i===2?'Soap dispenser empty — refilled':'',val:it.temp?r1(rnd(82.5,86)):undefined}));return {kind:'checklist',list:l,items,fails:items.filter(x=>!x.ok).length,result:items.every(x=>x.ok)?'pass':'warn'}};
-    push(8,45+rnd(0,40),{...cl('opening',d===4?1:0),user:staff[0]});
+    push(0,O+10+rnd(0,30),{...cl('opening',d===4?1:0),user:staff[0]});
     // wastage: a few food and bar entries a day
     for(const area of (M('bar')?['food','bar']:['food'])){const W=st.settings.waste[area],RS=WASTE_REASONS[area];if(!W.length)continue;
       for(let j=0,n=area==='food'?2+Math.floor(rnd(0,3)):1+Math.floor(rnd(0,3));j<n;j++){const w=pick(W),qty=1+Math.floor(rnd(0,area==='food'?4:3)),reason=pick(RS.slice(0,area==='food'?5:4));
         push(12+rnd(0,10),rnd(0,59),{kind:'waste',area,item:w.name,unit:w.unit,qty,reason,note:'',each:w.cost,cost:Math.round(w.cost*qty*100)/100,result:'info'})}}
     // goods in
-    if(st.suppliers[0].days.includes(new Date(base).getDay())&&d>0)push(7,30+rnd(0,40),{kind:'goodsin',supplier:st.suppliers[0].name,ref:'INV-'+(48000+Math.floor(rnd(0,999))),chilled:r1(rnd(2,4.6)),frozen:r1(rnd(-21,-18.2)),checks:{pack:true,date:true,van:true,qty:true,sep:true},outcome:'accepted',result:'pass'});
+    if(st.suppliers[0].days.includes(new Date(base).getDay())&&d>0)push(0,O+60+rnd(0,40),{kind:'goodsin',supplier:st.suppliers[0].name,ref:'INV-'+(48000+Math.floor(rnd(0,999))),chilled:r1(rnd(2,4.6)),frozen:r1(rnd(-21,-18.2)),checks:{pack:true,date:true,van:true,qty:true,sep:true},outcome:'accepted',result:'pass'});
     for(const slot of ['AM','PM']){
-      const h=slot==='AM'?10:16;
+      const h=slot==='AM'?(O+20)/60:16;
       st.settings.units.forEach((u,i)=>{
         let t=u.type==='freezer'?rnd(-22,-18.6):rnd(1.4,4.7),action;
         if(d===3&&u.id==='u3'&&slot==='PM'){t=7.2;action='Re-checked in 30 min (door open / recent delivery)'}
@@ -1548,7 +1577,8 @@ V.settings=()=>{
   <div class="grid2"><div>
     <section class="card"><div class="card-h"><h2>Your kitchen</h2><div class="h-actions"><button class="btn sm" data-act="tour">Show me around</button><button class="btn sm" data-act="setup">Run set-up again</button></div></div>
       <label class="fld"><span>Type of kitchen</span><div class="row" style="align-items:center"><select class="inp" id="tplSel">${Object.entries(TEMPLATES).map(([k,t])=>`<option value="${k}" ${S.type===k?'selected':''}>${esc(t.name)}</option>`).join('')}</select><button class="btn" data-act="applyTemplate" style="flex:0 0 auto">Load its starting set-up</button></div></label>
-      <p class="muted" style="margin:-6px 0 14px;font-size:13.5px">Loading a type replaces fridges, probe items, services, wastage items and the stock list with a starting point for that kind of kitchen. Records are never touched.</p>
+      <div class="row" style="margin:-4px 0 10px"><button class="btn" data-act="exportSetup">Share this set-up (file)</button><button class="btn" data-act="importSetup">Import a set-up file</button></div>
+      <p class="muted" style="margin:-4px 0 14px;font-size:13.5px">A set-up file holds how this kitchen is organised: fridges, probe items, services, checklists, check times, suppliers and the stock list. It never includes records, staff or the site name, so head office can build one and send it to every site. Loading a type replaces fridges, probe items, services, wastage items and the stock list with a starting point for that kind of kitchen. Records are never touched.</p>
       <label class="fld"><span>Name for the probe checks</span><input class="inp" data-set="probeName" value="${esc(PN())}" placeholder="e.g. Grill probes, Oven probes"></label>
       <div class="fld"><span>Colour</span><div class="swatches">${ACCENTS.map(c=>`<button type="button" class="sw ${S.accent===c?'on':''}" style="background:${c}" data-act="accent" data-v="${c}" aria-label="Colour ${c}"></button>`).join('')}<label class="sw custom" title="Pick any colour"><input type="color" data-set="accent" value="${esc(S.accent||'#1b6a4d')}" aria-label="Custom colour"></label></div></div>
       <div class="fld" style="margin:4px 0 0"><span>What this kitchen does</span><div class="mods">
@@ -1559,7 +1589,8 @@ V.settings=()=>{
       <label class="toggle"><input type="checkbox" data-set="sound" ${S.sound?'checked':''}>Play a chime when a rotisserie check is due</label>
       <label class="toggle"><input type="checkbox" data-set="keepAwake" ${(S.keepAwake??true)?'checked':''}>Keep the screen on while the app is open</label>
       <label class="fld" style="margin-top:6px"><span>Ask who is using the tablet after this many quiet minutes (0 = never)</span><input class="inp" type="number" min="0" max="240" data-set="idleMins" value="${S.idleMins??20}" style="max-width:120px"></label></section>
-    <section class="card"><div class="card-h"><h2>Check cycle times</h2></div><div class="row">
+    <section class="card"><div class="card-h"><h2>Check cycle times</h2><button class="btn sm" data-act="replan">Plan from opening time</button></div><div class="row">
+      ${time('schedule.openAt','Kitchen opens for work',S.schedule.openAt||'07:00')}${time('schedule.closeAt','Kitchen closes',S.schedule.closeAt||'23:00')}</div><div class="row">
       ${time('schedule.amBy','AM fridge temps by',S.schedule.amBy)}${time('schedule.deliveryBy','Deliveries checked by',S.schedule.deliveryBy||'10:30')}${time('schedule.openBy','Opening checks by',S.schedule.openBy)}${time('schedule.cleanBy','Daily cleaning by',S.schedule.cleanBy)}</div><div class="row">
       ${time('schedule.pmBy','PM temps by',S.schedule.pmBy)}${time('schedule.closeBy','Closing checks by',S.schedule.closeBy)}</div></section>
     ${mod('rotis')?`<section class="card"><div class="card-h"><h2>Rotisserie</h2></div><div class="row">
@@ -1885,30 +1916,55 @@ A.applyTemplate=async()=>{
   applyTemplate(k);applyChecklists();applyTheme();save();render();toast(`${T.name} set-up loaded. Adjust anything below.`);
 };
 A.setup=()=>setupWizard();
+A.replan=async()=>{const s=state.settings.schedule,p=planDay(s.openAt||'07:00',s.closeAt||'23:00');
+  if(!await askConfirm(`Plan the day from ${p.openAt}?`,`Fridge temps and opening checks by ${p.amBy}, deliveries by ${p.deliveryBy}, cleaning by ${p.cleanBy}, PM temps by ${p.pmBy}, closing checks by ${p.closeBy}.`,'Use these times'))return;
+  state.settings.schedule={...s,...p};save();render();toast('Check times updated')};
+A.exportSetup=async()=>{const n=(state.settings.site||'kitchen').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  if(await download(`${n||'kitchen'}-setup.json`,setupFile(),'application/json')!==false)toast('Set-up file saved. Open it on another tablet from Import a set-up file.')};
+A.importSetup=async()=>{const j=await readSetup();if(!j)return;
+  if(!await askConfirm(`Load the set-up from ${j.from||'this file'}?`,'Fridges, probe items, services, checklists, check times, suppliers and the stock list are replaced. Your records, staff and site name stay as they are.','Load set-up'))return;
+  applySetup(j);migrate(state);applyChecklists();applyTheme();save();render();toast('Set-up loaded')};
 // first run (or "Run set-up again"): name, kind of kitchen, supplier, staff; demo data optional
 function setupWizard(){
   const S=state.settings,sup=state.suppliers[0]||{name:'',days:[1,3,5]};
-  let type=S.type||'pub',days=new Set(sup.days);
+  let type=S.type||'pub',days=new Set(sup.days),imported=null;
+  const sc=S.schedule;let plan=firstRun?planDay('07:00','23:00'):{...sc,openAt:sc.openAt||m2s(s2m(sc.amBy)-60),closeAt:sc.closeAt||m2s(s2m(sc.closeBy)-30)};
   modal(`${mh('Set up KC for your kitchen','Takes a minute. You can change all of it later in Settings.')}
+    <div class="wz-import"><span id="wzImp">Got a set-up file from another site or head office?</span><button type="button" class="btn sm" data-k="import">Import a set-up file</button></div>
     <label class="fld"><span>Restaurant or site name</span><input class="inp" id="wzName" value="${esc(firstRun?'':S.site)}" placeholder="e.g. Riverside Kitchen"></label>
     <div class="fld"><span>What kind of kitchen is it?</span><div class="tpls">${Object.entries(TEMPLATES).map(([k,t])=>`<button type="button" class="tpl ${k===type?'on':''}" data-tp="${k}"><i style="background:${t.accent}"></i><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></button>`).join('')}</div></div>
     <div class="row"><label class="fld"><span>Main supplier</span><input class="inp" id="wzSup" value="${esc(sup.name)}" placeholder="e.g. your wholesaler"></label>
       <div class="fld"><span>Delivery days</span><div class="picks" style="margin-top:0">${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-day="${d}" class="${days.has(d)?'on':''}">${DOTS[d][0]}</button>`).join('')}</div></div></div>
     <div class="fld"><span>Daily checklists you sign off</span><div class="picks" style="margin-top:0">${['opening','cleaning','closing'].map(l=>`<button type="button" data-ls="${l}" class="${S.lists?.[l]!==false?'on':''}">${esc(CHECKLISTS[l].name)}</button>`).join('')}</div></div>
+    <div class="fld"><span>Your day</span><div class="row"><label class="fld"><span>Kitchen opens for work</span><input class="inp" type="time" id="wzOpen" value="${plan.openAt}"></label><label class="fld"><span>Kitchen closes</span><input class="inp" type="time" id="wzClose" value="${plan.closeAt}"></label></div>
+      <p class="muted" style="margin:-4px 0 8px;font-size:13.5px">KC lays out the day's checks from these times, in the order they come up on the Today screen. Change any time that doesn't suit you.</p><div class="wzday" id="wzDay"></div></div>
     <label class="fld"><span>Staff names (one per line, or leave as is)</span><textarea class="inp" id="wzStaff" rows="3">${esc(S.staff.join('\n'))}</textarea></label>
     <label class="toggle"><input type="checkbox" id="wzDemo" ${firstRun?'checked':''}><span>Fill it with a week of example records so you can see how it works</span></label>
     <div class="mf"><button class="btn" data-k="cancel">${firstRun?'Just explore the demo':'Cancel'}</button><button class="btn primary" data-k="ok">Set up my kitchen</button></div>`,el=>{
+    const drawDay=()=>{$('#wzDay',el).innerHTML=DAY_STEPS.slice().sort((a,b)=>s2m(plan[a[0]])-s2m(plan[b[0]])).map(([k,n,l])=>`<label class="${l&&!$(`[data-ls="${l}"]`,el).classList.contains('on')?'off':''}"><input class="inp" type="time" data-plan="${k}" value="${plan[k]}"><span>${esc(n)}</span></label>`).join('')};
+    drawDay();
+    el.addEventListener('change',e=>{const t=e.target;
+      if(t.id==='wzOpen'||t.id==='wzClose'){plan={...plan,...planDay($('#wzOpen',el).value||'07:00',$('#wzClose',el).value||'23:00')};drawDay()}
+      else if(t.dataset.plan&&t.value)plan[t.dataset.plan]=t.value});
     el.addEventListener('click',e=>{
       const tp=e.target.closest('[data-tp]');if(tp){type=tp.dataset.tp;$$('.tpl',el).forEach(x=>x.classList.toggle('on',x===tp));return}
-      const ls=e.target.closest('[data-ls]');if(ls){ls.classList.toggle('on');return}
+      const ls=e.target.closest('[data-ls]');if(ls){ls.classList.toggle('on');drawDay();return}
       const dy=e.target.closest('[data-day]');if(dy){const d=+dy.dataset.day;days.has(d)?days.delete(d):days.add(d);dy.classList.toggle('on',days.has(d));return}
       const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
+      if(k==='import'){readSetup().then(j=>{if(!j)return;imported=j;const js=j.settings;
+        if(js.type){type=js.type;$$('.tpl',el).forEach(x=>x.classList.toggle('on',x.dataset.tp===type))}
+        const s0=j.suppliers?.[0];if(s0){$('#wzSup',el).value=s0.name||'';days=new Set(s0.days||[]);$$('[data-day]',el).forEach(b=>b.classList.toggle('on',days.has(+b.dataset.day)))}
+        if(js.lists)$$('[data-ls]',el).forEach(b=>b.classList.toggle('on',js.lists[b.dataset.ls]!==false));
+        if(js.schedule){const q=js.schedule;plan={...plan,...q,openAt:q.openAt||m2s(s2m(q.amBy)-60),closeAt:q.closeAt||m2s(s2m(q.closeBy)-30)};$('#wzOpen',el).value=plan.openAt;$('#wzClose',el).value=plan.closeAt}
+        drawDay();$('#wzImp',el).textContent=`Using the set-up from ${j.from||'the file'}: fridges, probe items, checklists, check times, suppliers and stock. Add your own site name and staff below.`});return}
       const wasFirst=firstRun,thenTour=()=>{if(!state.user)chooseUser(false,startTour);else startTour()};
       if(k==='cancel'){closeModal();if(wasFirst){firstRun=false;thenTour()}return}
       const st=defaults(),staff=$('#wzStaff',el).value.split('\n').map(x=>x.trim()).filter(Boolean);
       st.settings.site=$('#wzName',el).value.trim()||'Our Kitchen';if(staff.length)st.settings.staff=staff;
       st.suppliers=[{id:'s1',name:$('#wzSup',el).value.trim()||'Main supplier',cutoff:sup.cutoff||'20:00',days:[...days].sort()}];
       applyTemplate(type,st);
+      if(imported){applySetup(imported,st);st.suppliers[0]={...st.suppliers[0],name:$('#wzSup',el).value.trim()||st.suppliers[0].name,days:[...days].sort()}}
+      st.settings.schedule={...st.settings.schedule,...plan};
       st.settings.lists=Object.fromEntries($$('[data-ls]',el).map(b=>[b.dataset.ls,b.classList.contains('on')]));
       const demo=$('#wzDemo',el).checked,old=state,keep=!firstRun&&!demo;
       state=st;applyChecklists();
@@ -2414,7 +2470,10 @@ function tick(){
     if(!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render();else renderNav(curView());
   }
 }
-load();render();tick();setInterval(tick,1000);
+load();
+// ?demo opens straight into the example kitchen (for links and screenshots): no set-up, first staff member signed in
+if(new URLSearchParams(location.search).has('demo')){if(firstRun){firstRun=false}if(!state.user)state.user=state.settings.staff[0]}
+render();tick();setInterval(tick,1000);
 setInterval(()=>{const v=curView();if(['today','deliveries'].includes(v)&&!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render()},60000);
 if(firstRun)setupWizard();else if(!state.user)chooseUser();
 </script>

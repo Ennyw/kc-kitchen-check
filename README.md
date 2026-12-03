@@ -1,13 +1,45 @@
+<div align="center">
+
+<img src="kc-logo.png" width="88" alt="KC logo">
+
 # KC – Kitchen Check
 
-<img src="kc-logo.png" width="72" alt="KC logo">
+**Food-safety checks that follow the kitchen's day, instead of the kitchen following the paperwork.**
 
-A tablet-first kitchen compliance app for any kind of restaurant. It is one HTML file that runs in any modern browser, with no install, no server and no account.
+Fridge temps, probes, deliveries, checklists, cooling, wastage and ordering, on one tablet.
+Every record is signed, time-stamped and sealed, ready for an inspection.
 
-**Try it:** https://ennyw.github.io/kc-kitchen-check/
+[**Try the live demo →**](https://ennyw.github.io/kc-kitchen-check/?demo) &nbsp;·&nbsp; [Set up your own kitchen](https://ennyw.github.io/kc-kitchen-check/) &nbsp;·&nbsp; [What's new](CHANGELOG.md)
 
-## Set up for your kitchen
-On first open, KC asks for the site name, the kind of kitchen, your main supplier and delivery days, and your staff. Each kind of kitchen comes with a starting set of fridges, items to probe, services, wastage items with costs, and a stock list:
+![Licence: MIT](https://img.shields.io/badge/licence-MIT-1b6a4d) ![Install: none](https://img.shields.io/badge/install-none-1b6a4d) ![Data stays on the device](https://img.shields.io/badge/data-stays%20on%20the%20device-1b6a4d) ![Limits: UK FSA SFBB](https://img.shields.io/badge/limits-UK%20FSA%20SFBB-1b6a4d)
+
+<img src="docs/today.png" alt="KC Today screen: the next job, quick actions and today's timeline" width="900">
+
+</div>
+
+## Why KC
+
+Paper diaries get filled in at the end of the shift, from memory. Most kitchen apps are a set of forms behind a menu. KC works the other way round: it knows the kitchen's day and puts the **next job** in front of whoever is holding the tablet.
+
+- **The next job, in the right order.** Fridge and freezer temps and deliveries come first, then opening checks and the rest of the day. Rotisserie spits join the list once they're cooked, probed and holding, and hold checks go to the top only when one is due.
+- **Built around your hours.** Tell KC when the kitchen opens for work and when it closes, and it lays out the day's check times for you.
+- **Fast with wet hands.** A big keypad, one tap per reading, and **Tell KC**: say "walk-in 3 degrees, binned 2 burgers dropped" and it logs both.
+- **Records you can prove.** Every record is fingerprinted together with the one before it. If anyone edits or deletes a record outside KC, the Records page shows which one.
+- **No install, no server, no account.** It's one HTML file, and the data stays on the tablet.
+
+## A look around
+
+| | |
+|---|---|
+| <img src="docs/temps.png" alt="Fridge and freezer temperatures"> **Temps.** Every unit at a glance, with a 7-day trend line and the morning and evening readings. | <img src="docs/records.png" alt="Sealed records"> **Records.** Signed, timed and sealed. One tap builds the inspector pack. |
+| <img src="docs/order.png" alt="Ordering against par levels"> **Order.** Count what's left and KC suggests an order that brings you back to par, searchable by name or product code. | <img src="docs/setup.png" alt="Set-up wizard"> **Set-up.** Pick your kind of kitchen, delivery days, checklists and opening hours, or import a set-up file. |
+| <img src="docs/checks.png" alt="Opening, cleaning and closing checklists"> **Checks.** Opening, cleaning and closing lists, signed off by name. Switch off any your site doesn't do. | <img src="docs/wastage.png" alt="Wastage with costs"> **Wastage.** Food and bar waste with reasons and costs, and weekly totals in pounds. |
+
+<div align="center"><img src="docs/tablet.png" alt="KC on a tablet in portrait" width="420"><br><sub>Made for a kitchen tablet. Add it to the home screen for a full-screen app.</sub></div>
+
+## Set up for any kitchen
+
+On first open, KC asks for the site name, the kind of kitchen, the main supplier and delivery days, which daily checklists you sign off, your opening hours and your staff. Each kind of kitchen comes with a starting set of fridges, items to probe, services, wastage items with costs, and a stock list:
 
 | Kitchen | Probe checks | Turned on |
 |---|---|---|
@@ -19,41 +51,58 @@ On first open, KC asks for the site name, the kind of kitchen, your main supplie
 | Curry house & Asian | Curry & tandoor probes | Cooling, ordering, bar |
 | Bakery & deli | Hot counter probes | Deli counter, cooling, ordering |
 
-After set-up, a short **guided practice run** walks a new chef through a day: the next job, a fridge round with a failed reading and its corrective action, Tell KC, sealed records and the inspector pack. Everything entered during the tour is thrown away at the end. Run it again any time from **Show me around** in the sidebar or Settings.
+You can change all of it later in **Settings**: switch modules on or off, rename the probe checks, pick the colour, edit the checklists line by line, and add services, fridges, suppliers and items.
 
-You can change all of it later in **Settings › Your kitchen**: switch modules on or off, rename the probe checks, pick the colour, edit the checklists line by line, and add services, fridges, suppliers and items.
+### Share one set-up across sites
+**Settings › Your kitchen › Share this set-up** saves a small file describing how the kitchen is organised: fridges, probe items, services, checklists, check times, suppliers and the stock list. It never includes records, staff or the site name. Head office can build one and send it to every site, and each site loads it with **Import a set-up file**, either during set-up or in Settings. There's an example in [`examples/pub-and-grill.setup.json`](examples/pub-and-grill.setup.json).
 
-## What it does
-- **Today:** the next job, in the order a kitchen works: fridge and freezer temps and deliveries first, then opening checks and the rest of the day. Rotisserie spits join the list once they are cooked, probed and holding. Overdue checks, and anything that failed, stay on top until a corrective action is logged.
-- **Temps:** fridge and freezer rounds with a big keypad, one tap per reading.
-- **Probe:** probe every listed item each service, plus reheat and hot-hold checks and weekly probe calibration.
-- **Cooling timers:** start a 90-minute timer when something goes in to chill. KC reminds you, and records how long it took to reach 8°C.
-- **Rotisserie:** spit loading, cook temps, hold checks and maximum hold times. Discards count toward wastage.
-- **Checks:** opening, cleaning and closing checklists, signed off by name. Switch any of them off the daily list in Settings › Checklists, for example if you only do closing checks.
-- **Goods in:** delivery temperatures and signed delivery checks.
-- **Order:** a suggested order against par levels for each supplier's delivery days, searchable by product name or code.
-- **Wastage:** food and bar waste with reasons and costs, plus weekly totals.
-- **Tell KC:** say or type what happened ("walk-in 3 degrees, binned 2 burgers dropped"), and KC logs it.
-- **Records:** every entry is signed and timed. Mistakes are voided with a reason, never deleted. Export a day, 30 days or all records as CSV.
+### Guided practice run
+After set-up, a short practice run walks a new chef through a day: the next job, a fridge round with a failed reading and its corrective action, Tell KC, sealed records and the inspector pack. Nothing entered during the tour is kept. Run it again any time from **Show me around**.
+
+## Everything it does
+
+| Area | What you get |
+|---|---|
+| **Today** | The next job and the one after it, overdue checks, and anything that failed, which stays on screen until a corrective action is logged. |
+| **Temps** | Fridge and freezer rounds with a big keypad. An out-of-range reading asks what you did and sets a 30-minute re-check. |
+| **Probe** | Every listed item probed each service, plus reheat and hot-hold checks and weekly probe calibration. |
+| **Cooling** | A 90-minute timer when food goes in to chill. KC reminds you, and records how long it took to reach 8°C. |
+| **Rotisserie** | Spit loading, core temps, hold checks and maximum hold times. Discards count toward wastage. |
+| **Checks** | Opening, cleaning and closing checklists. Edit them line by line, or switch any of them off. |
+| **Goods in** | Delivery temperatures and signed delivery checks, on every delivery day. |
+| **Order** | A suggested order against par levels for each supplier's delivery days. |
+| **Wastage** | Food and bar waste with reasons and costs. |
+| **Tell KC** | Say or type what happened, and KC turns it into records. |
+| **Records** | Signed, timed and sealed. Mistakes are voided with a reason, never deleted. Export a day, 30 days or everything as CSV. |
+| **Inspector pack** | A printable summary for the last 7, 30 or 90 days: daily diary, out-of-range readings and what was done, fridge ranges, deliveries, calibration, voids and seal status. |
 
 ## Records you can prove
-- **Sealed records:** each record is fingerprinted (SHA-256) together with the record before it. If anyone edits or deletes a saved record outside KC, the Records page shows which one. Corrective actions and voids added later carry their own name and time.
-- **Inspector pack:** one tap builds a printable summary for the last 7, 30 or 90 days. It covers the daily diary, every out-of-range reading and what was done, fridge ranges, deliveries, probe calibration, voided records and the seal status.
-
-## Storage
-Data stays on the device in the browser's localStorage. A busy site makes about 60 records a day, roughly 4 MB a year, which is more than a browser keeps for one site (about 5 MB). In **Settings › Storage and records**, download a full CSV each month for your EHO and due-diligence file, then archive older records off the tablet. Keep the CSVs for as long as your company policy says.
+- **Sealed records.** Each record is fingerprinted (SHA-256) together with the record before it. Editing or deleting a saved record outside KC breaks the chain, and the Records page says which record. Corrective actions and voids added later carry their own name and time.
+- **Inspector pack.** One tap builds the summary an Environmental Health Officer asks for. A checklist the site has switched off shows as "Not used", not as missed.
 
 ## Run it
-Open `index.html` in Chrome, Edge or Safari. On a tablet, use "Add to Home Screen" for a full-screen app.
+- **Online:** open https://ennyw.github.io/kc-kitchen-check/ in Chrome, Edge or Safari. On a tablet, use **Add to Home Screen**.
+- **Offline or on your own server:** download `index.html` and open it. There's nothing to build.
+- **Demo:** add `?demo` to the address to open straight into an example kitchen with a week of records.
+
+## Storage
+Data stays on the device, in the browser's storage. A busy site makes about 60 records a day, roughly 4 MB a year, which is more than a browser keeps for one site (about 5 MB). In **Settings › Storage and records**, download a full CSV each month for your due-diligence file, then archive older records off the tablet. Keep the CSVs for as long as your company policy says.
 
 ## Voice
-The mic in **Tell KC** uses Claude's dictation inside the Claude app. Elsewhere it uses the browser's built-in speech recognition (Chrome, Edge, Safari). Chrome and Edge send the audio to their own speech service to turn it into text.
+The mic in **Tell KC** uses the browser's built-in speech recognition (Chrome, Edge, Safari), or Claude's dictation inside the Claude app. Chrome and Edge send the audio to their own speech service to turn it into text.
 
 ## Food safety limits
-The built-in limits follow public UK guidance (FSA *Safer Food, Better Business*): chilled at 8°C or below (target 5°C), frozen at −18°C, cook and reheat to 75°C, hot hold at 63°C or above, and cool to 8°C within 90 minutes.
+The built-in limits follow public UK guidance (FSA *Safer Food, Better Business*): chilled at 8°C or below (target 5°C), frozen at −18°C or below, cook and reheat to 75°C, hot hold at 63°C or above, and cool to 8°C within 90 minutes.
+
+## Roadmap
+- Sync between tablets at the same site
+- Sending orders straight to suppliers
+- A multi-site dashboard for area managers
+
+Ideas and bug reports are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 MIT. Use it, change it and share it. See [LICENSE](LICENSE).
 
 ## Status
-This is a demo and pilot build. It is not a substitute for your own food-safety management system or a HACCP review.
+This is a pilot build. It is not a substitute for your own food-safety management system or a HACCP review.
