@@ -867,7 +867,7 @@ function defaults(){
         {id:'u5',name:'Bar fridge',type:'fridge'},{id:'u6',name:'Walk-in freezer',type:'freezer'},
         {id:'u7',name:'Chest freezer',type:'freezer'}],
       rotis:{cookMins:80,holdMins:90,checkEvery:30,spits:4,defaultQty:10},
-      schedule:{openBy:'10:00',amBy:'11:00',cleanBy:'15:00',pmBy:'17:00',closeBy:'23:30'},
+      schedule:{openBy:'10:00',amBy:'10:00',deliveryBy:'10:30',cleanBy:'15:00',pmBy:'17:00',closeBy:'23:30'},
       saladItems:['Coleslaw','Potato salad','Pasta salad','Tuna mayo','Grated cheese','Sweetcorn','Cooked beetroot','Cherry tomatoes','Cut melon'],
       saladTimes:{am:'12:00',pm:'18:00'},
       grillItems:[
@@ -876,6 +876,7 @@ function defaults(){
       services:[{name:'Lunch',from:'11:30',to:'15:00'},{name:'Dinner',from:'17:00',to:'21:30'}],
       sound:true,type:'pub',accent:'#1b6a4d',probeName:'Grill probes',
       modules:{grill:true,rotis:true,salad:true,cooling:true,order:true,bar:true},
+      lists:{opening:true,cleaning:true,closing:true},
       // quick-tap wastage items; cost is per unit (demo estimates, edit in Settings)
       waste:{
         food:[['Beef burger patty','each',0.85],['Chicken breast','each',1.2],['Rotisserie chicken (half)','half bird',2.1],['Chips','portion',0.35],['Salmon fillet','each',2.6],
@@ -908,7 +909,7 @@ function defaults(){
 let state,firstRun=false;
 function migrate(s){
   const d=defaults().settings,S=s.settings;
-  if(!S.waste)S.waste=d.waste;if(!S.modules)S.modules={...d.modules};if(!S.accent)S.accent=d.accent;if(!S.probeName)S.probeName=d.probeName;if(!S.type)S.type='pub';
+  if(!S.waste)S.waste=d.waste;if(!S.modules)S.modules={...d.modules};if(!S.lists)S.lists={...d.lists};if(!S.schedule.deliveryBy)S.schedule.deliveryBy='10:30';if(!S.accent)S.accent=d.accent;if(!S.probeName)S.probeName=d.probeName;if(!S.type)S.type='pub';
   if(!s.cooling)s.cooling=[];if(!s.chainV)sealAll(s);
 }
 function load(){
@@ -986,7 +987,7 @@ function seed(st=defaults()){
   // live rotisserie batches
   const b1={id:uid(),spit:1,qty:10,loadTs:now-106*MIN,loadUser:staff[1],status:'holding',cookTemp:81.2,cookTs:now-26*MIN,holdStart:now-26*MIN,checks:[],reheated:false};
   const b2={id:uid(),spit:2,qty:10,loadTs:now-63*MIN,loadUser:staff[2],status:'cooking',checks:[],reheated:false};
-  if(M('rotis')){st.batches=[b1,b2];
+  if(M('rotis')&&new Date().getHours()>=12){st.batches=[b1,b2];
   R.push({id:uid(),ts:b1.loadTs,user:b1.loadUser,kind:'rotis',batchId:b1.id,spit:1,event:'load',qty:10,result:'info'});
   R.push({id:uid(),ts:b1.cookTs,user:b1.loadUser,kind:'rotis',batchId:b1.id,spit:1,event:'cook',temp:81.2,result:'pass'});
   R.push({id:uid(),ts:b2.loadTs,user:b2.loadUser,kind:'rotis',batchId:b2.id,spit:2,event:'load',qty:10,result:'info'})}
@@ -1142,10 +1143,10 @@ function feed(list){
 /* ================= check cycle ================= */
 function todayTasks(){
   const now=Date.now(),s0=sod(),recs=todayRecs(),S=state.settings.schedule,units=state.settings.units,T=[];
-  const list=l=>{const r=recs.filter(x=>x.kind==='checklist'&&x.list===l).at(-1);
-    T.push({title:CHECKLISTS[l].name,due:hm(S[CHECKLISTS[l].due]),done:r,sub:r?`Signed off by ${first(r.user)}${r.fails?` · ${r.fails} issue(s) noted`:''}`:`${CHECKLISTS[l].items.length} items`,go:'#checks/'+l})};
+  const list=l=>{if(state.settings.lists?.[l]===false)return;const r=recs.filter(x=>x.kind==='checklist'&&x.list===l).at(-1);
+    T.push({rank:l==='opening'?1:5,title:CHECKLISTS[l].name,due:hm(S[CHECKLISTS[l].due]),done:r,sub:r?`Signed off by ${first(r.user)}${r.fails?` · ${r.fails} issue(s) noted`:''}`:`${CHECKLISTS[l].items.length} items`,go:'#checks/'+l})};
   const slot=sl=>{const rs=recs.filter(r=>r.kind==='temp'&&r.slot===sl),ids=new Set(rs.map(r=>r.unitId)),n=units.filter(u=>ids.has(u.id)).length,complete=units.length&&n>=units.length;
-    T.push({title:`${sl} fridge & freezer temps`,due:hm(sl==='AM'?S.amBy:S.pmBy),done:complete?rs.at(-1):null,progress:[n,units.length],sub:complete?'All units logged':`${units.length-n} unit(s) still to log`,go:'#temps',act:'roundFridge',v:sl})};
+    T.push({rank:sl==='AM'?0:5,title:`${sl} fridge & freezer temps`,due:hm(sl==='AM'?S.amBy:S.pmBy),done:complete?rs.at(-1):null,progress:[n,units.length],sub:complete?'All units logged':`${units.length-n} unit(s) still to log`,go:'#temps',act:'roundFridge',v:sl})};
   const salad=sl=>{const items=state.settings.saladItems,rs=recs.filter(r=>r.kind==='salad'&&r.slot===sl),got=new Set(rs.map(r=>r.item)),n=items.filter(i=>got.has(i)).length,complete=items.length&&n>=items.length;
     T.push({title:`${sl} salad bar item temps`,due:hm(sl==='AM'?state.settings.saladTimes.am:state.settings.saladTimes.pm),done:complete?rs.at(-1):null,progress:[n,items.length],sub:complete?'All items probed':`${items.length-n} item(s) still to probe`,go:'#temps',act:'roundSalad',v:sl})};
   const grill=sv=>{const c=coverage(sv),n=c.filter(x=>x.rec).length,complete=c.length&&n>=c.length;
@@ -1154,24 +1155,38 @@ function todayTasks(){
   const G=mod('grill'),SB=mod('salad')&&state.settings.saladItems.length;
   list('opening');slot('AM');if(SB)salad('AM');if(lunch&&G)grill(lunch);list('cleaning');slot('PM');if(SB)salad('PM');if(dinner&&G)grill(dinner);list('closing');
   if(G)state.settings.services.slice(2).forEach(grill);
-  if(mod('cooling'))(state.cooling||[]).forEach(c=>T.push({title:`Cooling check · ${c.item}`,due:coolInfo(c).due,done:null,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)} · must be 8°C or below`,go:'#probe',act:'coolCheck',id:c.id}));
+  if(mod('cooling'))(state.cooling||[]).forEach(c=>T.push({timed:1,title:`Cooling check · ${c.item}`,due:coolInfo(c).due,done:null,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)} · must be 8°C or below`,go:'#probe',act:'coolCheck',id:c.id}));
   const cal=live().filter(r=>r.kind==='calibration').at(-1);
   if(!cal||now-cal.ts>7*DAY||cal.ts>=s0)T.push({title:'Probe calibration (weekly)',due:hm('12:00'),done:cal&&cal.ts>=s0?cal:null,sub:cal?`Last done ${fmtDate(cal.ts)}`:'Never recorded',go:'#probe',act:'calibrate'});
-  expectedToday().forEach(({o,g})=>T.push({title:`Delivery check · ${o.supplier}`,due:hm('10:30'),done:g||null,sub:g?(g.outcome==='missed'?'Marked as not arrived':`${OUT[g.outcome]} by ${first(g.user)}`):`${o.lines.length} lines on order`,go:'#deliveries/in'}));
+  // every supplier due today gets a delivery check, whether or not its order was logged in KC
+  const exp=expectedToday(),onOrder=new Set(exp.map(x=>x.o.supplier)),gins=recs.filter(r=>r.kind==='goodsin'),delBy=hm(S.deliveryBy||'10:30');
+  state.suppliers.filter(s=>s.days.includes(new Date().getDay())&&!onOrder.has(s.name)).forEach(s=>{const g=gins.find(r=>r.supplier===s.name);
+    T.push({rank:0,title:`Delivery check · ${s.name}`,due:delBy,done:g||null,sub:g?(g.outcome==='missed'?'Marked as not arrived':`${OUT[g.outcome]} by ${first(g.user)}`):'Delivery day · probe it and sign it in',go:'#deliveries/in'})});
+  exp.forEach(({o,g})=>T.push({rank:0,title:`Delivery check · ${o.supplier}`,due:delBy,done:g||null,sub:g?(g.outcome==='missed'?'Marked as not arrived':`${OUT[g.outcome]} by ${first(g.user)}`):`${o.lines.length} lines on order`,go:'#deliveries/in'}));
   if(mod('order')){const P=state.suppliers[0]&&orderPlan();if(P&&P.isOrderDay)T.push({title:`${P.s.name} order for ${dayName(P.forTs)}`,due:P.cutoff,done:P.sent,sub:P.sent?`${P.sent.lines.length} items sent by ${first(P.sent.user)}`:'Count stock, then send one order for everything',go:'#order'})}
   if(mod('rotis'))state.batches.filter(b=>b.status==='holding').forEach(b=>{const i=batchInfo(b);
-    T.push({title:`Rotisserie hold check · Spit ${b.spit}`,due:Math.min(i.next,i.deadline),done:null,sub:`${b.qty} birds · hold ends ${fmtTime(i.deadline)}`,go:'#rotis',act:'rotisHold',id:b.id})});
-  if(mod('rotis'))state.batches.filter(b=>b.status==='cooking').forEach(b=>{const i=batchInfo(b);
-    T.push({title:`Rotisserie core temp · Spit ${b.spit}`,due:i.ready,done:null,sub:`${b.qty} birds · loaded ${fmtTime(b.loadTs)}`,go:'#rotis',act:'rotisCook',id:b.id})});
+    T.push({timed:1,title:`Rotisserie hold check · Spit ${b.spit}`,due:Math.min(i.next,i.deadline),done:null,sub:`${b.qty} birds · hold ends ${fmtTime(i.deadline)}`,go:'#rotis',act:'rotisHold',id:b.id})});
+  if(mod('rotis'))state.batches.filter(b=>b.status==='cooking').forEach(b=>{const i=batchInfo(b);if(Date.now()<i.ready-10*MIN)return;
+    T.push({rank:3,title:`Rotisserie core temp · Spit ${b.spit}`,due:i.ready,done:null,sub:`${b.qty} birds · loaded ${fmtTime(b.loadTs)}`,go:'#rotis',act:'rotisCook',id:b.id})});
   // a borderline or failed fridge / salad reading needs a re-check 30 minutes later, until one passes
   recs.filter(r=>(r.kind==='temp'||r.kind==='salad')&&r.result!=='pass').forEach(r=>{
     const same=x=>x.kind===r.kind&&(r.kind==='temp'?x.unitId===r.unitId:x.item===r.item);
     if(recs.some(x=>same(x)&&x.ts>r.ts))return;
     if(r.kind==='temp'&&!units.some(u=>u.id===r.unitId))return;
-    T.push({title:`Re-check ${r.unitName||r.item}`,due:r.ts+30*MIN,done:null,sub:`Was ${fmtT(r.temp)} at ${fmtTime(r.ts)} · log a new reading`,go:'#temps',act:r.kind==='temp'?'logTemp':'logSalad',id:r.unitId,v:r.item,recheck:true});
+    T.push({timed:1,title:`Re-check ${r.unitName||r.item}`,due:r.ts+30*MIN,done:null,sub:`Was ${fmtT(r.temp)} at ${fmtTime(r.ts)} · log a new reading`,go:'#temps',act:r.kind==='temp'?'logTemp':'logSalad',id:r.unitId,v:r.item,recheck:true});
   });
   T.forEach(t=>{t.state=t.done?'done':now>t.due?'overdue':t.due-now<HOUR?'soon':'later'});
   return T.sort((a,b)=>a.due-b.due);
+}
+// the one job shown at the top of Today:
+// 1. a timer job (rotisserie, cooling, re-check) that is due within 15 minutes or late, because food is waiting on it
+// 2. anything overdue, start-of-day jobs first
+// 3. otherwise start-of-day jobs (AM fridge temps and deliveries, then opening checks), then the rest by time
+function pickNext(open){
+  const now=Date.now(),rank=t=>t.rank??5,byRank=(a,b)=>rank(a)-rank(b)||a.due-b.due;
+  const timed=open.filter(t=>t.timed&&t.due-now<15*MIN).sort((a,b)=>a.due-b.due);if(timed.length)return timed[0];
+  const over=open.filter(t=>t.state==='overdue').sort(byRank);if(over.length)return over[0];
+  return open.slice().sort(byRank)[0]||null;
 }
 // for one service window: each grill item and its last passing cook probe in that window (if any)
 function coverage(sv,base=Date.now()){
@@ -1280,7 +1295,7 @@ A.roundGrill=d=>{
 const startBtn=(t,cls="btn primary")=>t.act?`<button class="${cls}" ${taskAttrs(t)}>Start</button>`:`<a class="${cls}" href="${t.go}">Start</a>`;
 
 V.today=()=>{
-  const tasks=todayTasks(),open=tasks.filter(t=>t.state!=='done'),next=open.find(t=>t.state==='overdue')||open[0];
+  const tasks=todayTasks(),open=tasks.filter(t=>t.state!=='done'),next=pickNext(open);
   const issues=todayRecs().filter(r=>(r.result==='fail'||r.result==='warn')&&!noteOf(r));
   const active=state.batches.filter(b=>b.status!=='done').sort((a,b)=>a.spit-b.spit);
   const sv=curService(),grillLeft=sv?coverage(sv).filter(x=>!x.rec).length:0;
@@ -1288,7 +1303,7 @@ V.today=()=>{
   const q=(icon,label,sub,attr)=>`<${attr.startsWith('href')?'a':'button'} class="qt" ${attr}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[icon]}</svg><b>${label}</b><small>${sub}</small></${attr.startsWith('href')?'a':'button'}>`;
   const now=Date.now(),doneT=tasks.filter(t=>t.state==='done'),pct=tasks.length?Math.round(doneT.length/tasks.length*100):100;
   const when=t=>t.state==='overdue'?`Overdue by ${fmtLeft(now-t.due)}`:t.due-now<HOUR?`Due in ${fmtLeft(t.due-now)}`:`Next up · due ${fmtTime(t.due)}`;
-  const after=next?open.filter(t=>t!==next).slice(0,1)[0]:null;
+  const after=next?pickNext(open.filter(t=>t!==next)):null;
   const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
   const h=new Date().getHours(),hello=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   const over=open.filter(t=>t.state==='overdue').length;
@@ -1545,7 +1560,7 @@ V.settings=()=>{
       <label class="toggle"><input type="checkbox" data-set="keepAwake" ${(S.keepAwake??true)?'checked':''}>Keep the screen on while the app is open</label>
       <label class="fld" style="margin-top:6px"><span>Ask who is using the tablet after this many quiet minutes (0 = never)</span><input class="inp" type="number" min="0" max="240" data-set="idleMins" value="${S.idleMins??20}" style="max-width:120px"></label></section>
     <section class="card"><div class="card-h"><h2>Check cycle times</h2></div><div class="row">
-      ${time('schedule.openBy','Opening checks by',S.schedule.openBy)}${time('schedule.amBy','AM temps by',S.schedule.amBy)}${time('schedule.cleanBy','Daily cleaning by',S.schedule.cleanBy)}</div><div class="row">
+      ${time('schedule.amBy','AM fridge temps by',S.schedule.amBy)}${time('schedule.deliveryBy','Deliveries checked by',S.schedule.deliveryBy||'10:30')}${time('schedule.openBy','Opening checks by',S.schedule.openBy)}${time('schedule.cleanBy','Daily cleaning by',S.schedule.cleanBy)}</div><div class="row">
       ${time('schedule.pmBy','PM temps by',S.schedule.pmBy)}${time('schedule.closeBy','Closing checks by',S.schedule.closeBy)}</div></section>
     ${mod('rotis')?`<section class="card"><div class="card-h"><h2>Rotisserie</h2></div><div class="row">
       ${num('rotis.cookMins','Cook time (min)',S.rotis.cookMins)}${num('rotis.holdMins','Max hold time (min)',S.rotis.holdMins)}${num('rotis.checkEvery','Hold check every (min)',S.rotis.checkEvery)}</div><div class="row">
@@ -1576,7 +1591,7 @@ V.settings=()=>{
       ${S.units.map(u=>`<div class="row" style="align-items:center;margin-bottom:8px"><input class="inp" data-set="unit.${u.id}.name" value="${esc(u.name)}"><select class="inp" data-set="unit.${u.id}.type" style="max-width:180px">${Object.entries(UTYPE).map(([k,v])=>`<option value="${k}" ${u.type===k?'selected':''}>${v}</option>`).join('')}</select><button class="btn sm" style="flex:0;min-width:0" data-act="unitDel" data-id="${u.id}" aria-label="Remove">✕</button></div>`).join('')}</section>
     <section class="card"><div class="card-h"><h2>Checklists</h2>${S.checklists?'<button class="btn sm" data-act="clReset">Back to built-in lists</button>':''}</div>
       <p class="muted" style="margin:0 0 12px;font-size:13.5px">One check per line. A line with "rinse" and "temp" in it asks for a dishwasher rinse temperature.</p>
-      ${Object.entries(CHECKLISTS).map(([k,v])=>`<label class="fld"><span>${esc(v.name)}</span><textarea class="inp" rows="5" data-set="cl.${k}">${esc(v.items.map(i=>i.t).join('\n'))}</textarea></label>`).join('')}</section>
+      ${Object.entries(CHECKLISTS).map(([k,v])=>`${k!=='weekly'?`<label class="toggle" style="margin-top:4px"><input type="checkbox" data-set="list.${k}" ${S.lists?.[k]!==false?'checked':''}><span><b>${esc(v.name)}</b> every day</span></label>`:''}<label class="fld"><span>${esc(v.name)}</span><textarea class="inp" rows="5" data-set="cl.${k}">${esc(v.items.map(i=>i.t).join('\n'))}</textarea></label>`).join('')}</section>
     <section class="card about"><div class="card-h"><h2>About this concept</h2></div>
       <p style="margin-top:0">A demo of a modern, tablet-first kitchen compliance suite. The limits follow public UK guidance:</p>
       <ul><li>FSA <i>Safer Food, Better Business</i>: opening & closing checks, daily diary</li><li>Cook / reheat to 75°C core, hot hold at 63°C or above</li><li>Chilled storage at 8°C or below (target 5°C), frozen at −18°C</li><li>Cool to 8°C within 90 minutes; probe calibration with iced & boiling water</li><li>The 14 UK allergens on prep labels</li></ul>
@@ -1806,7 +1821,7 @@ A.archiveOld=async()=>{
 };
 A.printReport=()=>printEl($('#report'));
 // a self-contained report for an EHO visit or an audit: opens to print on the tablet, or downloads as a file
-function packHtml(days){
+function packHtml(days){const off=l=>state.settings.lists?.[l]===false;
   const S=state.settings,to=Date.now(),from=sod()-(days-1)*DAY,recs=state.records.filter(r=>r.ts>=from&&r.ts<=to),L=recs.filter(r=>!r.void),e=esc,c=verifyChain();
   const dts=[];for(let d=from;d<=sod();d+=DAY)dts.push(d);
   const issues=L.filter(r=>r.result==='fail'||r.result==='warn'),withAct=issues.filter(r=>noteOf(r)).length;
@@ -1827,9 +1842,9 @@ th{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#555;fon
 @media print{body{margin:0;padding:0}h2{break-after:avoid}tr{break-inside:avoid}}</style></head><body>
 <h1>${e(S.site)} · food safety records</h1>
 <p class="meta">${longDate(from)} to ${longDate(to)} · ${days} days · produced ${fmtTime(to)} ${fmtDate(to)} by ${e(state.user||'—')} with KC – Kitchen Check</p>
-<div class="nums"><div><b>${L.length.toLocaleString()}</b>records</div><div><b>${issues.length}</b>readings out of range</div><div><b>${issues.length?Math.round(withAct/issues.length*100):100}%</b>of those with a corrective action</div><div><b>${D.filter(x=>x.open&&x.close).length}/${D.length}</b>days opened and closed with a sign-off</div></div>
+<div class="nums"><div><b>${L.length.toLocaleString()}</b>records</div><div><b>${issues.length}</b>readings out of range</div><div><b>${issues.length?Math.round(withAct/issues.length*100):100}%</b>of those with a corrective action</div><div><b>${D.filter(x=>(off("opening")||x.open)&&(off("closing")||x.close)).length}/${D.length}</b>days opened and closed with a sign-off</div></div>
 <div class="seal"><b>${c.ok?'Record seal intact.':`Record seal: ${c.bad.length} record(s) changed after saving.`}</b> Each record is fingerprinted (SHA-256) together with the one before it, so editing or deleting a record after it was saved shows up. Latest fingerprint: <code>${c.head||'—'}</code></div>
-<h2>Daily diary</h2>${tbl(['Day','Opening','AM temps','Cleaning','PM temps','Closing','Probes','Issues'],D.map(x=>`<tr><td>${fmtDate(x.d)}</td><td>${yes(x.open)}</td><td>${x.am}/${S.units.length}</td><td>${yes(x.clean)}</td><td>${x.pm}/${S.units.length}</td><td>${x.d===sod()&&!x.close?'Today':yes(x.close)}</td><td>${x.probes}</td><td>${x.issues||''}</td></tr>`),'')}
+<h2>Daily diary</h2>${tbl(['Day','Opening','AM temps','Cleaning','PM temps','Closing','Probes','Issues'],D.map(x=>`<tr><td>${fmtDate(x.d)}</td><td>${off("opening")?"Not used":yes(x.open)}</td><td>${x.am}/${S.units.length}</td><td>${off("cleaning")?"Not used":yes(x.clean)}</td><td>${x.pm}/${S.units.length}</td><td>${off("closing")?"Not used":x.d===sod()&&!x.close?'Today':yes(x.close)}</td><td>${x.probes}</td><td>${x.issues||''}</td></tr>`),'')}
 <h2>Out-of-range readings and what was done</h2>${tbl(['When','Type','Detail','Reading','Result','Corrective action','By'],issues.map(r=>{const [k,dd,v]=describe(r);return `<tr><td>${when(r)}</td><td>${e(k)}</td><td>${e(dd)}</td><td>${e(v)}</td><td>${e(RES[r.result]||r.result)}</td><td>${noteOf(r)?e(noteOf(r)):'<span class="no">None recorded</span>'}</td><td>${e(first(r.user))}</td></tr>`}),'None in this period.')}
 <h2>Fridges and freezers</h2>${tbl(['Unit','Type','Readings','Lowest','Highest','Out of range'],units.map(x=>`<tr><td>${e(x.u.name)}</td><td>${e(UTYPE[x.u.type]||x.u.type)}</td><td>${x.n}</td><td>${x.min==null?'—':fmtT(x.min)}</td><td>${x.max==null?'—':fmtT(x.max)}</td><td>${x.out||''}</td></tr>`),'No units set up.')}
 <h2>Deliveries</h2>${tbl(['When','Supplier','Chilled','Frozen','Outcome','Notes','Checked by'],gi.map(r=>`<tr><td>${when(r)}</td><td>${e(r.supplier||'')}</td><td>${r.chilled!=null?fmtT(r.chilled):'—'}</td><td>${r.frozen!=null?fmtT(r.frozen):'—'}</td><td>${e(OUT[r.outcome]||r.outcome||'')}</td><td>${e(noteOf(r))}</td><td>${e(first(r.user))}</td></tr>`),'No deliveries checked in this period.')}
@@ -1879,11 +1894,13 @@ function setupWizard(){
     <div class="fld"><span>What kind of kitchen is it?</span><div class="tpls">${Object.entries(TEMPLATES).map(([k,t])=>`<button type="button" class="tpl ${k===type?'on':''}" data-tp="${k}"><i style="background:${t.accent}"></i><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></button>`).join('')}</div></div>
     <div class="row"><label class="fld"><span>Main supplier</span><input class="inp" id="wzSup" value="${esc(sup.name)}" placeholder="e.g. your wholesaler"></label>
       <div class="fld"><span>Delivery days</span><div class="picks" style="margin-top:0">${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-day="${d}" class="${days.has(d)?'on':''}">${DOTS[d][0]}</button>`).join('')}</div></div></div>
+    <div class="fld"><span>Daily checklists you sign off</span><div class="picks" style="margin-top:0">${['opening','cleaning','closing'].map(l=>`<button type="button" data-ls="${l}" class="${S.lists?.[l]!==false?'on':''}">${esc(CHECKLISTS[l].name)}</button>`).join('')}</div></div>
     <label class="fld"><span>Staff names (one per line, or leave as is)</span><textarea class="inp" id="wzStaff" rows="3">${esc(S.staff.join('\n'))}</textarea></label>
     <label class="toggle"><input type="checkbox" id="wzDemo" ${firstRun?'checked':''}><span>Fill it with a week of example records so you can see how it works</span></label>
     <div class="mf"><button class="btn" data-k="cancel">${firstRun?'Just explore the demo':'Cancel'}</button><button class="btn primary" data-k="ok">Set up my kitchen</button></div>`,el=>{
     el.addEventListener('click',e=>{
       const tp=e.target.closest('[data-tp]');if(tp){type=tp.dataset.tp;$$('.tpl',el).forEach(x=>x.classList.toggle('on',x===tp));return}
+      const ls=e.target.closest('[data-ls]');if(ls){ls.classList.toggle('on');return}
       const dy=e.target.closest('[data-day]');if(dy){const d=+dy.dataset.day;days.has(d)?days.delete(d):days.add(d);dy.classList.toggle('on',days.has(d));return}
       const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
       const wasFirst=firstRun,thenTour=()=>{if(!state.user)chooseUser(false,startTour);else startTour()};
@@ -1892,6 +1909,7 @@ function setupWizard(){
       st.settings.site=$('#wzName',el).value.trim()||'Our Kitchen';if(staff.length)st.settings.staff=staff;
       st.suppliers=[{id:'s1',name:$('#wzSup',el).value.trim()||'Main supplier',cutoff:sup.cutoff||'20:00',days:[...days].sort()}];
       applyTemplate(type,st);
+      st.settings.lists=Object.fromEntries($$('[data-ls]',el).map(b=>[b.dataset.ls,b.classList.contains('on')]));
       const demo=$('#wzDemo',el).checked,old=state,keep=!firstRun&&!demo;
       state=st;applyChecklists();
       // keep existing records exactly as sealed; only a fresh start gets a fresh chain
@@ -2265,6 +2283,7 @@ document.addEventListener('change',e=>{
   else if(p.startsWith('service.')){const [,i,f]=p.split('.');if(S.services[+i]&&t.value)S.services[+i][f]=t.value}
   else if(p.startsWith('sup.')){const [,id,f]=p.split('.');const s=state.suppliers.find(x=>x.id===id);if(s&&t.value.trim())s[f]=t.value.trim()}
   else if(p.startsWith('unit.')){const [,id,f]=p.split('.');const u=S.units.find(x=>x.id===id);if(u)u[f]=t.value}
+  else if(p.startsWith('list.')){(S.lists||(S.lists={}))[p.slice(5)]=t.checked;save();render();toast(t.checked?'Added to the daily checks':'Taken off the daily checks. You can still fill it in from Checks.');return}
   else if(p==='probeName')S.probeName=t.value.trim()||'Service probes';
   else if(p==='accent'){S.accent=t.value;applyTheme();save();render();return}
   else if(p.startsWith('mod.')){(S.modules||(S.modules={}))[p.slice(4)]=t.checked;applyChecklists();save();render();toast('Saved');return}

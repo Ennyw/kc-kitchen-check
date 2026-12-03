@@ -24,12 +24,12 @@ After set-up, a short **guided practice run** walks a new chef through a day: th
 You can change all of it later in **Settings › Your kitchen**: switch modules on or off, rename the probe checks, pick the colour, edit the checklists line by line, and add services, fridges, suppliers and items.
 
 ## What it does
-- **Today:** what's due now, overdue checks, and anything that failed until a corrective action is logged.
+- **Today:** the next job, in the order a kitchen works: fridge and freezer temps and deliveries first, then opening checks and the rest of the day. Rotisserie spits join the list once they are cooked, probed and holding. Overdue checks, and anything that failed, stay on top until a corrective action is logged.
 - **Temps:** fridge and freezer rounds with a big keypad, one tap per reading.
 - **Probe:** probe every listed item each service, plus reheat and hot-hold checks and weekly probe calibration.
 - **Cooling timers:** start a 90-minute timer when something goes in to chill. KC reminds you, and records how long it took to reach 8°C.
 - **Rotisserie:** spit loading, cook temps, hold checks and maximum hold times. Discards count toward wastage.
-- **Checks:** opening, cleaning and closing checklists, signed off by name.
+- **Checks:** opening, cleaning and closing checklists, signed off by name. Switch any of them off the daily list in Settings › Checklists, for example if you only do closing checks.
 - **Goods in:** delivery temperatures and signed delivery checks.
 - **Order:** a suggested order against par levels for each supplier's delivery days, searchable by product name or code.
 - **Wastage:** food and bar waste with reasons and costs, plus weekly totals.
