@@ -474,6 +474,147 @@ tr.voided td:not(:nth-child(7)):not(:last-child){text-decoration:line-through}
   .o-tools{top:57px}
 }
 @media (max-width:560px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))}.quick>:last-child:nth-child(odd){grid-column:span 2;min-height:0}.next .btn{width:100%}.task .tprog{display:none}}
+/* ================= refinement layer: a working tool, not a template =================
+   flat paper and ink, hairline rules instead of shadows, one accent colour (set per kitchen),
+   monospaced numerals for anything you read at a glance: times, temperatures, counts */
+:root{
+  --bg:#f2f1ed;--card:#fff;--ink:#121513;--ink2:#2b302d;--muted:#5f6662;--faint:#8f9591;--line:#e1dfd9;--line2:#cbc8c0;--soft:#efeee9;
+  --brand-2:color-mix(in srgb,var(--brand) 82%,#000);--brand-soft:color-mix(in srgb,var(--brand) 8%,#fff);--brand-line:color-mix(in srgb,var(--brand) 32%,#fff);
+  --r:8px;--sh:none;--sh2:none;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+body{letter-spacing:-.004em}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.inp:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 16%,transparent)}
+h1{font-size:30px;font-weight:640;letter-spacing:-.032em}
+h2{font-size:11.5px;font-weight:650;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.clock,.tt,.fi time,.fi .fv,.tprog,.unit-temp,.timer b,.kp-display #kpv,.ring b,.kpi b:not(.kpi-t),.tbl td.num,.tr-v,.readbtn b,.wtot,.stepper output,.step output,.cool-t b,.day b,.seal code{font-family:var(--mono);font-weight:560;letter-spacing:-.03em}
+.clock{font-size:18px}
+
+/* surfaces */
+aside{background:var(--bg)}
+.card{border-radius:var(--r);padding:18px 20px}
+.card-h{padding-bottom:11px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.card-h small{font-family:var(--mono);font-size:12px}
+.kpi,.unit,.batch,.qt,.pt,.oi,.day,.cli,.toggle,.opt,.tr,.issue,.ring,.who,.o-how,.supp>div,.timer{border-radius:var(--r)}
+.kpi::after{display:none}
+.kpi small{font-size:10.5px;letter-spacing:.1em}
+
+/* nav: inverted ink for where you are */
+.brand{padding-bottom:26px}
+.nav-g{font-size:10.5px;letter-spacing:.12em}
+nav a{border-radius:6px;padding:8px 12px;font-weight:540}
+nav a:hover{background:#e8e6e0}
+nav a.on{background:var(--ink);color:#fff;box-shadow:none;font-weight:600}
+nav a.on svg{color:#fff}
+nav svg{width:18px;height:18px}
+.badge{border-radius:4px;font-family:var(--mono);font-weight:600}
+nav a.on .badge{background:#fff;color:var(--fail)}
+
+/* buttons */
+.btn{border-radius:6px;font-weight:600;min-height:42px}
+.btn.primary,.tell-btn,.next .btn{box-shadow:none}
+.btn.sm{border-radius:5px}
+.tell-btn{border-radius:6px}
+.who{border-radius:6px;padding-right:12px}
+.avatar{border-radius:5px;background:var(--ink)}
+
+/* chips: square, quiet, all-caps */
+.chip,.pill{border-radius:3px;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:650;padding:3px 7px}
+.pill{font-size:11px;padding:5px 9px}
+.pill::before{border-radius:1px;width:6px;height:6px}
+.chip.lg{font-size:12px;padding:5px 10px}
+
+/* today: the next job is an ink panel, everything else is quiet */
+.today-h h1{font-size:34px}
+.ring{background:transparent;border:0;padding:0}
+.ring .rt{stroke:#e2e0d9}
+.next{background:var(--ink);color:#f4f3ef;border:0;border-radius:10px;padding:26px 28px}
+.next::before{display:none}
+.next-ico{display:none}
+.next h2{color:#fff;font-size:clamp(22px,2.6vw,30px);font-weight:620;text-transform:none;letter-spacing:-.03em}
+.next p{color:rgba(255,255,255,.62)}
+.next .next-after{color:rgba(255,255,255,.42)}
+.next .pill{background:rgba(255,255,255,.08);color:#fff}
+.next.soon .pill{background:#f0b54a;color:#2a1d05}
+.next.overdue .pill{background:var(--fail);color:#fff}
+.next .btn,.next.overdue .btn{background:#fff;color:var(--ink);border-color:#fff;border-radius:6px}
+.next .btn:hover{background:#eceae4}
+.quick{gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 8px}
+.quick>:last-child:nth-child(odd){grid-column:auto!important}
+.logo svg rect{fill:var(--brand)}
+.qt{border-radius:var(--r);min-height:96px;padding:14px 14px 12px;box-shadow:none}
+.qt svg{background:none;padding:0;width:20px;height:20px;color:var(--ink2);margin-bottom:16px}
+.qt:hover{border-color:var(--ink);box-shadow:none}
+.qt.hot{background:var(--brand-soft);border-color:var(--brand)}
+.qt.hot svg{color:var(--brand)}
+.qt small{font-family:var(--mono);font-size:11.5px;letter-spacing:-.01em}
+
+/* timeline */
+.task{border-radius:6px;grid-template-columns:52px 10px minmax(0,1fr) auto auto}
+.tdot{width:8px;height:8px;border-width:0;background:#cdcac2;border-radius:2px}
+.tasks .task:not(:last-child) .tdot::after{display:none}
+.task.done .tdot{background:var(--pass)}
+.task.soon .tdot{background:#e39a1e}
+.task.overdue .tdot{background:var(--fail);box-shadow:none}
+.task.overdue{background:color-mix(in srgb,var(--fail) 5%,#fff)}
+.tprog{background:none;padding:0;font-size:12px}
+.tstate{font-family:var(--mono);font-size:11.5px;font-weight:550}
+
+/* records that need you */
+.issue{border:1px solid var(--warn-line);border-left-width:1px;background:#fffaf1}
+.issue.fail{border-color:var(--fail-line);background:color-mix(in srgb,var(--fail) 4%,#fff)}
+.attention{border-color:var(--warn-line)}
+.ostat .next-ico{display:grid;background:none;border:1px solid var(--line);border-radius:6px;color:var(--ink2)}
+.toast{border-radius:8px;border-left:0;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast::before{content:"";width:6px;height:6px;border-radius:1px;background:#3fb985;flex:none}
+.toast.warn::before{background:#f0b54a}.toast.fail::before{background:#ef4444}
+.tr-ic{background:none;border:1px solid var(--line);border-radius:6px}
+.unit{gap:4px}
+.unit-temp{font-size:32px}
+.timer{background:var(--soft)}
+.bar{height:4px;border-radius:2px}.bar i{border-radius:2px}
+.tabs{border-radius:7px;background:#e6e4de}
+.tabs a{border-radius:5px}
+.seg button,.picks button,.ocats button{border-radius:5px}
+.sheet{border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.28)}
+.kp button{border-radius:8px;font-family:var(--mono);font-weight:500}
+.kp .primary{font-family:var(--font)}
+.kp-display{border-radius:8px}
+.x{border-radius:6px}
+.mic{box-shadow:none}
+.orderbar{border-radius:10px}
+
+/* new: seal strip */
+.seal{display:flex;align-items:center;gap:14px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-bottom:16px}
+.seal>svg{width:22px;height:22px;flex:none;color:var(--pass)}
+.seal>div{flex:1;min-width:0}.seal b{display:block;font-size:14px}.seal small{display:block;font-size:12.5px}
+.seal code{font-size:12px;color:var(--muted);background:var(--soft);padding:4px 7px;border-radius:4px}
+.seal.bad{border-color:var(--fail-line);background:color-mix(in srgb,var(--fail) 5%,#fff)}.seal.bad>svg{color:var(--fail)}
+/* new: kitchen set-up */
+.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{width:30px;height:30px;border-radius:6px;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw.on{outline:2px solid var(--ink);outline-offset:2px}
+.sw.custom{display:grid;place-items:center;background:conic-gradient(#e11d48,#f59e0b,#22c55e,#06b6d4,#6366f1,#e11d48);cursor:pointer;overflow:hidden}
+.sw.custom input{opacity:0;width:100%;height:100%;cursor:pointer}
+.toggle.mod{align-items:flex-start}.toggle.mod span b{display:block;font-weight:600}.toggle.mod span small{display:block;font-size:12.5px}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.tpl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r);background:#fff;position:relative}
+.tpl i{width:18px;height:4px;border-radius:1px;margin-bottom:8px}
+.tpl b{font-size:14.5px}.tpl small{font-size:12.5px;line-height:1.35}
+.tpl:hover{border-color:var(--ink)}
+.tpl.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+/* new: cooling */
+.cool-l{display:flex;flex-direction:column}
+.cool{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.cool:first-child{border-top:0;padding-top:0}
+.cool-m b{display:block}.cool-m small{display:block;font-size:12.5px}
+.cool-t{text-align:right}.cool-t small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:650}.cool-t b{font-size:18px}
+.cool.late .cool-t b{color:var(--fail)}
+@media (max-width:820px){nav a.on{background:var(--ink);color:#fff}.next{padding:20px}.today-h h1{font-size:26px}}
+@media (max-width:560px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))!important}.qt{min-height:86px}.qt svg{margin-bottom:10px}.cool{grid-template-columns:1fr auto}.cool .btn{grid-column:1/-1}}
+
 @media print{
   body *{visibility:hidden}
   .printable,.printable *{visibility:visible}
@@ -554,7 +695,7 @@ const grillItem=name=>state.settings.grillItems.find(g=>g.name.toLowerCase()===S
 const CHECKLISTS={
   opening:{name:'Opening checks',due:'openBy',items:[
     {t:'Fridges, chillers & freezers running at correct temperature'},
-    {t:'Cooking & hot-holding equipment working (rotisserie, grill, fryers, ovens)'},
+    {t:'Cooking & hot-holding equipment working (grill, fryers, ovens, hot cupboards)'},
     {t:'Hand-wash basins stocked: hot water, soap, paper towels'},
     {t:'Sanitiser in date and made up to the right dilution'},
     {t:'Probe thermometer present, clean & working; probe wipes stocked'},
@@ -593,6 +734,100 @@ const DOTS=[['Sun','#111827'],['Mon','#2563eb'],['Tue','#eab308'],['Wed','#dc262
 const PROBE_EXTRAS=['Soup','Gravy','Beans','Rice','Mac & cheese'];
 const EMBED=!!(window.claude&&window.claude.use);
 
+/* ================= any kitchen: modules, templates, theme ================= */
+const MODULES=[['grill','Service probes','Probe every listed item in each service'],['rotis','Rotisserie','Spit loading, cook-to and hold timers'],['salad','Salad or deli counter','Probe each item on the counter twice a day'],['cooling','Cooling timers','A 90-minute check for anything batch-cooked and chilled'],['order','Stock and ordering','Par levels and a suggested order per delivery'],['bar','Bar wastage','Log drinks waste alongside food']];
+const mod=k=>state.settings.modules?.[k]!==false;
+const PN=()=>state.settings.probeName||'Grill probes';
+const ACCENTS=['#1b6a4d','#2f5d8a','#3d3a6b','#8a5a2b','#a16207','#b23a2a','#9a3412','#334155'];
+// one entry per kind of kitchen: what to probe, what fridges it usually has, what gets wasted, a starter stock list
+const TEMPLATES={
+  pub:{name:'Pub & grill',desc:'Grill, rotisserie, salad bar and a bar',accent:'#1b6a4d',probeName:'Grill probes',modules:{grill:1,rotis:1,salad:1,cooling:1,order:1,bar:1}},
+  cafe:{name:'Café & coffee shop',desc:'Display chiller, toasties, cakes, coffee',accent:'#8a5a2b',probeName:'Hot food probes',modules:{grill:1,order:1,bar:1},
+    units:[['Display chiller','display'],['Under-counter fridge','fridge'],['Milk fridge','fridge'],['Freezer','freezer']],
+    items:[['Toastie',75],['Jacket potato',75],['Soup',75],['Bacon',75],['Sausage roll',75]],services:[['All day','08:00','16:00']],
+    food:[['Sandwich','each',1.4],['Cake slice','slice',0.9],['Pastry','each',0.5],['Toastie','each',1.1],['Soup','portion',0.6],['Salad box','each',1.6]],
+    bar:[['Milk','pint',0.3],['Coffee','cup',0.25],['Smoothie','cup',0.9],['Juice','glass',0.4],['Oat milk','litre',1.6]],
+    stock:[['Whole milk','Chilled & dairy','4 pint',12,4],['Oat milk','Chilled & dairy','1L',12,5],['Cheddar','Chilled & dairy','2kg block',2,1],['Ham','Chilled & dairy','1kg pack',3,1],['Sliced bread','Bakery','loaf',10,3],['Croissants','Frozen','box of 50',2,1],['Jacket potatoes','Fresh fruit & veg','15kg sack',1,1],['Mixed leaves','Fresh fruit & veg','1kg box',3,1],['Coffee beans','Dry store & sauces','1kg bag',8,3],['Brownies','Desserts','tray of 12',3,1]]},
+  pizza:{name:'Pizzeria & Italian',desc:'Pizza oven, pasta, dough fridge',accent:'#b23a2a',probeName:'Oven probes',modules:{grill:1,cooling:1,order:1,bar:1},
+    units:[['Walk-in chiller','fridge'],['Pizza prep rail','display'],['Dough fridge','fridge'],['Dessert fridge','fridge'],['Freezer','freezer']],
+    items:[['Chicken topping',75],['Meatballs',75],['Lasagne',75],['Arancini',75],['Calzone',75]],services:[['Lunch','12:00','15:00'],['Dinner','17:00','22:30']],
+    food:[['Dough ball','each',0.3],['Pizza (wrong order)','each',2.2],['Mozzarella','kg',6.5],['Garlic bread','portion',0.4],['Lasagne','portion',1.8],['Tiramisu','portion',1.2]],
+    bar:[['Lager','pint',1.45],['House wine','175ml',1.3],['Prosecco','glass',1.1],['Spirit','25ml',0.55],['Soft drink','glass',0.3]],
+    stock:[['Pizza flour 00','Dry store & sauces','16kg sack',4,1],['Mozzarella','Chilled & dairy','2kg block',8,3],['Tomato passata','Dry store & sauces','2.5kg tin',6,2],['Pepperoni','Chilled & dairy','1kg stick',4,1],['Chicken breast','Raw meat & poultry','2kg bag',3,1],['Minced beef','Raw meat & poultry','2.5kg pack',3,1],['Rocket','Fresh fruit & veg','500g bag',4,1],['Basil','Fresh fruit & veg','bunch',6,2],['Parmesan','Chilled & dairy','1kg wedge',2,1],['Tiramisu','Desserts','tray of 12',2,1]]},
+  fine:{name:'Restaurant & fine dining',desc:'Larder, pastry and fish sections',accent:'#3d3a6b',probeName:'Service probes',modules:{grill:1,cooling:1,order:1,bar:1},
+    units:[['Walk-in chiller','fridge'],['Larder fridge','fridge'],['Fish fridge','fridge'],['Pastry fridge','fridge'],['Freezer','freezer']],
+    items:[['Chicken supreme',75],['Braised short rib',75],['Pork belly',75],['Fish pie',75],['Sauce (hot hold)',75]],services:[['Lunch','12:00','14:30'],['Dinner','18:00','22:00']],
+    food:[['Protein portion','portion',4.5],['Fish portion','portion',5.2],['Garnish','tray',2],['Dessert','portion',1.6],['Bread','loaf',1.2]],
+    bar:[['House wine','175ml',1.6],['Wine by the glass','125ml',2.2],['Champagne','glass',3.5],['Spirit','25ml',0.7],['Coffee','cup',0.3]],
+    stock:[['Chicken supremes','Raw meat & poultry','pack of 10',3,1],['Beef short rib','Raw meat & poultry','5kg',2,1],['Hake fillets','Fish','2kg',2,1],['Double cream','Chilled & dairy','1L',8,3],['Butter','Chilled & dairy','2.5kg',3,1],['Shallots','Fresh fruit & veg','5kg sack',1,1],['Seasonal veg','Fresh fruit & veg','box',4,1],['Chocolate 70%','Dry store & sauces','2.5kg',1,1]]},
+  takeaway:{name:'Takeaway & fast food',desc:'Fryers, grill and a topping station',accent:'#c2410c',probeName:'Fryer & grill probes',modules:{grill:1,salad:1,order:1},
+    units:[['Walk-in chiller','fridge'],['Prep fridge','fridge'],['Topping station','display'],['Drinks fridge','fridge'],['Freezer 1','freezer'],['Freezer 2','freezer']],
+    items:[['Chicken burger',75],['Beef burger',75],['Chicken wings',75],['Fried chicken',75],['Kebab meat',75]],services:[['Lunch','11:30','14:30'],['Evening','16:30','23:00']],
+    salad:['Lettuce','Tomato','Onion','Coleslaw','Jalapeños','Cheese'],
+    food:[['Burger patty','each',0.8],['Chicken piece','each',0.6],['Chips','portion',0.3],['Wrap','each',0.25],['Wrong order','order',4]],
+    stock:[['Burger patties','Frozen','case of 48',6,2],['Chicken wings','Frozen','2kg bag',8,3],['Chicken fillets','Raw meat & poultry','2kg bag',6,2],['Chips','Frozen','2.5kg bag',30,10],['Burger buns','Bakery','pack of 24',10,3],['Wraps','Bakery','pack of 12',8,2],['Lettuce','Fresh fruit & veg','each',12,4],['Cheese slices','Chilled & dairy','pack of 84',4,1],['Mayonnaise','Dry store & sauces','5L tub',2,1],['Fryer oil','Dry store & sauces','20L',3,1]]},
+  asian:{name:'Curry house & Asian',desc:'Tandoor, curries and rice',accent:'#a16207',probeName:'Curry & tandoor probes',modules:{grill:1,cooling:1,order:1,bar:1},
+    units:[['Walk-in chiller','fridge'],['Prep fridge','fridge'],['Rice & sauce fridge','fridge'],['Freezer','freezer']],
+    items:[['Chicken tikka',75],['Lamb curry',75],['Reheated rice',75],['Dal',75],['Samosa',75]],services:[['Lunch','12:00','14:30'],['Dinner','17:30','23:00']],
+    food:[['Cooked rice','portion',0.3],['Curry','portion',1.6],['Naan','each',0.25],['Poppadom','each',0.05],['Chicken tikka','portion',1.4]],
+    bar:[['Lager','pint',1.45],['House wine','175ml',1.3],['Mango lassi','glass',0.6],['Spirit','25ml',0.55]],
+    stock:[['Basmati rice','Dry store & sauces','10kg sack',3,1],['Chicken thigh','Raw meat & poultry','5kg',4,1],['Lamb shoulder','Raw meat & poultry','5kg',2,1],['Onions','Fresh fruit & veg','25kg sack',1,1],['Garlic & ginger paste','Dry store & sauces','1kg tub',4,1],['Yoghurt','Chilled & dairy','5kg tub',2,1],['Paneer','Chilled & dairy','1kg block',3,1],['Naan dough','Frozen','box of 40',3,1]]},
+  bakery:{name:'Bakery & deli',desc:'Hot counter and a deli display',accent:'#9a3412',probeName:'Hot counter probes',modules:{grill:1,salad:1,cooling:1,order:1},
+    units:[['Deli display','display'],['Walk-in chiller','fridge'],['Cake fridge','fridge'],['Freezer 1','freezer'],['Freezer 2','freezer']],
+    items:[['Sausage roll',75],['Pasty',75],['Quiche',75],['Soup',75]],services:[['All day','07:00','15:00']],
+    salad:['Coleslaw','Ham','Egg mayo','Tuna mayo','Cheese','Potato salad'],
+    food:[['Bread loaf','loaf',0.8],['Roll','each',0.2],['Cake slice','slice',0.7],['Sausage roll','each',0.4],['Sandwich','each',1.3]],
+    stock:[['Strong white flour','Dry store & sauces','16kg sack',6,2],['Butter','Chilled & dairy','2.5kg',6,2],['Free-range eggs','Chilled & dairy','tray of 30',8,3],['Sausage meat','Raw meat & poultry','5kg',2,1],['Puff pastry','Frozen','box of 20',3,1],['Ham','Chilled & dairy','1kg pack',4,1],['Cheddar','Chilled & dairy','2kg block',3,1],['Tuna','Dry store & sauces','1.7kg tin',3,1]]}
+};
+function applyTemplate(key,st=state){
+  const T=TEMPLATES[key],S=st.settings,D=defaults();if(!T)return;
+  S.type=key;S.accent=T.accent;S.probeName=T.probeName;S.modules=Object.fromEntries(MODULES.map(([k])=>[k,!!T.modules[k]]));
+  if(key==='pub'){const d=D.settings;Object.assign(S,{units:d.units,grillItems:d.grillItems,services:d.services,saladItems:d.saladItems,waste:d.waste});st.stock=D.stock.map(k=>({...k,sup:st.suppliers[0]?.id||'s1'}))}
+  else{
+    S.units=T.units.map(([name,type],i)=>({id:'u'+(i+1),name,type}));S.grillItems=T.items.map(([name,target])=>({name,target}));
+    S.services=T.services.map(([name,from,to])=>({name,from,to}));S.saladItems=T.salad||[];
+    const w=a=>(a||[]).map(([name,unit,cost])=>({name,unit,cost}));S.waste={food:w(T.food),bar:w(T.bar)};
+    st.stock=(T.stock||[]).map(([name,cat,unit,par,onHand],i)=>({id:'k'+i,name,code:'',cat,sup:st.suppliers[0]?.id||'s1',unit,par,onHand}));
+  }
+  delete S.checklists;st.orderQty={};if(!S.modules.rotis)st.batches=[];
+}
+function applyTheme(){document.documentElement.style.setProperty('--brand',state.settings.accent||'#1b6a4d')}
+// checklists: the built-in lists (minus rotisserie lines if that module is off), or the site's own edited lists
+const BASE_CL=Object.fromEntries(Object.entries(CHECKLISTS).map(([k,v])=>[k,v.items]));
+function applyChecklists(){
+  for(const [k,v] of Object.entries(CHECKLISTS)){const own=state.settings.checklists?.[k];
+    v.items=own?own.map(t=>({t,temp:/rinse/i.test(t)&&/temp/i.test(t)?'rinse':undefined})):BASE_CL[k].filter(it=>!/rotisserie/i.test(it.t)||mod('rotis'))}
+}
+
+/* ================= sealed records: each record carries a SHA-256 of itself and the record before ================= */
+const sha256=(()=>{const K=new Uint32Array(64),H0=new Uint32Array(8),fr=x=>((x-Math.floor(x))*4294967296)>>>0;
+  for(let n=2,c=0;c<64;n++){let p=true;for(let d=2;d*d<=n;d++)if(n%d===0){p=false;break}if(p){if(c<8)H0[c]=fr(Math.sqrt(n));K[c++]=fr(Math.cbrt(n))}}
+  const enc=new TextEncoder(),rot=(x,n)=>(x>>>n)|(x<<(32-n));
+  return s=>{const b=enc.encode(s),l=b.length,nb=((l+9+63)>>6)<<6,m=new Uint8Array(nb);m.set(b);m[l]=0x80;const dv=new DataView(m.buffer);
+    dv.setUint32(nb-4,(l*8)>>>0);dv.setUint32(nb-8,Math.floor(l/536870912));const H=H0.slice(),W=new Uint32Array(64);
+    for(let o=0;o<nb;o+=64){for(let i=0;i<16;i++)W[i]=dv.getUint32(o+i*4);
+      for(let i=16;i<64;i++){const a=W[i-15],c=W[i-2];W[i]=W[i-16]+(rot(a,7)^rot(a,18)^(a>>>3))+W[i-7]+(rot(c,17)^rot(c,19)^(c>>>10))}
+      let [a,b2,c,d,e,f,g,h]=H;
+      for(let i=0;i<64;i++){const t1=(h+(rot(e,6)^rot(e,11)^rot(e,25))+((e&f)^(~e&g))+K[i]+W[i])|0,t2=((rot(a,2)^rot(a,13)^rot(a,22))+((a&b2)^(a&c)^(b2&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b2;b2=a;a=(t1+t2)|0}
+      H[0]+=a;H[1]+=b2;H[2]+=c;H[3]+=d;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h}
+    return [...H].map(x=>x.toString(16).padStart(8,'0')).join('')}})();
+// fields added after the fact (a corrective action, a void) are logged with their own name and time, so they are left out of the seal
+const UNSEALED=new Set(['h','void','action','actionBy','actionTs']);
+const canon=r=>JSON.stringify(Object.keys(r).filter(k=>!UNSEALED.has(k)&&r[k]!==undefined).sort().map(k=>[k,r[k]]));
+function seal(r,st=state){let prev=st.chainAnchor||'';for(let i=st.records.length-1;i>=0;i--){if(st.records[i]!==r&&st.records[i].h){prev=st.records[i].h;break}}r.h=sha256(prev+canon(r))}
+function sealAll(st=state){let prev=st.chainAnchor||'';for(const r of st.records){r.h=sha256(prev+canon(r));prev=r.h}st.chainV=1;st.sealedFrom=Date.now()}
+let chainCache=null;
+function verifyChain(){
+  const head=state.records.at(-1)?.h||'',key=state.records.length+':'+head;if(chainCache&&chainCache.key===key)return chainCache;
+  let prev=state.chainAnchor||'',bad=[],sealed=0;
+  for(const r of state.records){if(!r.h){continue}if(sha256(prev+canon(r))!==r.h)bad.push(r);else sealed++;prev=r.h}
+  return chainCache={key,bad,sealed,head,ok:!bad.length};
+}
+
+/* ================= cooling: anything cooked to be chilled gets a 90-minute check ================= */
+const COOL_MINS=90;
+function coolInfo(c){const due=c.startTs+COOL_MINS*MIN;return{due,left:due-Date.now(),late:Date.now()>due}}
+
 /* ================= state ================= */
 function defaults(){
   return {
@@ -613,7 +848,8 @@ function defaults(){
         {name:'Beef burger',target:75},{name:'Chicken burger',target:75},{name:'Chicken breast',target:75},
         {name:'Gammon steak',target:75},{name:'Pork belly',target:75},{name:'Salmon fillet',target:75},{name:'Pork ribs',target:75}],
       services:[{name:'Lunch',from:'11:30',to:'15:00'},{name:'Dinner',from:'17:00',to:'21:30'}],
-      sound:true,
+      sound:true,type:'pub',accent:'#1b6a4d',probeName:'Grill probes',
+      modules:{grill:true,rotis:true,salad:true,cooling:true,order:true,bar:true},
       // quick-tap wastage items; cost is per unit (demo estimates, edit in Settings)
       waste:{
         food:[['Beef burger patty','each',0.85],['Chicken breast','each',1.2],['Rotisserie chicken (half)','half bird',2.1],['Chips','portion',0.35],['Salmon fillet','each',2.6],
@@ -640,24 +876,30 @@ function defaults(){
       ['Mayonnaise','Dry store & sauces','5L tub',2,2],['BBQ sauce','Dry store & sauces','2.27L bottle',3,1],['Gravy granules','Dry store & sauces','2kg tub',2,2],['Long grain rice','Dry store & sauces','5kg bag',2,2],
       ['Chocolate brownies','Desserts','tray of 12',3,1],['Vanilla cheesecake','Desserts','14 portions',2,1]
     ].map(([name,cat,unit,par,onHand],i)=>({id:'k'+i,name,code:String(110000+((i*7919+2741)%89000)),cat,sup:'s1',unit,par,onHand})), // demo codes, made up
-    records:[],batches:[]
+    records:[],batches:[],cooling:[]
   };
 }
-let state;
+let state,firstRun=false;
+function migrate(s){
+  const d=defaults().settings,S=s.settings;
+  if(!S.waste)S.waste=d.waste;if(!S.modules)S.modules={...d.modules};if(!S.accent)S.accent=d.accent;if(!S.probeName)S.probeName=d.probeName;if(!S.type)S.type='pub';
+  if(!s.cooling)s.cooling=[];if(!s.chainV)sealAll(s);
+}
 function load(){
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===3){state=s;if(!s.settings.waste)s.settings.waste=defaults().settings.waste;return}}catch(e){}
-  state=seed();save();
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===3){state=s;migrate(s);applyChecklists();applyTheme();return}}catch(e){}
+  try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t');firstRun=true}catch(e){}
+  state=defaults();applyChecklists();state=seed(state);applyTheme();save();
 }
 let saveWarned=false;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){const full=e&&(e.name==='QuotaExceededError'||e.code===22);if(full||!saveWarned){saveWarned=true;toast(full?'Storage is full, so new records are not being kept. Go to Settings › Storage and records to download and archive old records.':'This browser is blocking storage, so changes will not be kept after you close the page.',full?'fail':'warn')}}}
-function addRec(o){const r={id:uid(),ts:Date.now(),user:state.user||'Unknown',...o};state.records.push(r);save();return r}
+function addRec(o){const r={id:uid(),ts:Date.now(),user:state.user||'Unknown',...o};state.records.push(r);seal(r);save();return r}
 const live=()=>state.records.filter(r=>!r.void);
 const todayRecs=()=>{const s=sod();return live().filter(r=>r.ts>=s)};
 const ui={gi:{},check:{},orderQty:{},recDate:dayKey(Date.now()),recKind:'all',label:{item:'',preset:0,allergens:[]},probe:{item:'',check:'cook'}};
 
 /* ================= demo data ================= */
-function seed(){
-  const st=defaults(), R=[], staff=st.settings.staff, now=Date.now();
+function seed(st=defaults()){
+  const R=[], staff=st.settings.staff, now=Date.now(), M=k=>st.settings.modules?.[k]!==false;
   const rnd=(a,b)=>a+Math.random()*(b-a), r1=x=>Math.round(x*10)/10, pick=a=>a[Math.floor(Math.random()*a.length)];
   for(let d=6;d>=0;d--){
     const base=sod(now)-d*DAY;
@@ -665,11 +907,11 @@ function seed(){
     const cl=(l,fails=0)=>{const items=CHECKLISTS[l].items.map((it,i)=>({t:it.t,ok:!(fails&&i===2),note:fails&&i===2?'Soap dispenser empty — refilled':'',val:it.temp?r1(rnd(82.5,86)):undefined}));return {kind:'checklist',list:l,items,fails:items.filter(x=>!x.ok).length,result:items.every(x=>x.ok)?'pass':'warn'}};
     push(8,45+rnd(0,40),{...cl('opening',d===4?1:0),user:staff[0]});
     // wastage: a few food and bar entries a day
-    for(const area of ['food','bar']){const W=st.settings.waste[area],RS=WASTE_REASONS[area];
+    for(const area of (M('bar')?['food','bar']:['food'])){const W=st.settings.waste[area],RS=WASTE_REASONS[area];if(!W.length)continue;
       for(let j=0,n=area==='food'?2+Math.floor(rnd(0,3)):1+Math.floor(rnd(0,3));j<n;j++){const w=pick(W),qty=1+Math.floor(rnd(0,area==='food'?4:3)),reason=pick(RS.slice(0,area==='food'?5:4));
         push(12+rnd(0,10),rnd(0,59),{kind:'waste',area,item:w.name,unit:w.unit,qty,reason,note:'',each:w.cost,cost:Math.round(w.cost*qty*100)/100,result:'info'})}}
     // goods in
-    if(st.suppliers[0].days.includes(new Date(base).getDay())&&d>0)push(7,30+rnd(0,40),{kind:'goodsin',supplier:'Brakes',ref:'INV-'+(48000+Math.floor(rnd(0,999))),chilled:r1(rnd(2,4.6)),frozen:r1(rnd(-21,-18.2)),checks:{pack:true,date:true,van:true,qty:true,sep:true},outcome:'accepted',result:'pass'});
+    if(st.suppliers[0].days.includes(new Date(base).getDay())&&d>0)push(7,30+rnd(0,40),{kind:'goodsin',supplier:st.suppliers[0].name,ref:'INV-'+(48000+Math.floor(rnd(0,999))),chilled:r1(rnd(2,4.6)),frozen:r1(rnd(-21,-18.2)),checks:{pack:true,date:true,van:true,qty:true,sep:true},outcome:'accepted',result:'pass'});
     for(const slot of ['AM','PM']){
       const h=slot==='AM'?10:16;
       st.settings.units.forEach((u,i)=>{
@@ -683,7 +925,7 @@ function seed(){
     push(14,20,{...cl('cleaning')});
     if(d>0) push(23,10,{...cl('closing'),user:staff[0]});
     // rotisserie history
-    if(d>0)[[11,15],[13,0],[15,30],[18,0]].forEach(([h,m],i)=>{
+    if(d>0&&M('rotis'))[[11,15],[13,0],[15,30],[18,0]].forEach(([h,m],i)=>{
       const spit=i%4+1,qty=10,id=uid(),wasteRun=(d+i)%5===0;
       push(h,m,{kind:'rotis',batchId:id,spit,event:'load',qty,result:'info'});
       const ct=r1(rnd(78,86));push(h,m+80,{kind:'rotis',batchId:id,spit,event:'cook',temp:ct,result:'pass'});
@@ -692,7 +934,7 @@ function seed(){
       else push(h,m+125,{kind:'rotis',batchId:id,spit,event:'sold',result:'info'});
     });
     // grill probes: every grill item, every service (one gap on day 4 dinner, one fail on day 1)
-    st.settings.grillItems.forEach((g,gi)=>{
+    if(M('grill'))st.settings.grillItems.forEach((g,gi)=>{
       push(11,45+gi*12+rnd(0,8),{kind:'probe',item:g.name,check:'cook',target:g.target,temp:r1(rnd(76,84)),result:'pass'});
       if(d===4&&gi===5)return;
       if(d===1&&gi===4){push(17,20+gi*12,{kind:'probe',item:g.name,check:'cook',target:g.target,temp:71.4,result:'fail',action:'Continued cooking and re-probed'});
@@ -700,7 +942,7 @@ function seed(){
       push(17,15+gi*14+rnd(0,8),{kind:'probe',item:g.name,check:'cook',target:g.target,temp:r1(rnd(76,84)),result:'pass'});
     });
     // salad bar items, before lunch and before dinner
-    for(const [slot,h] of [['AM',11],['PM',17]]) st.settings.saladItems.forEach((it,i)=>{
+    if(M('salad'))for(const [slot,h] of [['AM',11],['PM',17]]) st.settings.saladItems.forEach((it,i)=>{
       let t=r1(rnd(1.8,4.9)),action;
       if(d===2&&slot==='PM'&&i===3){t=8.6;action='Removed and discarded the item · Replaced with fresh chilled stock'}
       push(h,30+i,{kind:'salad',item:it,slot,temp:t,result:judge('display',t),action});
@@ -713,16 +955,16 @@ function seed(){
   // the last Brakes order, placed on the most recent delivery day before today, for the delivery after it
   {const days=st.suppliers[0].days;let od=null;for(let i=1;i<=7;i++){const t=sod(now)-i*DAY;if(days.includes(new Date(t).getDay())){od=t;break}}
    if(od){let dl=od;for(let i=1;i<=7;i++){const t=sod(od+i*DAY+2*HOUR);if(days.includes(new Date(t).getDay())){dl=t;break}}
-     R.push({id:uid(),ts:od+15*HOUR+20*MIN,user:staff[0],kind:'order',supplier:'Brakes',deliveryTs:dl+7*HOUR,result:'info',
+     R.push({id:uid(),ts:od+15*HOUR+20*MIN,user:staff[0],kind:'order',supplier:st.suppliers[0].name,deliveryTs:dl+7*HOUR,result:'info',
        lines:st.stock.filter((k,i)=>i%3===0).map(k=>({name:k.name,cat:k.cat,unit:k.unit,qty:Math.max(1,k.par-k.onHand)}))})}}
   // live rotisserie batches
   const b1={id:uid(),spit:1,qty:10,loadTs:now-106*MIN,loadUser:staff[1],status:'holding',cookTemp:81.2,cookTs:now-26*MIN,holdStart:now-26*MIN,checks:[],reheated:false};
   const b2={id:uid(),spit:2,qty:10,loadTs:now-63*MIN,loadUser:staff[2],status:'cooking',checks:[],reheated:false};
-  st.batches=[b1,b2];
+  if(M('rotis')){st.batches=[b1,b2];
   R.push({id:uid(),ts:b1.loadTs,user:b1.loadUser,kind:'rotis',batchId:b1.id,spit:1,event:'load',qty:10,result:'info'});
   R.push({id:uid(),ts:b1.cookTs,user:b1.loadUser,kind:'rotis',batchId:b1.id,spit:1,event:'cook',temp:81.2,result:'pass'});
-  R.push({id:uid(),ts:b2.loadTs,user:b2.loadUser,kind:'rotis',batchId:b2.id,spit:2,event:'load',qty:10,result:'info'});
-  st.records=R.sort((a,b)=>a.ts-b.ts);
+  R.push({id:uid(),ts:b2.loadTs,user:b2.loadUser,kind:'rotis',batchId:b2.id,spit:2,event:'load',qty:10,result:'info'})}
+  st.records=R.sort((a,b)=>a.ts-b.ts);sealAll(st);
   return st;
 }
 
@@ -881,17 +1123,19 @@ function todayTasks(){
   const salad=sl=>{const items=state.settings.saladItems,rs=recs.filter(r=>r.kind==='salad'&&r.slot===sl),got=new Set(rs.map(r=>r.item)),n=items.filter(i=>got.has(i)).length,complete=items.length&&n>=items.length;
     T.push({title:`${sl} salad bar item temps`,due:hm(sl==='AM'?state.settings.saladTimes.am:state.settings.saladTimes.pm),done:complete?rs.at(-1):null,progress:[n,items.length],sub:complete?'All items probed':`${items.length-n} item(s) still to probe`,go:'#temps',act:'roundSalad',v:sl})};
   const grill=sv=>{const c=coverage(sv),n=c.filter(x=>x.rec).length,complete=c.length&&n>=c.length;
-    T.push({title:`${sv.name} grill probes`,due:hm(sv.to),done:complete?c.map(x=>x.rec).sort((a,b)=>b.ts-a.ts)[0]:null,progress:[n,c.length],sub:complete?'Every grill item probed this service':`${c.length-n} grill item(s) not yet probed`,go:'#probe',act:'roundGrill',v:state.settings.services.indexOf(sv)})};
+    T.push({title:`${sv.name} ${PN().toLowerCase()}`,due:hm(sv.to),done:complete?c.map(x=>x.rec).sort((a,b)=>b.ts-a.ts)[0]:null,progress:[n,c.length],sub:complete?'Every grill item probed this service':`${c.length-n} grill item(s) not yet probed`,go:'#probe',act:'roundGrill',v:state.settings.services.indexOf(sv)})};
   const [lunch,dinner]=state.settings.services;
-  list('opening');slot('AM');salad('AM');if(lunch)grill(lunch);list('cleaning');slot('PM');salad('PM');if(dinner)grill(dinner);list('closing');
-  state.settings.services.slice(2).forEach(grill);
+  const G=mod('grill'),SB=mod('salad')&&state.settings.saladItems.length;
+  list('opening');slot('AM');if(SB)salad('AM');if(lunch&&G)grill(lunch);list('cleaning');slot('PM');if(SB)salad('PM');if(dinner&&G)grill(dinner);list('closing');
+  if(G)state.settings.services.slice(2).forEach(grill);
+  if(mod('cooling'))(state.cooling||[]).forEach(c=>T.push({title:`Cooling check · ${c.item}`,due:coolInfo(c).due,done:null,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)} · must be 8°C or below`,go:'#probe',act:'coolCheck',id:c.id}));
   const cal=live().filter(r=>r.kind==='calibration').at(-1);
   if(!cal||now-cal.ts>7*DAY||cal.ts>=s0)T.push({title:'Probe calibration (weekly)',due:hm('12:00'),done:cal&&cal.ts>=s0?cal:null,sub:cal?`Last done ${fmtDate(cal.ts)}`:'Never recorded',go:'#probe',act:'calibrate'});
   expectedToday().forEach(({o,g})=>T.push({title:`Delivery check · ${o.supplier}`,due:hm('10:30'),done:g||null,sub:g?(g.outcome==='missed'?'Marked as not arrived':`${OUT[g.outcome]} by ${first(g.user)}`):`${o.lines.length} lines on order`,go:'#deliveries/in'}));
-  {const P=state.suppliers[0]&&orderPlan();if(P&&P.isOrderDay)T.push({title:`${P.s.name} order for ${dayName(P.forTs)}`,due:P.cutoff,done:P.sent,sub:P.sent?`${P.sent.lines.length} items sent by ${first(P.sent.user)}`:'Count stock, then send one order for everything',go:'#order'})}
-  state.batches.filter(b=>b.status==='holding').forEach(b=>{const i=batchInfo(b);
+  if(mod('order')){const P=state.suppliers[0]&&orderPlan();if(P&&P.isOrderDay)T.push({title:`${P.s.name} order for ${dayName(P.forTs)}`,due:P.cutoff,done:P.sent,sub:P.sent?`${P.sent.lines.length} items sent by ${first(P.sent.user)}`:'Count stock, then send one order for everything',go:'#order'})}
+  if(mod('rotis'))state.batches.filter(b=>b.status==='holding').forEach(b=>{const i=batchInfo(b);
     T.push({title:`Rotisserie hold check · Spit ${b.spit}`,due:Math.min(i.next,i.deadline),done:null,sub:`${b.qty} birds · hold ends ${fmtTime(i.deadline)}`,go:'#rotis',act:'rotisHold',id:b.id})});
-  state.batches.filter(b=>b.status==='cooking').forEach(b=>{const i=batchInfo(b);
+  if(mod('rotis'))state.batches.filter(b=>b.status==='cooking').forEach(b=>{const i=batchInfo(b);
     T.push({title:`Rotisserie core temp · Spit ${b.spit}`,due:i.ready,done:null,sub:`${b.qty} birds · loaded ${fmtTime(b.loadTs)}`,go:'#rotis',act:'rotisCook',id:b.id})});
   // a borderline or failed fridge / salad reading needs a re-check 30 minutes later, until one passes
   recs.filter(r=>(r.kind==='temp'||r.kind==='salad')&&r.result!=='pass').forEach(r=>{
@@ -1023,7 +1267,7 @@ V.today=()=>{
   const h=new Date().getHours(),hello=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   const over=open.filter(t=>t.state==='overdue').length;
   const C=2*Math.PI*24,ring=`<div class="ring" title="${pct}% of today's checks done"><svg viewBox="0 0 56 56"><circle class="rt" cx="28" cy="28" r="24"/><circle class="rv" cx="28" cy="28" r="24" stroke-dasharray="${(pct/100*C).toFixed(1)} ${C.toFixed(1)}"/></svg><div><b>${doneT.length}/${tasks.length}</b><small>checks done</small></div></div>`;
-  const P=state.suppliers[0]?orderPlan():null,orderDue=P&&P.isOrderDay&&!P.sent;
+  const P=state.suppliers[0]&&mod('order')?orderPlan():null,orderDue=P&&P.isOrderDay&&!P.sent;
   return `<header class="today-h"><div><small>${longDate(now)}</small><h1>${hello}${state.user?', '+esc(first(state.user)):''}</h1>
       <p class="muted">${over?`<b style="color:var(--fail)">${over} check${over>1?'s':''} overdue.</b> `:''}${open.length?`${open.length} still to do today.`:'Everything due so far is done. Nice work.'}</p></div>${ring}</header>
     <div class="today-grid"><div class="today-main">
@@ -1034,10 +1278,11 @@ V.today=()=>{
       ${after?`<p class="next-after">Then: ${esc(after.title)} · ${after.state==='overdue'?'overdue':fmtTime(after.due)}</p>`:''}</div>
       ${next?startBtn(next,'btn'):''}</section>
     <div class="quick">
-      ${q('temps','Fridge round',fl?`${fl} to do · ${curSlot()}`:'All done ✓','data-act="roundFridge"')}
-      ${q('salad','Salad bar',sl?`${sl} to do · ${curSlot()}`:'All done ✓','data-act="roundSalad"')}
-      ${q('probe','Grill probes',sv?(grillLeft?`${grillLeft} to do · ${esc(sv.name)}`:`All done ✓ · ${esc(sv.name)}`):'Tap any item to probe','href="#probe"')}
-      ${q('rotis','Rotisserie',active.length?`${active.length} spit${active.length>1?'s':''} on`:'Load a batch','href="#rotis"')}
+      ${q('temps','Fridge round',fl?`${fl} to do · ${curSlot()}`:'All done','data-act="roundFridge"')}
+      ${mod('salad')&&state.settings.saladItems.length?q('salad',state.settings.type==='pub'?'Salad bar':'Counter items',sl?`${sl} to do · ${curSlot()}`:'All done','data-act="roundSalad"'):''}
+      ${mod('grill')?q('probe',esc(PN()),sv?(grillLeft?`${grillLeft} to do · ${esc(sv.name)}`:`All done · ${esc(sv.name)}`):'Tap any item to probe','href="#probe"'):q('probe','Probe food','Cook, reheat, hold','href="#probe"')}
+      ${mod('rotis')?q('rotis','Rotisserie',active.length?`${active.length} spit${active.length>1?'s':''} on`:'Load a batch','href="#rotis"'):''}
+      ${mod('cooling')?q('cool','Cooling',(state.cooling||[]).length?`${state.cooling.length} cooling now`:'Start a 90-min timer','data-act="coolStart"'):''}
       ${orderDue?q('order',`${esc(P.s.name)} order`,`Send by ${P.s.cutoff}`,'href="#order"').replace('class="qt"','class="qt hot"'):q('deliveries','Goods in','Check & sign','href="#deliveries/in"')}
     </div>
     <section class="card"><div class="card-h"><h2>Today’s checks</h2><small>${open.length?`${open.length} to do`:'All done'}</small></div>
@@ -1046,14 +1291,15 @@ V.today=()=>{
     </div>
     <div class="rail">
       ${issues.length?`<section class="card attention"><div class="card-h"><h2>Needs a corrective action</h2><span class="chip warn">${issues.length}</span></div>${issues.slice().reverse().map(r=>{const [,d,v]=describe(r);return `<div class="issue ${r.result}"><div><b>${esc(d)} ${v?'· '+esc(v):''}</b><small>${fmtTime(r.ts)} · ${esc(first(r.user))} · nothing recorded yet</small></div><button class="btn sm" data-act="addAction" data-id="${r.id}">Add action</button></div>`}).join('')}</section>`:''}
-      ${active.length?`<section class="card"><div class="card-h"><h2>Rotisserie</h2><a href="#rotis" class="link">Open</a></div><div class="batches compact">${active.map(b=>batchCard(b,true)).join('')}</div></section>`:''}
+      ${mod('cooling')&&(state.cooling||[]).length?`<section class="card"><div class="card-h"><h2>Cooling now</h2><button class="btn sm" data-act="coolStart">+ Start</button></div>${coolList()}</section>`:''}
+      ${mod('rotis')&&active.length?`<section class="card"><div class="card-h"><h2>Rotisserie</h2><a href="#rotis" class="link">Open</a></div><div class="batches compact">${active.map(b=>batchCard(b,true)).join('')}</div></section>`:''}
       ${P?`<a class="card ostat" href="#${orderDue?'order':'deliveries/in'}" style="display:flex"><div class="next-ico">${svg(orderDue?'order':'deliveries')}</div><div><b>${orderDue?`${esc(P.s.name)} order due by ${P.s.cutoff}`:P.sent?`Order sent · arrives ${dayName(P.forTs)}`:`Next ${esc(P.s.name)} order: ${dayName(P.orderDay)}`}</b><small>${orderDue?`For ${dayName(P.forTs)}’s delivery`:`Deliveries ${P.s.days.map(d=>DOTS[d][0]).join(', ')}`}</small></div></a>`:''}
-      ${(()=>{const f=sum(wasteRecs(sod(),'food').map(r=>r.cost)),b=sum(wasteRecs(sod(),'bar').map(r=>r.cost));return `<a class="card ostat" href="#waste" style="display:flex"><div class="next-ico">${svg('waste')}</div><div><b>Wastage today ${money(f+b)}</b><small>Food ${money(f)} · Bar ${money(b)} · tap to log</small></div></a>`})()}
+      ${(()=>{const f=sum(wasteRecs(sod(),'food').map(r=>r.cost)),b=sum(wasteRecs(sod(),'bar').map(r=>r.cost));return `<a class="card ostat" href="#waste" style="display:flex"><div class="next-ico">${svg('waste')}</div><div><b>Wastage today ${money(f+b)}</b><small>${mod('bar')?`Food ${money(f)} · Bar ${money(b)} · `:''}tap to log</small></div></a>`})()}
       <section class="card"><div class="card-h"><h2>Just logged</h2><a href="#records" class="link">All records</a></div>${feed(todayRecs().slice(-5).reverse())}</section>
     </div></div>`;
 };
 function taskIcon(t){
-  return {roundFridge:'temps',logTemp:'temps',roundSalad:'salad',logSalad:'salad',roundGrill:'probe',calibrate:'probe',rotisHold:'rotis',rotisCook:'rotis'}[t.act]
+  return {roundFridge:'temps',logTemp:'temps',roundSalad:'salad',logSalad:'salad',roundGrill:'probe',calibrate:'probe',coolCheck:'cool',rotisHold:'rotis',rotisCook:'rotis'}[t.act]
     ||(t.go==='#order'?'order':String(t.go).startsWith('#deliveries')?'deliveries':String(t.go).startsWith('#rotis')?'rotis':'checks');
 }
 
@@ -1111,22 +1357,23 @@ V.probe=()=>{
     const line=ci?(ci.rec?`✓ ${fmtT(ci.rec.temp)} · ${fmtTime(ci.rec.ts)}`:`Needs probing · ${esc(sv.name)}`):last?`${fmtT(last.temp)} · ${fmtTime(last.ts)}`:'Tap to probe';
     return `<button class="pt ${st}" data-act="probeItem" data-v="${esc(name)}"><b>${esc(name)}</b><small>${line}</small></button>`;
   };
-  return `<header class="page-h"><div><h1>Probe food</h1><p class="muted">Tap an item and type the temperature. ${p.check==='cook'?'Grill items have their own targets (Settings).':RULE[p.check]}</p></div>
+  return `<header class="page-h"><div><h1>Probe food</h1><p class="muted">Tap an item and type the temperature. ${p.check==='cook'?'Each item has its own target (Settings).':RULE[p.check]}</p></div>
     ${sv&&left&&p.check==='cook'?`<div class="h-actions"><button class="btn primary" data-act="roundGrill">Probe the ${left} left for ${esc(sv.name.toLowerCase())}</button></div>`:''}</header>
   <div class="seg" style="margin-bottom:14px">${Object.entries(CHECK).map(([k,v])=>`<button data-act="probeCheck" data-v="${k}" class="${p.check===k?'on':''}">${v}</button>`).join('')}</div>
   <div class="ptiles">${[...state.settings.grillItems.map(g=>g.name),...PROBE_EXTRAS].map(tile).join('')}<button class="pt other" data-act="probeOther"><b>+ Other item</b><small>Type a name</small></button></div>
+  ${mod('cooling')?`<section class="card"><div class="card-h"><h2>Cooling · ${COOL_MINS}-minute timers</h2><button class="btn sm" data-act="coolStart">+ Start cooling</button></div>${coolList()}</section>`:''}
   <section class="card"><div class="card-h"><h2>Today's probe readings</h2></div>${feed(recs.slice().reverse())}</section>
   <section class="card"><div class="card-h"><h2>Weekly probe calibration</h2>${cal?chip(calDue?'warn':'pass'):'<span class="chip warn">Due</span>'}</div>
     <div class="row" style="align-items:center"><p class="muted" style="margin:0;flex:2">Iced water should read 0°C ±1°C, boiling water 100°C ±1°C. ${cal?`Last done ${fmtDate(cal.ts)} by ${esc(first(cal.user))}.`:'Not yet recorded.'}</p>
     <button class="btn ${calDue?'primary':''}" data-act="calibrate">Calibrate probe</button></div></section>
-  <details class="card"><summary><b>Grill coverage by service</b> <small>· proof for inspections</small></summary><div style="margin-top:12px">
-    <div class="tblwrap"><table class="tbl"><thead><tr><th>Grill item</th><th>Target</th>${state.settings.services.map(sv=>`<th>${esc(sv.name)} <small>${sv.from}–${sv.to}</small></th>`).join('')}</tr></thead><tbody>
+  ${mod('grill')?`<details class="card"><summary><b>${esc(PN())}: coverage by service</b> <small>· proof for inspections</small></summary><div style="margin-top:12px">
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>Item</th><th>Target</th>${state.settings.services.map(sv=>`<th>${esc(sv.name)} <small>${sv.from}–${sv.to}</small></th>`).join('')}</tr></thead><tbody>
     ${(()=>{const cov=state.settings.services.map(sv=>({sv,c:coverage(sv)}));const now=Date.now();
       return state.settings.grillItems.map((g,i)=>`<tr><td><b>${esc(g.name)}</b></td><td class="num">${g.target}°C</td>${cov.map(({sv,c})=>{const x=c[i];
         if(x.rec)return `<td class="num"><span class="chip pass">✓ ${fmtT(x.rec.temp)}</span> <small>${fmtTime(x.rec.ts)} · ${esc(first(x.rec.user))}${x.failed?' · re-probed':''}</small></td>`;
         if(now<hm(sv.from))return '<td><small>Service not started</small></td>';
         return now>hm(sv.to)?'<td><span class="chip fail">Not probed</span></td>':`<td><button class="btn sm" data-act="probeQuick" data-v="${esc(g.name)}">Probe now</button></td>`}).join('')}</tr>`).join('')})()}
-    </tbody></table></div></div></details>`;
+    </tbody></table></div></div></details>`:''}`;
 };
 
 /* ---------- ordering: order on a delivery day, for the next delivery ---------- */
@@ -1242,9 +1489,10 @@ V.records=()=>{
   const tiles=[];for(let i=6;i>=0;i--){const d0=s0-i*DAY,rs=live().filter(r=>r.ts>=d0&&r.ts<d0+DAY&&r.result!=='info'),p=rs.length?Math.round(rs.filter(r=>r.result==='pass').length/rs.length*100):null;
     tiles.push(`<div class="day ${dayKey(d0)===ui.recDate?'on':''} ${p!=null&&p<85?'bad':p!=null&&p<100?'lo':''}" data-act="recDay" data-v="${dayKey(d0)}"><small>${fmtDate(d0)}</small><b>${p==null?'—':p+'%'}</b><div class="bar"><i style="width:${p||0}%"></i></div></div>`)}
   return `<header class="page-h"><div><h1>Records</h1><p class="muted">Every check, signed and time-stamped. Export or print for an inspection.</p></div>
-    <div class="h-actions"><input type="date" class="inp" style="width:auto" value="${ui.recDate}" data-act-change="recDate"><button class="btn" data-act="exportCsv" data-v="day">Export day (CSV)</button><button class="btn" data-act="exportCsv" data-v="30">Export 30 days</button><button class="btn" data-act="exportCsv" data-v="all">Export all</button>${EMBED?"":`<button class="btn primary" data-act="printReport">Print day report</button>`}</div></header>
+    <div class="h-actions"><input type="date" class="inp" style="width:auto" value="${ui.recDate}" data-act-change="recDate"><button class="btn" data-act="exportCsv" data-v="day">Export day (CSV)</button><button class="btn" data-act="exportCsv" data-v="30">Export 30 days</button><button class="btn" data-act="exportCsv" data-v="all">Export all</button>${EMBED?"":`<button class="btn" data-act="printReport">Print day</button>`}<button class="btn primary" data-act="inspectorPack">Inspector pack</button></div></header>
+  ${(()=>{const c=verifyChain();return `<div class="seal ${c.ok?'ok':'bad'}">${svgI('seal')}<div><b>${c.ok?'Records sealed and unchanged':`${c.bad.length} record${c.bad.length>1?'s':''} changed outside KC`}</b><small>${c.ok?`${c.sealed.toLocaleString()} records, each fingerprinted with the one before it. Editing or deleting any of them after saving would show here.`:`The first was ${esc(describe(c.bad[0])[1])} on ${fmtDate(c.bad[0].ts)} at ${fmtTime(c.bad[0].ts)}. Its saved fingerprint no longer matches.`}</small></div><code title="Fingerprint of the latest record">${c.head?c.head.slice(0,12):'—'}</code></div>`})()}
   <div class="week">${tiles.join('')}</div>
-  <div class="picks" style="margin:0 0 14px">${[['all','All'],...Object.entries(KIND)].map(([k,v])=>`<button data-act="recKind" data-v="${k}" class="${ui.recKind===k?'on':''}">${v} ${k==='all'?recs.length:recs.filter(r=>r.kind===k).length}</button>`).join('')}</div>
+  <div class="picks" style="margin:0 0 14px">${[['all','All'],...Object.entries(KIND).filter(([k])=>ui.recKind===k||recs.some(r=>r.kind===k))].map(([k,v])=>`<button data-act="recKind" data-v="${k}" class="${ui.recKind===k?'on':''}">${v} ${k==='all'?recs.length:recs.filter(r=>r.kind===k).length}</button>`).join('')}</div>
   <section class="card" id="report"><div class="card-h"><h2>${esc(state.settings.site)} · ${longDate(day)}</h2><small>${shown.length} records</small></div>
   ${shown.length?`<div class="tblwrap"><table class="tbl"><thead><tr><th>Time</th><th>Type</th><th>Detail</th><th>Reading</th><th>Result</th><th>By</th><th>Corrective action / notes</th><th class="noprint"></th></tr></thead><tbody>
     ${shown.map(r=>{const [k,d,v]=describe(r);return `<tr class="${r.void?'voided':''}"><td class="num">${fmtTime(r.ts)}</td><td>${esc(k)}</td><td>${esc(d)}</td><td class="num">${esc(v)}</td><td>${r.void?'<span class="chip">Voided</span>':chip(r.result)}</td><td>${esc(first(r.user))}</td><td><small>${r.void?`Voided by ${esc(first(r.void.by))} at ${fmtTime(r.void.ts)}: ${esc(r.void.reason)}`:esc(noteOf(r))}</small></td>
@@ -1257,6 +1505,13 @@ V.settings=()=>{
   const time=(path,label,v)=>`<label class="fld"><span>${label}</span><input class="inp" type="time" data-set="${path}" value="${v}"></label>`;
   return `<header class="page-h"><div><h1>Settings</h1><p class="muted">Changes save automatically on this device</p></div></header>
   <div class="grid2"><div>
+    <section class="card"><div class="card-h"><h2>Your kitchen</h2><button class="btn sm" data-act="setup">Run set-up again</button></div>
+      <label class="fld"><span>Type of kitchen</span><div class="row" style="align-items:center"><select class="inp" id="tplSel">${Object.entries(TEMPLATES).map(([k,t])=>`<option value="${k}" ${S.type===k?'selected':''}>${esc(t.name)}</option>`).join('')}</select><button class="btn" data-act="applyTemplate" style="flex:0 0 auto">Load its starting set-up</button></div></label>
+      <p class="muted" style="margin:-6px 0 14px;font-size:13.5px">Loading a type replaces fridges, probe items, services, wastage items and the stock list with a starting point for that kind of kitchen. Records are never touched.</p>
+      <label class="fld"><span>Name for the probe checks</span><input class="inp" data-set="probeName" value="${esc(PN())}" placeholder="e.g. Grill probes, Oven probes"></label>
+      <div class="fld"><span>Colour</span><div class="swatches">${ACCENTS.map(c=>`<button type="button" class="sw ${S.accent===c?'on':''}" style="background:${c}" data-act="accent" data-v="${c}" aria-label="Colour ${c}"></button>`).join('')}<label class="sw custom" title="Pick any colour"><input type="color" data-set="accent" value="${esc(S.accent||'#1b6a4d')}" aria-label="Custom colour"></label></div></div>
+      <div class="fld" style="margin:4px 0 0"><span>What this kitchen does</span><div class="mods">
+      ${MODULES.map(([k,n,d])=>`<label class="toggle mod"><input type="checkbox" data-set="mod.${k}" ${mod(k)?'checked':''}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}</div></div></section>
     <section class="card"><div class="card-h"><h2>Site</h2></div>
       <label class="fld"><span>Site name (shown on reports)</span><input class="inp" data-set="site" value="${esc(S.site)}"></label>
       <label class="fld"><span>Staff (one per line)</span><textarea class="inp" rows="6" data-set="staff">${esc(S.staff.join('\n'))}</textarea></label>
@@ -1266,9 +1521,9 @@ V.settings=()=>{
     <section class="card"><div class="card-h"><h2>Check cycle times</h2></div><div class="row">
       ${time('schedule.openBy','Opening checks by',S.schedule.openBy)}${time('schedule.amBy','AM temps by',S.schedule.amBy)}${time('schedule.cleanBy','Daily cleaning by',S.schedule.cleanBy)}</div><div class="row">
       ${time('schedule.pmBy','PM temps by',S.schedule.pmBy)}${time('schedule.closeBy','Closing checks by',S.schedule.closeBy)}</div></section>
-    <section class="card"><div class="card-h"><h2>Rotisserie</h2></div><div class="row">
+    ${mod('rotis')?`<section class="card"><div class="card-h"><h2>Rotisserie</h2></div><div class="row">
       ${num('rotis.cookMins','Cook time (min)',S.rotis.cookMins)}${num('rotis.holdMins','Max hold time (min)',S.rotis.holdMins)}${num('rotis.checkEvery','Hold check every (min)',S.rotis.checkEvery)}</div><div class="row">
-      ${num('rotis.spits','Number of spits',S.rotis.spits)}${num('rotis.defaultQty','Birds per batch (default)',S.rotis.defaultQty)}</div></section>
+      ${num('rotis.spits','Number of spits',S.rotis.spits)}${num('rotis.defaultQty','Birds per batch (default)',S.rotis.defaultQty)}</div></section>`:''}
     <section class="card"><div class="card-h"><h2>Wastage items and costs</h2></div>
       <p class="muted" style="margin:-6px 0 12px">These are the quick-tap items on the Wastage page. Cost is per unit and drives the £ totals.</p>
       ${['food','bar'].map(a=>`<h3 class="sub-h">${a==='food'?'Food':'Bar'}</h3>${wasteItems(a).map((w,i)=>`<div class="wrow"><input class="inp" data-set="waste.${a}.${i}.name" value="${esc(w.name)}" aria-label="Item"><input class="inp" data-set="waste.${a}.${i}.unit" value="${esc(w.unit)}" aria-label="Unit"><label class="money"><span>£</span><input class="inp" type="number" min="0" step="0.05" inputmode="decimal" data-set="waste.${a}.${i}.cost" value="${(+w.cost||0).toFixed(2)}" aria-label="Cost each"></label><button class="btn sm" data-act="wasteDel" data-area="${a}" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}<button class="btn sm" data-act="wasteAdd" data-area="${a}" style="margin:2px 0 14px">+ Add ${a} item</button>`).join('')}
@@ -1278,19 +1533,24 @@ V.settings=()=>{
       <div style="height:10px;border-radius:6px;background:var(--line,#e5e5e5);overflow:hidden;margin:8px 0 12px"><div style="height:100%;width:${s.pct}%;background:${s.pct>80?'var(--fail,#c0392b)':s.pct>60?'var(--warn,#d68910)':'var(--pass,#1e8449)'}"></div></div>
       <p class="muted" style="font-size:.9em">A busy site makes about 60 records a day, roughly 4 MB a year, which is more than a tablet browser keeps. Download a full CSV each month for your EHO and due-diligence file, then archive older records off the tablet. Keep the CSVs for as long as your company policy says.</p>
       <div class="row"><button class="btn" data-act="exportCsv" data-v="all">Download full history (CSV)</button><button class="btn" data-act="archiveOld">Archive records older than 90 days</button></div></section>`})()}
-    <section class="card"><div class="card-h"><h2>Grill items to probe every service</h2><button class="btn sm" data-act="grillAdd">+ Add item</button></div>
+    <section class="card"><div class="card-h"><h2>${esc(PN())}: items to probe every service</h2><button class="btn sm" data-act="grillAdd">+ Add item</button></div>
       <p class="muted" style="margin-top:0;font-size:14px">Each item needs a passing core-temperature probe in every service. 75°C is the UK guidance; only lower a target if your food safety plan says so.</p>
       ${S.grillItems.map((g,i)=>`<div class="row" style="align-items:center;margin-bottom:8px"><input class="inp" data-set="grill.${i}.name" value="${esc(g.name)}"><label style="display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0"><input class="inp" type="number" style="width:84px" data-set="grill.${i}.target" value="${g.target}">°C</label><button class="btn sm" style="flex:0;min-width:0" data-act="grillDel" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}
-      <div class="row" style="margin-top:12px">${S.services.map((sv,i)=>`<div class="fld"><span>${esc(sv.name)} service</span><div style="display:flex;gap:6px"><input class="inp" type="time" data-set="service.${i}.from" value="${sv.from}"><input class="inp" type="time" data-set="service.${i}.to" value="${sv.to}"></div></div>`).join('')}</div></section>
-    <section class="card"><div class="card-h"><h2>Salad bar items</h2></div>
+      <h3 class="sub-h" style="margin-top:18px">Services</h3>
+      ${S.services.map((sv,i)=>`<div class="wrow"><input class="inp" data-set="service.${i}.name" value="${esc(sv.name)}" aria-label="Service name"><input class="inp" type="time" data-set="service.${i}.from" value="${sv.from}" aria-label="From"><input class="inp" type="time" data-set="service.${i}.to" value="${sv.to}" aria-label="To">${S.services.length>1?`<button class="btn sm" data-act="serviceDel" data-i="${i}" aria-label="Remove">✕</button>`:''}</div>`).join('')}
+      <button class="btn sm" data-act="serviceAdd">+ Add service</button></section>
+    ${mod('salad')?`<section class="card"><div class="card-h"><h2>Salad or deli counter items</h2></div>
       <label class="fld"><span>Items to probe (one per line)</span><textarea class="inp" rows="6" data-set="salad">${esc(S.saladItems.join('\n'))}</textarea></label>
-      <div class="row">${time('saladTimes.am','Morning salad check by',S.saladTimes.am)}${time('saladTimes.pm','Evening salad check by',S.saladTimes.pm)}</div></section>
+      <div class="row">${time('saladTimes.am','Morning salad check by',S.saladTimes.am)}${time('saladTimes.pm','Evening salad check by',S.saladTimes.pm)}</div></section>`:''}
   </div><div>
     <section class="card"><div class="card-h"><h2>Suppliers</h2><button class="btn sm" data-act="supAdd">+ Add supplier</button></div>
       ${state.suppliers.map(s=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row" style="align-items:center"><input class="inp" data-set="sup.${s.id}.name" value="${esc(s.name)}"><label style="display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0"><small>Cut-off</small><input class="inp" type="time" style="width:auto" data-set="sup.${s.id}.cutoff" value="${s.cutoff}"></label><button class="btn sm" style="flex:0;min-width:0" data-act="supDel" data-id="${s.id}" aria-label="Remove">✕</button></div>
         <div class="picks">${[1,2,3,4,5,6,0].map(d=>`<button data-act="supDay" data-id="${s.id}" data-v="${d}" class="${s.days.includes(d)?'on':''}">${DOTS[d][0]}</button>`).join('')}</div></div>`).join('')}</section>
     <section class="card"><div class="card-h"><h2>Fridges & freezers</h2><button class="btn sm" data-act="unitAdd">+ Add unit</button></div>
       ${S.units.map(u=>`<div class="row" style="align-items:center;margin-bottom:8px"><input class="inp" data-set="unit.${u.id}.name" value="${esc(u.name)}"><select class="inp" data-set="unit.${u.id}.type" style="max-width:180px">${Object.entries(UTYPE).map(([k,v])=>`<option value="${k}" ${u.type===k?'selected':''}>${v}</option>`).join('')}</select><button class="btn sm" style="flex:0;min-width:0" data-act="unitDel" data-id="${u.id}" aria-label="Remove">✕</button></div>`).join('')}</section>
+    <section class="card"><div class="card-h"><h2>Checklists</h2>${S.checklists?'<button class="btn sm" data-act="clReset">Back to built-in lists</button>':''}</div>
+      <p class="muted" style="margin:0 0 12px;font-size:13.5px">One check per line. A line with "rinse" and "temp" in it asks for a dishwasher rinse temperature.</p>
+      ${Object.entries(CHECKLISTS).map(([k,v])=>`<label class="fld"><span>${esc(v.name)}</span><textarea class="inp" rows="5" data-set="cl.${k}">${esc(v.items.map(i=>i.t).join('\n'))}</textarea></label>`).join('')}</section>
     <section class="card about"><div class="card-h"><h2>About this concept</h2></div>
       <p style="margin-top:0">A demo of a modern, tablet-first kitchen compliance suite. The limits follow public UK guidance:</p>
       <ul><li>FSA <i>Safer Food, Better Business</i>: opening & closing checks, daily diary</li><li>Cook / reheat to 75°C core, hot hold at 63°C or above</li><li>Chilled storage at 8°C or below (target 5°C), frozen at −18°C</li><li>Cool to 8°C within 90 minutes; probe calibration with iced & boiling water</li><li>The 14 UK allergens on prep labels</li></ul>
@@ -1381,6 +1641,45 @@ A.rotisDiscard=async d=>{
 A.probeCheck=d=>{ui.probe.check=d.v;render()};
 A.probeItem=d=>probeFood(d.v);
 A.probeQuick=d=>{ui.probe.check='cook';probeFood(d.v)};
+// pick from a list or type a name
+function askItem(title,sub,opts){
+  return new Promise(res=>{
+    modal(`${mh(title,sub)}<label class="fld"><span>Item</span><input class="inp" id="itemName" placeholder="Type a name, or tap one below" autocomplete="off"></label>
+      <div class="picks">${opts.map(o=>`<button type="button" data-pick="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+      <div class="mf"><button class="btn" data-k="cancel">Cancel</button><button class="btn primary" data-k="ok">Next</button></div>`,el=>{
+      const inp=$('#itemName',el);setTimeout(()=>inp.focus(),50);
+      const done=v=>{closeModal();res(v)},go2=()=>{const n=inp.value.trim();if(!n){inp.focus();return}done(n)};
+      el.addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){done(p.dataset.pick);return}const k=e.target.closest('[data-k]')?.dataset.k;if(k==='cancel')done(null);if(k==='ok')go2()});
+      inp.addEventListener('keydown',e=>{if(e.key==='Enter')go2()});
+      keyHandler=e=>{if(e.key==='Escape')done(null)};
+    });
+  });
+}
+function coolList(){
+  const L=state.cooling||[];if(!L.length)return '<p class="empty">Nothing cooling right now.</p>';
+  return `<div class="cool-l">${L.map(c=>{const i=coolInfo(c);return `<div class="cool ${i.late?'late':''}"><div class="cool-m"><b>${esc(c.item)}</b><small>From ${fmtT(c.startTemp)} at ${fmtTime(c.startTs)} · ${esc(first(c.user))}</small></div>
+    <div class="cool-t"><small>${i.late?'Over by':'Probe within'}</small><b data-until="${i.due}" data-over="1">${fmtDur(Math.abs(i.left))}</b></div><button class="btn sm ${i.late?'primary':''}" data-act="coolCheck" data-id="${c.id}">Probe</button></div>`}).join('')}</div>`;
+}
+A.coolStart=async()=>{
+  const opts=[...new Set([...state.settings.grillItems.map(g=>g.name),...PROBE_EXTRAS])];
+  const item=await askItem('What are you cooling?',`Starts a ${COOL_MINS}-minute timer. It must be 8°C or below when you probe it.`,opts);if(!item)return;
+  const t=await askTemp({title:`${item}: starting temperature`,sub:'Probe it as it goes into the blast chiller or fridge'});if(t==null)return;
+  (state.cooling||(state.cooling=[])).push({id:uid(),item,startTs:Date.now(),startTemp:t,user:state.user||'Unknown'});
+  addRec({kind:'probe',item,check:'cool',temp:t,result:'info',note:`Cooling started · probe by ${fmtTime(Date.now()+COOL_MINS*MIN)}`});
+  render();toast(`${item}: cooling timer started. Probe it by ${fmtTime(Date.now()+COOL_MINS*MIN)}.`);
+};
+A.coolCheck=async d=>{
+  const c=(state.cooling||[]).find(x=>x.id===d.id);if(!c)return;
+  const t=await askTemp({title:`${c.item}: cooling check`,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)}. Must be 8°C or below within ${COOL_MINS} minutes.`,kind:'cool'});if(t==null)return;
+  const i=coolInfo(c),mins=Math.round((Date.now()-c.startTs)/MIN);
+  if(t>8&&!i.late){addRec({kind:'probe',item:c.item,check:'cool',temp:t,result:'info',note:`Not cool yet after ${mins} min · timer still running`});render();toast(`${fmtT(t)}: not cool yet. Keep cooling and probe again by ${fmtTime(i.due)}.`,'warn');return}
+  let result=judge('cool',t);if(result==='pass'&&Date.now()>i.due+10*MIN)result='warn';
+  let action='';
+  if(result!=='pass'){const ch=await askChoice({title:`${c.item}: ${fmtT(t)} after ${mins} min`,sub:result==='fail'?'It did not cool in time. What did you do?':'Cool enough, but checked late. What did you do?',options:ACTIONS.cool});action=ch?[...ch.choices,ch.note].filter(Boolean).join(' · '):''}
+  addRec({kind:'probe',item:c.item,check:'cool',temp:t,result,action,note:`Cooled from ${fmtT(c.startTemp)} in ${mins} min`});
+  state.cooling=state.cooling.filter(x=>x!==c);save();render();
+  toast(result==='pass'?`${c.item} cooled to ${fmtT(t)} in ${mins} min`:`${c.item} logged with a corrective action`,result==='pass'?'':'warn');
+};
 A.probeOther=()=>{
   modal(`${mh('Probe another item')}<label class="fld"><span>Item name</span><input class="inp" id="otherName" placeholder="e.g. Halloumi skewer" autocomplete="off"></label>
     <div class="mf"><button class="btn" data-k="cancel">Cancel</button><button class="btn primary" data-k="ok">Enter temperature</button></div>`,el=>{
@@ -1433,7 +1732,7 @@ A.buildOrder=()=>{
     <div class="mf"><button class="btn" data-k="copy">Copy as text</button><button class="btn primary" data-k="send">Mark as sent</button></div>`,el=>{
     el.addEventListener('click',async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
       if(k==='cancel')closeModal();
-      if(k==='copy'){try{await navigator.clipboard.writeText(text);toast('Order copied. Paste it into the Brakes portal or an email.')}catch(_){download('brakes-order.txt',text,'text/plain')}}
+      if(k==='copy'){try{await navigator.clipboard.writeText(text);toast(`Order copied. Paste it into the ${s.name} website or an email.`)}catch(_){download('order.txt',text,'text/plain')}}
       if(k==='send'){const r=addRec({kind:'order',supplier:s.name,deliveryTs:P.forTs+7*HOUR,lines:groups.flatMap(g=>g.lines),result:'info'});state.orderQty={};save();closeModal();toast(`Order logged for ${dayName(P.forTs)}'s delivery`,'',{undo:()=>undoRec(r)});render()}});
   },'wide');
 };
@@ -1464,21 +1763,65 @@ A.exportCsv=d=>{
 };
 function csvOf(rows){
   const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
-  return '﻿'+['Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes',...rows.map(r=>{const [k,dd,v]=describe(r);return [dayKey(r.ts),fmtTime(r.ts),r.user,k,dd,v,r.void?'Voided':(RES[r.result]||r.result),r.void?'VOIDED by '+r.void.by+': '+r.void.reason:noteOf(r)].map(q).join(',')})].join('\r\n');
+  return '﻿'+['Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal',...rows.map(r=>{const [k,dd,v]=describe(r);return [dayKey(r.ts),fmtTime(r.ts),r.user,k,dd,v,r.void?'Voided':(RES[r.result]||r.result),r.void?'VOIDED by '+r.void.by+': '+r.void.reason:noteOf(r),r.h||''].map(q).join(',')})].join('\r\n');
 }
 // storage: browsers give a site roughly 5 MB; localStorage keeps text as UTF-16 (2 bytes a character)
 const STORE_LIMIT=5*1024*1024;
 function storeInfo(){const used=JSON.stringify(state).length*2,recs=state.records,oldest=recs.reduce((m,r)=>r.ts<m?r.ts:m,Infinity);return{used,pct:Math.min(100,Math.round(used/STORE_LIMIT*100)),count:recs.length,oldest}}
 const mb=b=>(b/1024/1024).toFixed(b<1024*1024?2:1)+' MB';
 A.archiveOld=async()=>{
-  const cut=sod()-90*DAY,old=state.records.filter(r=>r.ts<cut);
+  // archive the oldest run of records, so the sealed chain on the tablet still starts cleanly after them
+  const cut=sod()-90*DAY;let n=0;while(n<state.records.length&&state.records[n].ts<cut)n++;const old=state.records.slice(0,n);
   if(!old.length){toast('Nothing older than 90 days to archive');return}
   const ok=await download(`kitchen-archive-to-${dayKey(cut-DAY)}.csv`,csvOf(old));
   if(ok===false)return;
   if(!await askConfirm(`Remove ${old.length} archived records from this tablet?`,'Only do this once the CSV file is saved somewhere safe (email it to the manager or copy it to the office PC). The records will no longer show in KC.','Remove from tablet',true))return;
-  state.records=state.records.filter(r=>r.ts>=cut);save();render();toast(`Archived ${old.length} records`);
+  const last=old.at(-1);if(last&&last.h)state.chainAnchor=last.h;state.records=state.records.slice(old.length);save();render();toast(`Archived ${old.length} records`);
 };
 A.printReport=()=>printEl($('#report'));
+// a self-contained report for an EHO visit or an audit: opens to print on the tablet, or downloads as a file
+function packHtml(days){
+  const S=state.settings,to=Date.now(),from=sod()-(days-1)*DAY,recs=state.records.filter(r=>r.ts>=from&&r.ts<=to),L=recs.filter(r=>!r.void),e=esc,c=verifyChain();
+  const dts=[];for(let d=from;d<=sod();d+=DAY)dts.push(d);
+  const issues=L.filter(r=>r.result==='fail'||r.result==='warn'),withAct=issues.filter(r=>noteOf(r)).length;
+  const units=S.units.map(u=>{const rs=L.filter(r=>r.kind==='temp'&&r.unitId===u.id),ts=rs.map(r=>r.temp);return{u,n:rs.length,min:ts.length?Math.min(...ts):null,max:ts.length?Math.max(...ts):null,out:rs.filter(r=>r.result!=='pass').length}});
+  const D=dts.map(d=>{const rs=L.filter(r=>r.ts>=d&&r.ts<d+DAY),cl=l=>rs.filter(r=>r.kind==='checklist'&&r.list===l).at(-1),sl=s=>new Set(rs.filter(r=>r.kind==='temp'&&r.slot===s).map(r=>r.unitId)).size;
+    return{d,open:cl('opening'),clean:cl('cleaning'),close:cl('closing'),am:sl('AM'),pm:sl('PM'),probes:rs.filter(r=>r.kind==='probe').length,issues:rs.filter(r=>r.result==='fail'||r.result==='warn').length}});
+  const gi=L.filter(r=>r.kind==='goodsin'),cal=L.filter(r=>r.kind==='calibration'),voids=recs.filter(r=>r.void),who=[...new Set(L.map(r=>r.user))];
+  const yes=r=>r?`${fmtTime(r.ts)} · ${e(first(r.user))}`:'<span class="no">Not signed</span>';
+  const when=r=>`${fmtDate(r.ts)} ${fmtTime(r.ts)}`;
+  const tbl=(head,rows,empty)=>rows.length?`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`:`<p>${empty}</p>`;
+  return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>Inspector pack · ${e(S.site)}</title><style>
+body{font:13px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;color:#111;margin:32px auto;max-width:1000px;padding:0 24px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;margin:30px 0 8px;border-bottom:2px solid #111;padding-bottom:5px}
+.meta{color:#555;margin:4px 0 0}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px;border-bottom:1px solid #ddd;vertical-align:top}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#555;font-weight:600}td{font-variant-numeric:tabular-nums}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:18px;border:1px solid #111}.nums div{padding:12px;border-left:1px solid #111}.nums div:first-child{border-left:0}.nums b{display:block;font-size:24px;letter-spacing:-.02em}
+.no{color:#b00020;font-weight:600}.seal{border:1px solid #111;border-top:0;padding:10px 12px}.seal code{font-size:11px;word-break:break-all}
+@media print{body{margin:0;padding:0}h2{break-after:avoid}tr{break-inside:avoid}}</style></head><body>
+<h1>${e(S.site)} · food safety records</h1>
+<p class="meta">${longDate(from)} to ${longDate(to)} · ${days} days · produced ${fmtTime(to)} ${fmtDate(to)} by ${e(state.user||'—')} with KC – Kitchen Check</p>
+<div class="nums"><div><b>${L.length.toLocaleString()}</b>records</div><div><b>${issues.length}</b>readings out of range</div><div><b>${issues.length?Math.round(withAct/issues.length*100):100}%</b>of those with a corrective action</div><div><b>${D.filter(x=>x.open&&x.close).length}/${D.length}</b>days opened and closed with a sign-off</div></div>
+<div class="seal"><b>${c.ok?'Record seal intact.':`Record seal: ${c.bad.length} record(s) changed after saving.`}</b> Each record is fingerprinted (SHA-256) together with the one before it, so editing or deleting a record after it was saved shows up. Latest fingerprint: <code>${c.head||'—'}</code></div>
+<h2>Daily diary</h2>${tbl(['Day','Opening','AM temps','Cleaning','PM temps','Closing','Probes','Issues'],D.map(x=>`<tr><td>${fmtDate(x.d)}</td><td>${yes(x.open)}</td><td>${x.am}/${S.units.length}</td><td>${yes(x.clean)}</td><td>${x.pm}/${S.units.length}</td><td>${x.d===sod()&&!x.close?'Today':yes(x.close)}</td><td>${x.probes}</td><td>${x.issues||''}</td></tr>`),'')}
+<h2>Out-of-range readings and what was done</h2>${tbl(['When','Type','Detail','Reading','Result','Corrective action','By'],issues.map(r=>{const [k,dd,v]=describe(r);return `<tr><td>${when(r)}</td><td>${e(k)}</td><td>${e(dd)}</td><td>${e(v)}</td><td>${e(RES[r.result]||r.result)}</td><td>${noteOf(r)?e(noteOf(r)):'<span class="no">None recorded</span>'}</td><td>${e(first(r.user))}</td></tr>`}),'None in this period.')}
+<h2>Fridges and freezers</h2>${tbl(['Unit','Type','Readings','Lowest','Highest','Out of range'],units.map(x=>`<tr><td>${e(x.u.name)}</td><td>${e(UTYPE[x.u.type]||x.u.type)}</td><td>${x.n}</td><td>${x.min==null?'—':fmtT(x.min)}</td><td>${x.max==null?'—':fmtT(x.max)}</td><td>${x.out||''}</td></tr>`),'No units set up.')}
+<h2>Deliveries</h2>${tbl(['When','Supplier','Chilled','Frozen','Outcome','Notes','Checked by'],gi.map(r=>`<tr><td>${when(r)}</td><td>${e(r.supplier||'')}</td><td>${r.chilled!=null?fmtT(r.chilled):'—'}</td><td>${r.frozen!=null?fmtT(r.frozen):'—'}</td><td>${e(OUT[r.outcome]||r.outcome||'')}</td><td>${e(noteOf(r))}</td><td>${e(first(r.user))}</td></tr>`),'No deliveries checked in this period.')}
+<h2>Probe calibration</h2>${tbl(['When','Probe','Iced water','Boiling water','Result','By'],cal.map(r=>`<tr><td>${when(r)}</td><td>${e(r.probe||'')}</td><td>${r.ice!=null?fmtT(r.ice):'—'}</td><td>${r.boil!=null?fmtT(r.boil):'—'}</td><td>${e(RES[r.result]||'')}</td><td>${e(first(r.user))}</td></tr>`),'No calibration recorded in this period.')}
+<h2>Voided records</h2>${tbl(['Recorded','Detail','Voided by','Reason'],voids.map(r=>`<tr><td>${when(r)}</td><td>${e(describe(r)[1])} ${e(describe(r)[2])}</td><td>${e(r.void.by)} · ${fmtDate(r.void.ts)} ${fmtTime(r.void.ts)}</td><td>${e(r.void.reason)}</td></tr>`),'No records were voided.')}
+<h2>Staff who signed records</h2><p>${who.map(e).join(', ')||'—'}</p>
+</body></html>`;
+}
+A.inspectorPack=()=>{
+  modal(`${mh('Inspector pack','A summary for an EHO visit or an audit: the daily diary, every out-of-range reading and what was done, fridge ranges, deliveries, calibration and voided records.')}
+    <div class="opts">${[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days']].map(([d,l])=>`<button class="opt" data-days="${d}"><span class="box"></span>${l}</button>`).join('')}</div>
+    <p class="muted" style="font-size:13.5px;margin:0">${EMBED?'It downloads as a web page you can open and print, or email.':'It opens ready to print. You can also save it as a PDF from the print window.'}</p>`,el=>{
+    el.addEventListener('click',async e=>{const b=e.target.closest('[data-days]');if(b){const html=packHtml(+b.dataset.days);closeModal();
+        if(!EMBED){const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();setTimeout(()=>{try{w.print()}catch(_){}},400);return}}
+        download(`inspector-pack-${dayKey(Date.now())}.html`,html,'text/html').then(ok=>{if(ok!==false)toast('Inspector pack saved')});return}
+      if(e.target.closest('[data-k=cancel]'))closeModal()});
+  });
+};
 A.unitAdd=()=>{state.settings.units.push({id:'u'+uid(),name:'New fridge',type:'fridge'});save();render()};
 function askConfirm(title,sub,ok='Confirm',danger=false){
   return new Promise(res=>{
@@ -1489,8 +1832,49 @@ function askConfirm(title,sub,ok='Confirm',danger=false){
   });
 }
 A.unitDel=async d=>{const u=state.settings.units.find(x=>x.id===d.id);if(u&&await askConfirm(`Remove "${u.name}"?`,'Past readings for this unit are kept in the records.','Remove',true)){state.settings.units=state.settings.units.filter(x=>x.id!==d.id);save();render()}};
-A.resetDemo=async()=>{if(await askConfirm('Reset demo data?','Replaces everything on this device with a fresh 7 days of sample records.','Reset')){const u=state.user;state=seed();state.user=u;save();render();toast('Demo data reset')}};
-A.wipe=async()=>{if(await askConfirm('Start empty?','Deletes ALL records on this device. Your settings are kept. This cannot be undone.','Delete all records',true)){const d=defaults();d.user=state.user;d.settings=state.settings;d.suppliers=state.suppliers;d.stock=state.stock;state=d;save();render();toast('All records cleared')}};
+A.resetDemo=async()=>{if(await askConfirm('Reset demo data?','Replaces everything on this device with a fresh 7 days of sample records.','Reset')){const u=state.user,st=defaults();Object.assign(st,{settings:state.settings,suppliers:state.suppliers,stock:state.stock});state=seed(st);state.user=u;save();render();toast('Demo data reset')}};
+A.wipe=async()=>{if(await askConfirm('Start empty?','Deletes ALL records on this device. Your settings are kept. This cannot be undone.','Delete all records',true)){const d=defaults();d.user=state.user;d.settings=state.settings;d.suppliers=state.suppliers;d.stock=state.stock;d.chainV=1;state=d;save();render();toast('All records cleared')}};
+A.accent=d=>{state.settings.accent=d.v;applyTheme();save();render()};
+A.clReset=()=>{delete state.settings.checklists;applyChecklists();save();render();toast('Checklists back to the built-in lists')};
+A.serviceAdd=()=>{state.settings.services.push({name:'New service',from:'12:00',to:'14:00'});save();render()};
+A.serviceDel=async d=>{const sv=state.settings.services[+d.i];if(sv&&await askConfirm(`Remove the ${sv.name} service?`,'Past probe records are kept.','Remove',true)){state.settings.services.splice(+d.i,1);save();render()}};
+A.applyTemplate=async()=>{
+  const k=$('#tplSel')?.value,T=TEMPLATES[k];if(!T)return;
+  if(!await askConfirm(`Load the ${T.name} set-up?`,'Fridges, probe items, services, wastage items, checklists and the stock list are replaced with a starting point for this kind of kitchen. Your records, staff and suppliers stay as they are.','Load set-up'))return;
+  applyTemplate(k);applyChecklists();applyTheme();save();render();toast(`${T.name} set-up loaded. Adjust anything below.`);
+};
+A.setup=()=>setupWizard();
+// first run (or "Run set-up again"): name, kind of kitchen, supplier, staff; demo data optional
+function setupWizard(){
+  const S=state.settings,sup=state.suppliers[0]||{name:'',days:[1,3,5]};
+  let type=S.type||'pub',days=new Set(sup.days);
+  modal(`${mh('Set up KC for your kitchen','Takes a minute. You can change all of it later in Settings.')}
+    <label class="fld"><span>Restaurant or site name</span><input class="inp" id="wzName" value="${esc(firstRun?'':S.site)}" placeholder="e.g. Riverside Kitchen"></label>
+    <div class="fld"><span>What kind of kitchen is it?</span><div class="tpls">${Object.entries(TEMPLATES).map(([k,t])=>`<button type="button" class="tpl ${k===type?'on':''}" data-tp="${k}"><i style="background:${t.accent}"></i><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></button>`).join('')}</div></div>
+    <div class="row"><label class="fld"><span>Main supplier</span><input class="inp" id="wzSup" value="${esc(sup.name)}" placeholder="e.g. your wholesaler"></label>
+      <div class="fld"><span>Delivery days</span><div class="picks" style="margin-top:0">${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-day="${d}" class="${days.has(d)?'on':''}">${DOTS[d][0]}</button>`).join('')}</div></div></div>
+    <label class="fld"><span>Staff names (one per line, or leave as is)</span><textarea class="inp" id="wzStaff" rows="3">${esc(S.staff.join('\n'))}</textarea></label>
+    <label class="toggle"><input type="checkbox" id="wzDemo" ${firstRun?'checked':''}><span>Fill it with a week of example records so you can see how it works</span></label>
+    <div class="mf"><button class="btn" data-k="cancel">${firstRun?'Just explore the demo':'Cancel'}</button><button class="btn primary" data-k="ok">Set up my kitchen</button></div>`,el=>{
+    el.addEventListener('click',e=>{
+      const tp=e.target.closest('[data-tp]');if(tp){type=tp.dataset.tp;$$('.tpl',el).forEach(x=>x.classList.toggle('on',x===tp));return}
+      const dy=e.target.closest('[data-day]');if(dy){const d=+dy.dataset.day;days.has(d)?days.delete(d):days.add(d);dy.classList.toggle('on',days.has(d));return}
+      const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
+      if(k==='cancel'){closeModal();if(firstRun){firstRun=false;if(!state.user)chooseUser()}return}
+      const st=defaults(),staff=$('#wzStaff',el).value.split('\n').map(x=>x.trim()).filter(Boolean);
+      st.settings.site=$('#wzName',el).value.trim()||'Our Kitchen';if(staff.length)st.settings.staff=staff;
+      st.suppliers=[{id:'s1',name:$('#wzSup',el).value.trim()||'Main supplier',cutoff:sup.cutoff||'20:00',days:[...days].sort()}];
+      applyTemplate(type,st);
+      const demo=$('#wzDemo',el).checked,old=state,keep=!firstRun&&!demo;
+      state=st;applyChecklists();
+      // keep existing records exactly as sealed; only a fresh start gets a fresh chain
+      if(demo)state=seed(st);else if(keep){Object.assign(state,{records:old.records,chainAnchor:old.chainAnchor,chainV:1,sealedFrom:old.sealedFrom})}else{state.records=[];state.chainV=1}
+      state.user=state.settings.staff.includes(old.user)?old.user:null;
+      firstRun=false;applyTheme();save();closeModal();render();toast(`${state.settings.site} is set up as ${TEMPLATES[type].name.toLowerCase()}`);
+      if(!state.user)chooseUser();
+    });
+  },'wide');
+}
 A.grillAdd=()=>{state.settings.grillItems.push({name:'New grill item',target:75});save();render()};
 A.grillDel=async d=>{const g=state.settings.grillItems[+d.i];if(g&&await askConfirm(`Stop tracking "${g.name}"?`,'Past probe readings are kept.','Remove',true)){state.settings.grillItems.splice(+d.i,1);save();render()}};
 A.supAdd=()=>{state.suppliers.push({id:'s'+uid(),name:'New supplier',cutoff:'14:00',days:[1,3,5]});save();render()};
@@ -1566,7 +1950,7 @@ A.wasteLog=async d=>{
 A.wasteAdd=d=>{wasteItems(d.area).push({name:'New item',unit:d.area==='bar'?'glass':'portion',cost:0});save();render()};
 A.wasteDel=async d=>{const w=wasteItems(d.area)[+d.i];if(w&&await askConfirm(`Remove "${w.name}"?`,'Past wastage records are kept.','Remove',true)){wasteItems(d.area).splice(+d.i,1);save();render()}};
 V.waste=arg=>{
-  const area=arg==='bar'?'bar':'food',items=wasteItems(area),s0=sod(),wk=weekStart(),name=area==='bar'?'Bar':'Food';
+  const area=arg==='bar'&&mod('bar')?'bar':'food',items=wasteItems(area),s0=sod(),wk=weekStart(),name=area==='bar'?'Bar':'Food';
   const today=wasteRecs(s0,area),week=wasteRecs(wk,area),allWeek=wasteRecs(wk),tot=a=>sum(a.map(r=>r.cost));
   const by=(a,f)=>{const m={};a.forEach(r=>{m[r[f]]=(m[r[f]]||0)+(+r.cost||0)});return Object.entries(m).sort((x,y)=>y[1]-x[1])};
   const bars=rows=>rows.length?rows.slice(0,5).map(([k,v])=>`<div class="wbar"><div><span>${esc(k)}</span><b>${money(v)}</b></div><div class="bar"><i style="width:${rows[0][1]?v/rows[0][1]*100:0}%"></i></div></div>`).join(''):'<p class="empty">Nothing logged this week.</p>';
@@ -1574,7 +1958,7 @@ V.waste=arg=>{
   const tile=(w,i)=>{const n=sum(today.filter(r=>r.item===w.name).map(r=>r.qty));return `<button class="pt wt" data-act="wasteLog" data-area="${area}" data-i="${i}"><b>${esc(w.name)}</b><small>${esc(w.unit)} · ${money(w.cost)}</small>${n?`<span class="wn">${n} today</span>`:''}</button>`};
   return `<header class="page-h"><div><h1>Wastage</h1><p class="muted">Tap what was thrown away, then how many and why. Costs come from Settings.</p></div>
       <div class="h-actions"><button class="btn" data-act="tell">${svgI('mic')} Say it instead</button></div></header>
-    <div class="tabs"><a href="#waste/food" class="${area==='food'?'on':''}">Food</a><a href="#waste/bar" class="${area==='bar'?'on':''}">Bar</a></div>
+    ${mod('bar')?`<div class="tabs"><a href="#waste/food" class="${area==='food'?'on':''}">Food</a><a href="#waste/bar" class="${area==='bar'?'on':''}">Bar</a></div>`:''}
     <div class="kpis">
       <div class="kpi"><small>${name} today</small><b>${money(tot(today))}</b><em>${today.length} entr${today.length===1?'y':'ies'}</em></div>
       <div class="kpi"><small>${name} this week</small><b>${money(tot(week))}</b><em>since Monday</em></div>
@@ -1848,6 +2232,10 @@ document.addEventListener('change',e=>{
   else if(p.startsWith('service.')){const [,i,f]=p.split('.');if(S.services[+i]&&t.value)S.services[+i][f]=t.value}
   else if(p.startsWith('sup.')){const [,id,f]=p.split('.');const s=state.suppliers.find(x=>x.id===id);if(s&&t.value.trim())s[f]=t.value.trim()}
   else if(p.startsWith('unit.')){const [,id,f]=p.split('.');const u=S.units.find(x=>x.id===id);if(u)u[f]=t.value}
+  else if(p==='probeName')S.probeName=t.value.trim()||'Service probes';
+  else if(p==='accent'){S.accent=t.value;applyTheme();save();render();return}
+  else if(p.startsWith('mod.')){(S.modules||(S.modules={}))[p.slice(4)]=t.checked;applyChecklists();save();render();toast('Saved');return}
+  else if(p.startsWith('cl.')){(S.checklists||(S.checklists={}))[p.slice(3)]=t.value.split('\n').map(x=>x.trim()).filter(Boolean);for(const k of Object.keys(CHECKLISTS))if(!S.checklists[k])S.checklists[k]=CHECKLISTS[k].items.map(i=>i.t);applyChecklists()}
   else{const [a,b]=p.split('.');S[a][b]=t.dataset.num?Math.max(1,+t.value||1):t.value}
   save();$('#siteName').textContent=S.site;toast('Saved');
 });
@@ -1866,20 +2254,22 @@ const ICONS={
   labels:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/>',
   records:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
   settings:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
-  salad:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M7 11c0-3 2-5 5-5M12 11c0-2.5 1.5-4.5 4-5"/>'
+  salad:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M7 11c0-3 2-5 5-5M12 11c0-2.5 1.5-4.5 4-5"/>',
+  cool:'<path d="M12 2v20M4.9 6l14.2 12M4.9 18 19.1 6"/><path d="m9 4 3 2 3-2M9 20l3-2 3 2"/>',
+  seal:'<path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'
 };
 const NAV=[['Daily'],['today','Today'],['temps','Temps'],['probe','Probe'],['rotis','Rotisserie'],['checks','Checks'],['Stock'],['order','Order'],['deliveries','Goods in'],['waste','Wastage'],['Admin'],['records','Records'],['settings','Settings']];
 function renderNav(view){
   const tasks=todayTasks(),over=tasks.filter(t=>t.state==='overdue').length;
   const rot=state.batches.filter(b=>['ready','checkdue','expired'].includes(batchInfo(b).phase)).length;
   const badge={today:over,rotis:rot};
-  const P=state.suppliers[0]?orderPlan():null;if(P&&P.isOrderDay&&!P.sent)badge.order='!';
-  $('#nav').innerHTML=NAV.map(([k,n])=>!n?`<div class="nav-g">${k}</div>`:`<a href="#${k}" class="${k===view?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${n}${badge[k]?`<span class="badge">${badge[k]}</span>`:''}</a>`).join('');
+  const P=state.suppliers[0]&&mod('order')?orderPlan():null;if(P&&P.isOrderDay&&!P.sent)badge.order='!';
+  $('#nav').innerHTML=NAV.filter(([k,n])=>!n||!({rotis:!mod('rotis'),order:!mod('order')}[k])).map(([k,n])=>!n?`<div class="nav-g">${k}</div>`:`<a href="#${k}" class="${k===view?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${n}${badge[k]?`<span class="badge">${badge[k]}</span>`:''}</a>`).join('');
   $('#whoName').textContent=state.user?first(state.user):'Sign in';$('#whoAv').textContent=state.user?initials(state.user):'?';
   $('#siteName').textContent=state.settings.site;
 }
 let lastPhaseKey='';
-function phaseKey(){return state.batches.map(b=>b.id+':'+batchInfo(b).phase).join('|')}
+function phaseKey(){return state.batches.map(b=>b.id+':'+batchInfo(b).phase).join('|')+'#'+(state.cooling||[]).map(c=>c.id+':'+coolInfo(c).late).join('|')}
 let route=location.hash.slice(1)||'today';
 const curView=()=>route.split('/')[0];
 function go(r){
@@ -1915,11 +2305,12 @@ function tick(){
     const urgent=state.batches.filter(b=>['ready','checkdue','expired'].includes(batchInfo(b).phase));
     const prev=lastPhaseKey;
     urgent.forEach(b=>{const ph=batchInfo(b).phase;if(!prev.includes(b.id+':'+ph)){beep();toast({ready:`Spit ${b.spit}: cook time reached. Probe the core temperature.`,checkdue:`Spit ${b.spit}: hold check due`,expired:`Spit ${b.spit}: hold time over. Discard the batch.`}[ph],ph==='expired'?'fail':'warn')}});
+    if(mod('cooling'))(state.cooling||[]).forEach(c=>{if(coolInfo(c).late&&!prev.includes(c.id+':true')){beep();toast(`${c.item}: ${COOL_MINS} minutes are up. Probe it now: it must be 8°C or below.`,'warn')}});
     lastPhaseKey=k;
     if(!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render();else renderNav(curView());
   }
 }
 load();render();tick();setInterval(tick,1000);
 setInterval(()=>{const v=curView();if(['today','deliveries'].includes(v)&&!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render()},60000);
-if(!state.user)chooseUser();
+if(firstRun)setupWizard();else if(!state.user)chooseUser();
 </script>
