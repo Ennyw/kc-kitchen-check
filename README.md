@@ -6,12 +6,12 @@
 
 **Food-safety checks that follow the kitchen's day, instead of the kitchen following the paperwork.**
 
-Fridge temps, probes, deliveries, checklists, cooling, wastage and ordering, on one tablet.
+Fridge temps, probes, deliveries, checklists, cooling, wastage and ordering, plus the HACCP plan, allergen matrix and staff training, on one tablet.
 Every record is signed, time-stamped and sealed, ready for an inspection.
 
 [**Try the live demo →**](https://ennyw.github.io/kc-kitchen-check/?demo) &nbsp;·&nbsp; [Set up your own kitchen](https://ennyw.github.io/kc-kitchen-check/) &nbsp;·&nbsp; [What's new](CHANGELOG.md)
 
-![Licence: MIT](https://img.shields.io/badge/licence-MIT-1b6a4d) ![Install: none](https://img.shields.io/badge/install-none-1b6a4d) ![Data stays on the device](https://img.shields.io/badge/data-stays%20on%20the%20device-1b6a4d) ![Limits: UK FSA SFBB](https://img.shields.io/badge/limits-UK%20FSA%20SFBB-1b6a4d)
+[![Tests](https://github.com/Ennyw/kc-kitchen-check/actions/workflows/tests.yml/badge.svg)](https://github.com/Ennyw/kc-kitchen-check/actions/workflows/tests.yml) ![Licence: MIT](https://img.shields.io/badge/licence-MIT-1b6a4d) ![Install: none](https://img.shields.io/badge/install-none-1b6a4d) ![Data stays on the device](https://img.shields.io/badge/data-stays%20on%20the%20device-1b6a4d) ![Limits: UK FSA SFBB](https://img.shields.io/badge/limits-UK%20FSA%20SFBB-1b6a4d)
 
 <img src="docs/today.png" alt="KC Today screen: the next job, quick actions and today's timeline" width="900">
 
@@ -23,7 +23,8 @@ Paper diaries get filled in at the end of the shift, from memory. Most kitchen a
 
 - **The next job, in the right order.** Fridge and freezer temps and deliveries come first, then opening checks and the rest of the day. Rotisserie spits join the list once they're cooked, probed and holding, and hold checks go to the top only when one is due.
 - **Built around your hours.** Tell KC when the kitchen opens for work and when it closes, and it lays out the day's check times for you.
-- **Fast with wet hands.** A big keypad, one tap per reading, and **Tell KC**: say "walk-in 3 degrees, binned 2 burgers dropped" and it logs both.
+- **Fast with wet hands.** A big keypad, one tap per reading, and **Tell KC**: say "walk-in 3 degrees, binned 2 burgers dropped" and it logs both. Or connect a **Bluetooth probe** and the reading fills itself in.
+- **The paperwork too.** A HACCP plan written from how your kitchen is set up, the 14-allergen matrix with a guest finder, and staff training with expiry reminders.
 - **Records you can prove.** Every record is fingerprinted together with the one before it. If anyone edits or deletes a record outside KC, the Records page shows which one.
 - **No install, no server, no account.** It's one HTML file, and the data stays on the tablet.
 
@@ -34,6 +35,7 @@ Paper diaries get filled in at the end of the shift, from memory. Most kitchen a
 | <img src="docs/temps.png" alt="Fridge and freezer temperatures"> **Temps.** Every unit at a glance, with a 7-day trend line and the morning and evening readings. | <img src="docs/records.png" alt="Sealed records"> **Records.** Signed, timed and sealed. One tap builds the inspector pack. |
 | <img src="docs/order.png" alt="Ordering against par levels"> **Order.** Count what's left and KC suggests an order that brings you back to par, searchable by name or product code. | <img src="docs/setup.png" alt="Set-up wizard"> **Set-up.** Pick your kind of kitchen, delivery days, checklists and opening hours, or import a set-up file. |
 | <img src="docs/checks.png" alt="Opening, cleaning and closing checklists"> **Checks.** Opening, cleaning and closing lists, signed off by name. Switch off any your site doesn't do. | <img src="docs/wastage.png" alt="Wastage with costs"> **Wastage.** Food and bar waste with reasons and costs, and weekly totals in pounds. |
+| <img src="docs/safety-allergens.png" alt="Allergen matrix with a guest finder"> **Allergens.** The 14 allergens for every dish. Tap what a guest can't eat to see what's safe. Every change is recorded. | <img src="docs/safety-training.png" alt="Staff training record"> **Training.** Who has which certificate and when it runs out. Today warns 30 days ahead. |
 
 <div align="center"><img src="docs/tablet.png" alt="KC on a tablet in portrait" width="420"><br><sub>Made for a kitchen tablet. Add it to the home screen for a full-screen app.</sub></div>
 
@@ -75,6 +77,10 @@ After set-up, a short practice run walks a new chef through a day: the next job,
 | **Tell KC** | Say or type what happened, and KC turns it into records. |
 | **Records** | Signed, timed and sealed. Mistakes are voided with a reason, never deleted. Export a day, 30 days or everything as CSV. |
 | **Inspector pack** | A printable summary for the last 7, 30 or 90 days: daily diary, out-of-range readings and what was done, fridge ranges, deliveries, calibration, voids and seal status. |
+| **HACCP plan** | Written from the kitchen's set-up: each step from delivery to serving, with its hazard, control, monitoring, corrective action and the KC record that proves it. A named owner signs it off, and KC asks for a review every year or when the set-up changes. |
+| **Allergens** | The 14 UK allergens for every dish, a guest finder, and a printable matrix. Every change is a signed record. |
+| **Training** | Food hygiene, allergen awareness, induction and any course you add, with renewal periods and reminders. Printable for an inspector. |
+| **Bluetooth probe** | Connect a thermometer that uses the standard Bluetooth thermometer service and readings fill in on their own, marked as probe readings in the record. Chrome and Edge on Android, Windows and ChromeOS. |
 
 ## Records you can prove
 - **Sealed records.** Each record is fingerprinted (SHA-256) together with the record before it. Editing or deleting a saved record outside KC breaks the chain, and the Records page says which record. Corrective actions and voids added later carry their own name and time.
@@ -86,7 +92,7 @@ After set-up, a short practice run walks a new chef through a day: the next job,
 - **Demo:** add `?demo` to the address to open straight into an example kitchen with a week of records.
 
 ## Never lose a record
-- **Company backup.** When the tablet is on Wi-Fi, KC sends the new records to a receiver your company owns, which emails them to your records address and files a copy in Google Drive. If a tablet breaks, every record up to the last send is safe. Set-up takes about 5 minutes and is free: see [docs/email-backup.md](docs/email-backup.md).
+- **Company backup and head-office sheet.** When the tablet is on Wi-Fi, KC sends the new records to a receiver your company owns. It keeps one Google Sheet for every site (each site's daily diary, when each tablet last sent, and every record), emails the records to your records address, and sends a **morning summary** such as "2 of 12 sites need attention". If a tablet breaks, every record up to the last send is safe. Set-up takes about 5 minutes and is free: see [docs/email-backup.md](docs/email-backup.md).
 - **Share in two taps.** **Settings › Storage and records › Share full history** opens the tablet's share sheet for email or Drive.
 - **Weekly reminder.** If nothing has been backed up for a week, it appears on the Today screen.
 
@@ -95,6 +101,10 @@ After set-up, a short practice run walks a new chef through a day: the next job,
 - **Speed:** tested with a year of a busy kitchen's records (22,000+). Every screen opens in under 20 ms, a reading saves in about 3 ms, and the app opens in about a quarter of a second.
 - **Two windows:** if KC is open twice on one device, each window picks up what the other saves.
 - **Older versions:** data saved by an older version of KC moves across automatically the first time a new version opens.
+- **Tested on every change:** an automated suite runs the real app in Edge, including a year of records, a restart, tampering, and the head-office receiver. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Trying it at your site
+[docs/pilot-guide.md](docs/pilot-guide.md) is a four-week plan for one site: what to set up, how to run KC alongside the paper diary, what to measure, and what to ask an inspector.
 
 ## Voice
 The mic in **Tell KC** uses the browser's built-in speech recognition (Chrome, Edge, Safari), or Claude's dictation inside the Claude app. Chrome and Edge send the audio to their own speech service to turn it into text.
@@ -103,9 +113,9 @@ The mic in **Tell KC** uses the browser's built-in speech recognition (Chrome, E
 The built-in limits follow public UK guidance (FSA *Safer Food, Better Business*): chilled at 8°C or below (target 5°C), frozen at −18°C or below, cook and reheat to 75°C, hot hold at 63°C or above, and cool to 8°C within 90 minutes.
 
 ## Roadmap
-- Sync between tablets at the same site
+- Sync between tablets at the same site, and a live head-office dashboard ([the plan](docs/plan-multi-site-sync.md))
+- Wireless fridge sensors that log around the clock, through a sensor partner
 - Sending orders straight to suppliers
-- A multi-site dashboard for area managers
 
 Ideas and bug reports are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -113,4 +123,4 @@ Ideas and bug reports are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 MIT. Use it, change it and share it. See [LICENSE](LICENSE).
 
 ## Status
-This is a pilot build. It is not a substitute for your own food-safety management system or a HACCP review.
+This is a pilot build. The HACCP plan it writes is a starting point: the person responsible for food safety must check it against what the kitchen really does before signing it off.

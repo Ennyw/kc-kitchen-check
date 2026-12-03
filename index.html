@@ -246,6 +246,21 @@ textarea.inp{min-height:70px;resize:vertical}
 .yn button.n.on{background:var(--fail);border-color:var(--fail);color:#fff}
 .cli textarea{margin-top:10px}
 .done-banner{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--pass-bg);color:var(--pass);border-radius:12px;font-weight:650;margin-bottom:14px}
+.done-banner.warn{background:var(--warn-bg);color:var(--warn)}
+/* food safety: allergen matrix, training grid, plan */
+.algm th,.algm td{text-align:center;padding:8px 4px}.algm th:first-child,.algm td:first-child{text-align:left;padding-left:10px;min-width:170px}
+.algm th span{font-size:11.5px;letter-spacing:.02em}.algm td.y{color:var(--fail);font-size:15px;background:var(--fail-bg)}
+.alg-safe{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--pass-bg);color:var(--pass);font-size:14.5px;line-height:1.5}
+.trainm th{font-size:13px;vertical-align:bottom}.trainm th small{font-weight:500;color:var(--muted)}
+.tcell{width:100%;min-height:40px;border-radius:9px;border:1px solid var(--line);background:#fff;font-family:inherit;font-weight:600;font-size:12.5px;line-height:1.2;padding:6px;cursor:pointer;color:var(--ink)}
+.kp-bt{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}
+.kp-bt span{flex:1}.kp-bt .dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.kp-bt.on .dot{background:var(--pass);box-shadow:0 0 0 3px var(--pass-bg)}
+.tcell.ok{background:var(--pass-bg);border-color:transparent;color:var(--pass)}.tcell.soon{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+.tcell.expired{background:var(--fail-bg);border-color:var(--fail-line);color:var(--fail)}.tcell.missing{color:var(--muted);border-style:dashed}.tcell.missing.req{color:var(--warn)}
+.plan-doc h3{font-size:16px;margin:22px 0 8px}.plan-doc h3:first-child{margin-top:0}.plan-doc p{line-height:1.55}
+.tbl.plan td,.tbl.plan th{vertical-align:top;font-size:13px;line-height:1.45}.tbl.plan td:first-child{white-space:nowrap}
+@media print{.nop{display:none!important}}
 
 /* table */
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
@@ -666,7 +681,8 @@ nav a.on .badge{background:#fff;color:var(--fail)}
 <script>
 'use strict';
 /* ================= helpers ================= */
-const KEY='mise-kitchen-v3', MIN=60000, HOUR=3600000, DAY=86400000;
+// ?test keeps everything in a separate database, so the test suite never touches a kitchen's real records
+const TEST=new URLSearchParams(location.search).has('test'),KEY='mise-kitchen-v3'+(TEST?'-test':''), MIN=60000, HOUR=3600000, DAY=86400000;
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -826,7 +842,7 @@ const DAY_STEPS=[['amBy','Fridge & freezer temps'],['deliveryBy','Deliveries che
 function planDay(open,close){const o=s2m(open),c=s2m(close)<o?1439:s2m(close);
   return{openAt:m2s(o),closeAt:m2s(c),amBy:m2s(o+60),openBy:m2s(o+60),deliveryBy:m2s(o+150),cleanBy:m2s(Math.max(o+420,s2m('14:30'))),pmBy:m2s(Math.max(o+600,s2m('17:00'))),closeBy:m2s(c+30)}}
 /* ---- kitchen set-up files: the organisation of a kitchen, without records, staff or the site name ---- */
-const SETUP_KEYS=['backup','type','accent','probeName','modules','lists','schedule','units','grillItems','services','saladItems','saladTimes','waste','rotis','checklists'];
+const SETUP_KEYS=['backup','dishes','courses','type','accent','probeName','modules','lists','schedule','units','grillItems','services','saladItems','saladTimes','waste','rotis','checklists'];
 function setupFile(){const S=state.settings;
   return JSON.stringify({kc:'kitchen-setup',v:1,made:new Date().toISOString(),from:S.site,settings:Object.fromEntries(SETUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,S[k]])),suppliers:state.suppliers,stock:state.stock.map(k=>({...k,onHand:0}))},null,1)}
 function readSetup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
@@ -912,6 +928,16 @@ function defaults(){
       modules:{grill:true,rotis:true,salad:true,cooling:true,order:true,bar:true},
       lists:{opening:true,cleaning:true,closing:true},
       backup:{url:'',key:'',every:'day'},
+      haccp:{owner:''},
+      // training courses: months = how long a course lasts (0 = never runs out)
+      courses:[{id:'l2',name:'Level 2 Food Hygiene',months:36,required:true},{id:'alg',name:'Allergen awareness',months:12,required:true},
+        {id:'ind',name:'Kitchen induction',months:0,required:true},{id:'coshh',name:'COSHH (cleaning chemicals)',months:12,required:false}],
+      // allergen matrix: a starting menu for the demo kitchen; every change is recorded
+      dishes:[['Beef burger & chips',['Gluten','Eggs','Milk','Mustard','Sesame','Sulphites']],['Chicken burger & chips',['Gluten','Eggs','Milk','Mustard','Sesame']],
+        ['Half rotisserie chicken',['Celery','Sulphites']],['Gammon, egg & chips',['Eggs','Sulphites']],['Salmon fillet, new potatoes',['Fish','Milk']],
+        ['BBQ pork ribs',['Celery','Mustard','Soya','Sulphites']],['Halloumi burger (v)',['Gluten','Eggs','Milk','Mustard','Sesame']],
+        ['Caesar salad',['Gluten','Eggs','Fish','Milk','Mustard']],['Chips',[]],['Garlic bread',['Gluten','Milk']],['Chocolate brownie',['Eggs','Milk','Soya','Tree nuts']],
+        ['Vanilla cheesecake',['Gluten','Eggs','Milk','Soya']]].map(([name,allergens],i)=>({id:'d'+i,name,allergens})),
       // quick-tap wastage items; cost is per unit (demo estimates, edit in Settings)
       waste:{
         food:[['Beef burger patty','each',0.85],['Chicken breast','each',1.2],['Rotisserie chicken (half)','half bird',2.1],['Chips','portion',0.35],['Salmon fillet','each',2.6],
@@ -944,7 +970,7 @@ function defaults(){
 let state,firstRun=false;
 function migrate(s){
   const d=defaults().settings,S=s.settings;
-  if(!S.waste)S.waste=d.waste;if(!S.modules)S.modules={...d.modules};if(!S.lists)S.lists={...d.lists};if(!S.backup)S.backup={...d.backup};if(!S.schedule.deliveryBy)S.schedule.deliveryBy='10:30';if(!S.accent)S.accent=d.accent;if(!S.probeName)S.probeName=d.probeName;if(!S.type)S.type='pub';
+  if(!S.waste)S.waste=d.waste;if(!S.modules)S.modules={...d.modules};if(!S.lists)S.lists={...d.lists};if(!S.backup)S.backup={...d.backup};if(!S.dishes)S.dishes=d.dishes;if(!S.courses)S.courses=d.courses;if(!S.haccp)S.haccp={...d.haccp};if(!S.schedule.deliveryBy)S.schedule.deliveryBy='10:30';if(!S.accent)S.accent=d.accent;if(!S.probeName)S.probeName=d.probeName;if(!S.type)S.type='pub';
   if(!s.cooling)s.cooling=[];if(!s.chainV)sealAll(s);
 }
 /* ================= storage =================
@@ -954,7 +980,7 @@ function migrate(s){
 const DB={db:null,sigs:new Map(),ns:new Map(),maxN:0,busy:null,again:false,est:null,estAt:0,warned:false};
 const sigOf=r=>(r.h||'')+'|'+(r.actionTs||'')+'|'+(r.action||'')+'|'+(r.void?r.void.ts:'');
 const idbReq=q=>new Promise((res,rej)=>{q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
-function idbOpen(){return new Promise(res=>{try{const q=indexedDB.open('kc-kitchen',1);
+function idbOpen(){return new Promise(res=>{try{const q=indexedDB.open(TEST?'kc-kitchen-test':'kc-kitchen',1);
   q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('kv');d.createObjectStore('records',{keyPath:'id'})};
   q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>d.close();res(d)};q.onerror=q.onblocked=()=>res(null)}catch(e){res(null)}})}
 async function idbLoad(){const t=DB.db.transaction(['kv','records']),meta=await idbReq(t.objectStore('kv').get('state'));if(!meta)return null;DB.metaStr=JSON.stringify({...meta,user:null});
@@ -988,7 +1014,7 @@ async function load(){
   DB.db=await idbOpen();
   if(DB.db){
     // KC open in another window saved something: pick it up here, so neither window overwrites the other
-    try{DB.bc=new BroadcastChannel('kc-kitchen');DB.bc.onmessage=()=>{DB.stale=true;pickUpOther()}}catch(e){}
+    try{DB.bc=new BroadcastChannel(TEST?'kc-kitchen-test':'kc-kitchen');DB.bc.onmessage=()=>{DB.stale=true;pickUpOther()}}catch(e){}
     try{const s=await idbLoad();if(s&&s.v===3){state=s;migrate(s);applyChecklists();applyTheme();return}}catch(e){}
     // data from an older version of KC, kept in localStorage: move it across, then free the old copy
     try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===3){state=s;migrate(s);applyChecklists();applyTheme();if(await flush())localStorage.removeItem(KEY);return}}catch(e){}
@@ -1011,7 +1037,9 @@ function save(){recVer++;if(practice)return;
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&DB.db&&!practice)flush()});
 addEventListener('pagehide',()=>{if(DB.db&&!practice)flush()});
 let persistAsked=false;
-function addRec(o){const r={id:uid(),ts:Date.now(),user:state.user||'Unknown',...o};state.records.push(r);seal(r);save();
+function addRec(o){const r={id:uid(),ts:Date.now(),user:state.user||'Unknown',...o};
+  if(BT.src&&r.temp!=null&&!r.via)r.via=BT.src;BT.src=null; // the reading came from a Bluetooth probe
+  state.records.push(r);seal(r);save();
   // ask once that the browser never clears KC's data to free space
   if(!persistAsked&&!practice){persistAsked=true;navigator.storage?.persist?.().catch(()=>{})}return r}
 // records are kept oldest first; find where a time starts without scanning a year of them
@@ -1091,6 +1119,12 @@ function seed(st=defaults()){
   R.push({id:uid(),ts:b1.loadTs,user:b1.loadUser,kind:'rotis',batchId:b1.id,spit:1,event:'load',qty:10,result:'info'});
   R.push({id:uid(),ts:b1.cookTs,user:b1.loadUser,kind:'rotis',batchId:b1.id,spit:1,event:'cook',temp:81.2,result:'pass'});
   R.push({id:uid(),ts:b2.loadTs,user:b2.loadUser,kind:'rotis',batchId:b2.id,spit:2,event:'load',qty:10,result:'info'})}
+  // training history (one certificate run out, one missing) and a plan review, so the Food safety pages have something to show
+  const C=Object.fromEntries((st.settings.courses||[]).map(c=>[c.id,c])),addM=(t,m)=>{const d=new Date(t);d.setMonth(d.getMonth()+m);return d.getTime()};
+  staff.forEach((p,i)=>{const tr=(c,ago)=>{if(!c)return;const done=sod(now)-ago*DAY;R.push({id:uid(),ts:done+10*HOUR,user:staff[0],kind:'training',person:p,course:c.id,courseName:c.name,done,expires:c.months?addM(done,c.months):null,ref:'',result:'info'})};
+    tr(C.l2,200+i*170);tr(C.ind,300+i*60);if(i!==3)tr(C.alg,i===1?375:40+i*70)});
+  st.settings.haccp={owner:staff[0]};
+  R.push({id:uid(),ts:sod(now)-40*DAY+15*HOUR,user:staff[0],kind:'review',what:'haccp',planKey:planKeyOf(st),owner:staff[0],result:'info'});
   st.records=R.sort((a,b)=>a.ts-b.ts);sealAll(st);
   return st;
 }
@@ -1123,19 +1157,56 @@ function beep(){
 }
 const mh=(title,sub)=>`<div class="mh"><div><h3>${esc(title)}</h3>${sub?`<p class="muted">${esc(sub)}</p>`:''}</div><button class="x" data-k="cancel" aria-label="Close">×</button></div>`;
 
+/* ================= Bluetooth probe =================
+   Works with thermometers that use the standard Bluetooth services: Health Thermometer
+   (0x1809, reading 0x2A1C as an IEEE-11073 float) or Environmental Sensing (0x181A,
+   temperature 0x2A6E in 0.01 °C). Chrome and Edge on Android, Windows, Mac and ChromeOS.
+   Not Safari or iPad. Many branded probes use their own private protocol instead. */
+const BT={ok:!!navigator.bluetooth,dev:null,ch:null,name:'',last:null,lastAt:0,subs:new Set(),src:null,
+  live:()=>!!BT.ch&&!!BT.dev?.gatt?.connected,
+  tell(t){BT.subs.forEach(f=>{try{f(t)}catch(e){}})},
+  async connect(){
+    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1809]},{services:[0x181a]}],optionalServices:[0x1809,0x181a]});
+    if(BT.dev&&BT.dev!==dev)BT.disconnect();
+    BT.dev=dev;BT.name=dev.name||'Bluetooth probe';dev.addEventListener('gattserverdisconnected',BT.lost);
+    await BT.attach();
+  },
+  async attach(){
+    const g=await BT.dev.gatt.connect();let ch,parse;
+    try{ch=await (await g.getPrimaryService(0x1809)).getCharacteristic(0x2a1c);parse=BT.hts}
+    catch(e){ch=await (await g.getPrimaryService(0x181a)).getCharacteristic(0x2a6e);parse=dv=>{const x=dv.getInt16(0,true);return x===-32768?null:x/100}}
+    ch.addEventListener('characteristicvaluechanged',e=>{const t=parse(e.target.value);if(t==null||!isFinite(t)||t<-60||t>400)return;
+      BT.last=Math.round(t*10)/10;BT.lastAt=Date.now();BT.tell(BT.last)});
+    await ch.startNotifications();BT.ch=ch;BT.tell(null);
+  },
+  // Health Thermometer measurement: flags byte (bit 0 = Fahrenheit), then a 32-bit IEEE-11073 FLOAT
+  hts(dv){const f=dv.getUint8(0);let m=dv.getUint8(1)|dv.getUint8(2)<<8|dv.getUint8(3)<<16;const ex=dv.getInt8(4);
+    if(m>=0x7ffffe&&m<=0x800002)return null; // NaN, NRes, +/- infinity
+    if(m&0x800000)m-=0x1000000;const t=m*Math.pow(10,ex);return f&1?(t-32)*5/9:t},
+  lost(){BT.ch=null;BT.tell(null);const d=BT.dev;if(d)setTimeout(()=>{if(BT.dev===d&&!BT.live())BT.attach().catch(()=>{})},1500)},
+  disconnect(){const d=BT.dev;BT.dev=null;BT.ch=null;if(d){d.removeEventListener('gattserverdisconnected',BT.lost);try{d.gatt.disconnect()}catch(e){}}BT.tell(null)}
+};
+
 function askTemp({title,sub,kind,target,progress,skip,prev,hint}){
   const judgeIt=x=>target!=null?judgeCook(x,target):judge(kind,x);
   return new Promise(res=>{
-    let v=(kind==='freezer'||kind==='frozen-in')?'-':'';
-    const done=x=>{closeModal();res(x)};
+    let v=(kind==='freezer'||kind==='frozen-in')?'-':'',fromBt=false,sub=null;
+    const done=x=>{if(sub)BT.subs.delete(sub);BT.src=(typeof x==='number'&&fromBt)?BT.name:null;closeModal();res(x)};
     modal(`${progress?`<div class="kp-prog"><span>${esc(progress.label)}</span><span>${progress.i} of ${progress.n}</span></div><div class="bar" style="margin-bottom:12px"><i style="width:${(progress.i-1)/progress.n*100}%"></i></div>`:''}
       ${prev?`<div class="kp-prev"><span>✓ ${esc(prev)}</span><button data-k="undo">Undo</button></div>`:''}
       <div class="mh"><div><h3>${esc(title)}</h3><p class="muted">${esc(sub||RULE[kind]||'')}</p></div><div style="display:flex;gap:6px">${skip?'<button class="btn sm" data-k="skip">Skip</button>':''}<button class="x" data-k="cancel" aria-label="Close">×</button></div></div>
       <div class="kp-display"><span id="kpv">–</span><small>°C</small><i style="flex-basis:100%;height:0"></i><span id="kpj" class="chip lg"></span></div>
       <div class="kp">${['1','2','3','4','5','6','7','8','9','±','0','.'].map(k=>`<button data-k="${k}">${k==='±'?'+/−':k}</button>`).join('')}
       <button data-k="del" aria-label="Delete">⌫</button><button data-k="ok" class="primary span2">Save</button></div>
+      ${BT.ok?'<div class="kp-bt"><i class="dot"></i><span id="kpbt"></span><button class="btn sm" data-k="bt"></button></div>':''}
       <div class="kp-foot"><span>${esc(hint||'')}</span><span>Signing as <b>${esc(first(state.user)||'—')}</b></span></div>`,el=>{
       const vEl=$('#kpv',el),jEl=$('#kpj',el),ok=$('[data-k=ok]',el),disp=$('.kp-display',el);
+      if(BT.ok){const bEl=$('#kpbt',el),bBtn=$('[data-k=bt]',el),box=$('.kp-bt',el),seen=[];
+        const show=()=>{const on=BT.live();box.classList.toggle('on',on);bBtn.textContent=on?'Disconnect':'Connect Bluetooth probe';
+          bEl.textContent=on?(seen.length?`${BT.name}: ${seen.length>=3&&Math.max(...seen.slice(-3))-Math.min(...seen.slice(-3))<=.3?'steady':'settling…'}`:`${BT.name}: put the probe in the food`):(BT.dev?'Reconnecting…':'')};
+        sub=t=>{if(!el.isConnected){BT.subs.delete(sub);return}
+          if(t!=null){seen.push(t);if(seen.length>6)seen.shift();v=t.toFixed(1);fromBt=true;upd()}show()};
+        BT.subs.add(sub);setTimeout(show)}
       const valid=()=>/^-?\d{1,3}(\.\d)?$/.test(v);
       const upd=()=>{vEl.textContent=v||'–';ok.disabled=!valid();
         if(valid()){const r=judgeIt(parseFloat(v));jEl.className='chip lg '+r;jEl.textContent=RES[r];disp.className='kp-display '+r}
@@ -1145,6 +1216,9 @@ function askTemp({title,sub,kind,target,progress,skip,prev,hint}){
         if(k==='skip')return done('skip');
         if(k==='undo')return done('undo');
         if(k==='ok'){if(valid())done(Math.round(parseFloat(v)*10)/10);return}
+        if(k==='bt'){if(BT.live()||BT.dev)BT.disconnect();else BT.connect().catch(e=>{if(e.name!=='NotFoundError')toast('Could not connect the probe: '+e.message,'fail')});return}
+        if(fromBt&&/^[\d.]$/.test(k))v=v.startsWith('-')?'-':''; // typing over a probe reading starts a new number
+        fromBt=false;
         if(k==='del')v=v.slice(0,-1);
         else if(k==='±')v=v.startsWith('-')?v.slice(1):'-'+v;
         else if(k==='.'){if(!v.includes('.'))v+=(v===''||v==='-')?'0.':'.'}
@@ -1218,8 +1292,9 @@ async function download(name,text,type='text/csv'){
 /* ================= record description ================= */
 const EV={load:'Loaded',cook:'Core temp (cooked)',hold:'Hold check',reheat:'Reheated',sold:'Sold out',discard:'Discarded'};
 const OUT={accepted:'Accepted',issues:'Accepted with issues',rejected:'Rejected',missed:'Did not arrive'};
-const KIND={temp:'Fridge/freezer',salad:'Salad bar',probe:'Food probe',rotis:'Rotisserie',checklist:'Checklist',goodsin:'Goods in',label:'Label',calibration:'Calibration',order:'Order',waste:'Wastage'};
-function describe(r){
+const KIND={temp:'Fridge/freezer',salad:'Salad bar',probe:'Food probe',rotis:'Rotisserie',checklist:'Checklist',goodsin:'Goods in',label:'Label',calibration:'Calibration',order:'Order',waste:'Wastage',training:'Training',allergen:'Allergens',review:'Plan review'};
+function describe(r){const d=describeKind(r);if(r.via)d[1]+=' · Bluetooth probe';return d}
+function describeKind(r){
   switch(r.kind){
     case 'temp':return [KIND.temp,`${r.unitName} · ${r.slot} check`,fmtT(r.temp)];
     case 'probe':return [KIND.probe,`${r.item} · ${CHECK[r.check]}${r.target&&r.target!==75?` (target ${r.target}°C)`:''}`,fmtT(r.temp)];
@@ -1230,6 +1305,9 @@ function describe(r){
     case 'label':return [KIND.label,`${r.item} · use by ${fmtDate(r.useBy)}`,''];
     case 'calibration':return [KIND.calibration,`${r.probe} · ice / boiling`,`${fmtT(r.ice)} / ${fmtT(r.boil)}`];
     case 'order':return [KIND.order,`${r.supplier} · ${r.lines.length} lines · delivery ${fmtDate(r.deliveryTs)}`,''];
+    case 'training':return [KIND.training,`${r.person} · ${r.courseName}`,r.expires?'to '+fmtDate(r.expires):'done '+fmtDate(r.done)];
+    case 'allergen':return [KIND.allergen,`${r.dish} · ${r.removed?'removed from the menu':r.allergens.length?r.allergens.join(', '):'no allergens'}`,''];
+    case 'review':return [KIND.review,`Food safety plan reviewed · responsible: ${r.owner||'—'}`,''];
     case 'waste':return [`${r.area==='bar'?'Bar':'Food'} wastage`,`${r.qty} × ${r.item} · ${r.reason}`,'£'+(+r.cost||0).toFixed(2)];
   }
   return [r.kind,'',''];
@@ -1263,6 +1341,9 @@ function todayTasks(){
   state.suppliers.filter(s=>s.days.includes(new Date().getDay())&&!onOrder.has(s.name)).forEach(s=>{const g=gins.find(r=>r.supplier===s.name);
     T.push({rank:0,title:`Delivery check · ${s.name}`,due:delBy,done:g||null,sub:g?(g.outcome==='missed'?'Marked as not arrived':`${OUT[g.outcome]} by ${first(g.user)}`):'Delivery day · probe it and sign it in',go:'#deliveries/in'})});
   exp.forEach(({o,g})=>T.push({rank:0,title:`Delivery check · ${o.supplier}`,due:delBy,done:g||null,sub:g?(g.outcome==='missed'?'Marked as not arrived':`${OUT[g.outcome]} by ${first(g.user)}`):`${o.lines.length} lines on order`,go:'#deliveries/in'}));
+  // training running out, and a food safety plan that needs checking, sit at the bottom of the day
+  {const due=trainDue();if(due.length)T.push({rank:7,title:'Staff training running out',due:hm(S.closeBy),done:null,sub:due.slice(0,3).map(x=>`${first(x.p)}: ${x.c.name}`).join(' · ')+(due.length>3?` · and ${due.length-3} more`:''),go:'#safety/training'})}
+  {const rev=lastOf(r=>r.kind==='review');if(!rev||now-rev.ts>365*DAY||rev.planKey!==planKey())T.push({rank:7,title:rev?'Review the food safety plan':'Check and sign off the food safety plan',due:hm(S.closeBy),done:null,sub:!rev?'KC has written it from your set-up · read it through once':rev.planKey!==planKey()?'The kitchen set-up has changed since it was last reviewed':'Last reviewed over a year ago',go:'#safety/haccp'})}
   // the records live only on this tablet: a weekly reminder to take a copy off it
   if(state.records.length&&state.records[0].ts<now-7*DAY&&(!state.lastBackup||state.lastBackup<now-7*DAY))T.push({rank:6,title:'Back up the records',due:hm(S.closeBy),done:null,sub:state.lastBackup?`Last backup ${fmtDate(state.lastBackup)} · download the full history`:'Never backed up · download the full history',act:'exportCsv',v:'all'});
   if(mod('order')){const P=state.suppliers[0]&&orderPlan();if(P&&P.isOrderDay)T.push({title:`${P.s.name} order for ${dayName(P.forTs)}`,due:P.cutoff,done:P.sent,sub:P.sent?`${P.sent.lines.length} items sent by ${first(P.sent.user)}`:'Count stock, then send one order for everything',go:'#order'})}
@@ -1625,6 +1706,153 @@ V.labels=()=>{
   <section class="card"><div class="card-h"><h2>Labels printed today</h2></div>${feed(todayRecs().filter(r=>r.kind==='label').reverse())}</section>`;
 };
 
+/* ================= food safety: HACCP plan, allergen matrix, training ================= */
+const safetyTabs=cur=>`<div class="tabs">${[['haccp','HACCP plan'],['allergens','Allergens'],['training','Training']].map(([k,n])=>`<a href="#safety/${k}" class="${k===cur?'on':''}">${n}</a>`).join('')}</div>`;
+V.safety=tab=>{tab=['haccp','allergens','training'].includes(tab)?tab:'haccp';
+  const sub={haccp:'Your food safety plan, written from how this kitchen is set up in KC',allergens:'Which dishes contain which of the 14 allergens',training:'Who is trained, and when it runs out'}[tab];
+  return `<header class="page-h"><div><h1>Food safety</h1><p class="muted">${sub}</p></div></header>${safetyTabs(tab)}${tab==='allergens'?algView():tab==='training'?trainView():haccpView()}`};
+
+/* ---- allergen matrix ---- */
+const ALG_SHORT={Celery:'Cel',Gluten:'Glu',Crustaceans:'Cru',Eggs:'Egg',Fish:'Fish',Lupin:'Lup',Milk:'Milk',Molluscs:'Mol',Mustard:'Mus','Tree nuts':'Nuts',Peanuts:'Pnut',Sesame:'Ses',Soya:'Soya',Sulphites:'Sul'};
+function algView(){
+  const D=state.settings.dishes||[],av=ui.algAvoid||(ui.algAvoid=[]),safe=D.filter(d=>!d.allergens.some(a=>av.includes(a)));
+  const last=lastOf(r=>r.kind==='allergen');
+  return `<section class="card"><div class="card-h"><h2>Find dishes for a guest</h2>${av.length?'<button class="btn sm" data-act="algClear">Clear</button>':''}</div>
+    <p class="muted" style="margin:-4px 0 10px;font-size:13.5px">Tap what the guest can't eat.</p>
+    <div class="picks">${ALLERGENS.map(a=>`<button data-act="algAvoid" data-v="${esc(a)}" class="${av.includes(a)?'on':''}">${esc(a)}</button>`).join('')}</div>
+    ${av.length?`<div class="alg-safe"><b>${safe.length} of ${D.length} dishes contain none of these:</b> ${safe.length?safe.map(d=>esc(d.name)).join(', '):'none'}</div>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Based on the recipes as recorded. Always tell the kitchen about the guest's allergy so they can check ingredients and avoid cross-contact.</p>`:''}</section>
+  <section class="card" id="algMatrix"><div class="card-h"><h2>Allergen matrix · ${esc(state.settings.site)}</h2><div class="h-actions"><button class="btn sm nop" data-act="algPrint">Print</button><button class="btn sm nop" data-act="algEdit">+ Add dish</button></div></div>
+    ${D.length?`<div class="tblwrap"><table class="tbl algm"><thead><tr><th>Dish</th>${ALLERGENS.map(a=>`<th title="${esc(a)}"><span>${esc(ALG_SHORT[a])}</span></th>`).join('')}<th class="nop"></th></tr></thead><tbody>
+      ${D.map(d=>`<tr><td><b>${esc(d.name)}</b></td>${ALLERGENS.map(a=>`<td class="${d.allergens.includes(a)?'y':''}">${d.allergens.includes(a)?'●':''}</td>`).join('')}<td class="nop"><button class="btn sm" data-act="algEdit" data-id="${esc(d.id)}">Edit</button></td></tr>`).join('')}
+    </tbody></table></div>`:'<p class="empty">No dishes yet. Add each dish on the menu and the allergens it contains.</p>'}
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">● contains. ${ALLERGENS.map(a=>`${ALG_SHORT[a]} ${a}`).join(' · ')}.${last?` Last changed ${fmtDate(last.ts)} by ${esc(first(last.user))}.`:''}</p></section>`}
+A.algAvoid=d=>{const a=ui.algAvoid||(ui.algAvoid=[]),i=a.indexOf(d.v);i<0?a.push(d.v):a.splice(i,1);render()};
+A.algClear=()=>{ui.algAvoid=[];render()};
+A.algPrint=()=>printEl($('#algMatrix'));
+A.algEdit=d=>{
+  const D=state.settings.dishes||(state.settings.dishes=[]),it=d&&d.id?D.find(x=>x.id===d.id):null,sel=new Set(it?it.allergens:[]);
+  modal(`${mh(it?'Edit dish':'Add a dish','Tick every allergen in the dish, including in sauces, dressings and garnishes. Each change is saved to the records with your name.')}
+    <label class="fld"><span>Dish</span><input class="inp" id="dgName" value="${esc(it?it.name:'')}" placeholder="e.g. Chicken Caesar salad"></label>
+    <div class="fld"><span>Contains</span><div class="picks" style="margin-top:0">${ALLERGENS.map(a=>`<button type="button" data-ag="${esc(a)}" class="${sel.has(a)?'on':''}">${esc(a)}</button>`).join('')}</div></div>
+    <div class="mf">${it?'<button class="btn" data-k="del" style="color:var(--fail)">Remove</button>':''}<button class="btn" data-k="cancel">Cancel</button><button class="btn primary" data-k="ok">Save</button></div>`,el=>{
+    el.addEventListener('click',async e=>{const g=e.target.closest('[data-ag]');if(g){g.classList.toggle('on');return}
+      const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;if(k==='cancel')return closeModal();
+      if(!state.user){closeModal();chooseUser();return}
+      if(k==='del'){closeModal();if(await askConfirm(`Remove ${it.name}?`,'It comes off the matrix. The change is kept in the records.','Remove',true)){state.settings.dishes=D.filter(x=>x!==it);addRec({kind:'allergen',dish:it.name,allergens:[],removed:true,prev:it.allergens,result:'info'});render();toast(`${it.name} removed`)}return}
+      const name=$('#dgName',el).value.trim();if(!name){$('#dgName',el).focus();return}
+      const al=ALLERGENS.filter(a=>$(`[data-ag="${a}"]`,el).classList.contains('on')),prev=it?it.allergens:null;
+      if(it&&it.name===name&&prev.join()===al.join())return closeModal();
+      if(it)Object.assign(it,{name,allergens:al});else D.push({id:'d'+uid(),name,allergens:al});
+      addRec({kind:'allergen',dish:name,allergens:al,prev,result:'info'});closeModal();render();toast(`${name} saved`)})});
+};
+
+/* ---- training ---- */
+const trainMap=memo(()=>{const m=new Map();for(const r of state.records)if(r.kind==='training'&&!r.void)m.set(r.person+'|'+r.course,r);return m});
+function trainStatus(person,c){const r=trainMap().get(person+'|'+c.id);if(!r)return{s:'missing'};
+  if(!r.expires)return{s:'ok',r};const left=r.expires-Date.now();return{s:left<0?'expired':left<30*DAY?'soon':'ok',r}}
+function trainDue(){const out=[];for(const p of state.settings.staff)for(const c of state.settings.courses||[]){const t=trainStatus(p,c);if(t.s==='expired'||t.s==='soon')out.push({p,c,t})}return out}
+function trainView(){
+  const C=state.settings.courses||[],staff=state.settings.staff,due=trainDue();
+  const cell=(p,c)=>{const t=trainStatus(p,c),lbl={ok:t.r&&t.r.expires?'To '+fmtDate(t.r.expires):'Done',soon:'Ends '+fmtDate(t.r?.expires),expired:'Ran out '+fmtDate(t.r?.expires),missing:c.required?'Needed':'Add'}[t.s];
+    return `<td><button class="tcell ${t.s}${t.s==='missing'&&c.required?' req':''}" data-act="trainAdd" data-p="${esc(p)}" data-c="${esc(c.id)}">${esc(lbl)}</button></td>`};
+  return `${due.length?`<div class="done-banner warn">${due.length} certificate${due.length>1?'s':''} ran out or run out within 30 days: ${due.map(x=>`${esc(first(x.p))} (${esc(x.c.name)})`).join(', ')}</div>`:''}
+  <section class="card"><div class="card-h"><h2>Training record</h2><button class="btn sm" data-act="trainPrint">Print</button></div>
+    <div class="tblwrap" id="trainTbl"><table class="tbl trainm"><thead><tr><th>Staff</th>${C.map(c=>`<th>${esc(c.name)}${c.months?`<br><small>every ${c.months>=12&&c.months%12===0?c.months/12+' yr':c.months+' mo'}</small>`:'<br><small>once</small>'}</th>`).join('')}</tr></thead>
+    <tbody>${staff.map(p=>`<tr><td><b>${esc(p)}</b></td>${C.map(c=>cell(p,c)).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Tap a box to record a course. Each entry is saved to the records with who logged it. Food handlers must be trained or supervised in food hygiene; Level 2 is the usual standard in UK kitchens.</p></section>
+  <section class="card"><div class="card-h"><h2>Courses</h2><button class="btn sm" data-act="courseAdd">+ Add course</button></div>
+    ${C.map((c,i)=>`<div class="wrow"><input class="inp" data-set="course.${i}.name" value="${esc(c.name)}" aria-label="Course"><label class="money"><span>Months</span><input class="inp" type="number" min="0" max="120" data-set="course.${i}.months" value="${c.months}" aria-label="Valid for months (0 = never runs out)"></label><label class="toggle" style="margin:0"><input type="checkbox" data-set="course.${i}.required" ${c.required?'checked':''}><span>Needed</span></label><button class="btn sm" data-act="courseDel" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}
+    <p class="muted" style="font-size:12.5px;margin:6px 0 0">Months is how long a course lasts before it must be redone; 0 means it never runs out.</p></section>`}
+A.trainPrint=()=>printEl($('#trainTbl').closest('.card'));
+A.trainAdd=d=>{const c=(state.settings.courses||[]).find(x=>x.id===d.c);if(!c)return;
+  modal(`${mh(`${c.name} · ${d.p}`,c.months?`Lasts ${c.months} months from the day it was completed.`:'Done once; it does not run out.')}
+    <div class="row"><label class="fld"><span>Completed on</span><input class="inp" type="date" id="trDone" value="${dayKey(Date.now())}" max="${dayKey(Date.now())}"></label>
+    <label class="fld"><span>Certificate number or provider (optional)</span><input class="inp" id="trRef" autocomplete="off"></label></div>
+    <div class="mf"><button class="btn" data-k="cancel">Cancel</button><button class="btn primary" data-k="ok">Save</button></div>`,el=>{
+    el.addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;if(k==='cancel')return closeModal();
+      if(!state.user){closeModal();chooseUser();return}
+      const v=$('#trDone',el).value;if(!v){$('#trDone',el).focus();return}
+      const done=new Date(v+'T12:00').getTime(),exp=c.months?new Date(new Date(done).setMonth(new Date(done).getMonth()+c.months)).getTime():null;
+      addRec({kind:'training',person:d.p,course:c.id,courseName:c.name,done,expires:exp,ref:$('#trRef',el).value.trim(),result:'info'});closeModal();render();toast(`${c.name} saved for ${first(d.p)}`)})});
+};
+A.courseAdd=()=>{(state.settings.courses||(state.settings.courses=[])).push({id:'c'+uid(),name:'New course',months:12,required:false});save();render()};
+A.courseDel=async d=>{const c=state.settings.courses[+d.i];if(c&&await askConfirm(`Stop tracking "${c.name}"?`,'Past training records are kept.','Remove',true)){state.settings.courses.splice(+d.i,1);save();render()}};
+
+/* ---- HACCP plan ---- */
+// a fingerprint of the parts of the set-up the plan is written from, so KC can tell when the plan needs reviewing
+const planKeyOf=st=>{const S=st.settings;return sha256(JSON.stringify([S.units,S.grillItems,S.services,S.saladItems,S.modules,S.rotis,S.schedule,S.lists,st.suppliers.map(s=>[s.name,s.days]),(S.dishes||[]).map(d=>[d.name,d.allergens]),(S.courses||[]).map(c=>c.name)])).slice(0,12)};
+const planKey=memo(()=>planKeyOf(state));
+function planSteps(){
+  const S=state.settings,U=t=>S.units.filter(u=>u.type===t).map(u=>u.name),sc=S.schedule,days=s=>s.days.map(d=>DOTS[d][0]).join(', ');
+  const act=k=>ACTIONS[k].join('; '),steps=[];
+  steps.push(['Delivery','Harmful bacteria growing in chilled or frozen food that arrived too warm; damaged packaging; out-of-date or wrongly labelled food',
+    'Chilled food 8°C or below (target 5°C); frozen −15°C or colder (target −18°C); packaging intact; in date',
+    `Probe and sign every delivery in Goods in by ${sc.deliveryBy}. ${state.suppliers.map(s=>`${s.name}: ${days(s)}`).join('; ')}`,act('goods'),'Goods in']);
+  if(U('fridge').length||U('display').length)steps.push(['Chilled storage','Bacteria growing in food kept too warm',
+    '8°C or below (legal maximum); target 0–5°C',`Every unit twice a day: AM by ${sc.amBy}, PM by ${sc.pmBy}. Units: ${[...U('fridge'),...U('display')].join(', ')}`,act('unit'),'Fridge/freezer']);
+  if(U('freezer').length)steps.push(['Frozen storage','Food thawing and bacteria growing','−18°C or colder; investigate above −15°C',
+    `Twice a day with the fridges. Units: ${U('freezer').join(', ')}`,act('unit'),'Fridge/freezer']);
+  steps.push(['Preparation','Cross-contamination from raw to ready-to-eat food; allergens getting into the wrong dish; food used past its use-by',
+    'Separate boards, knives and areas for raw and ready-to-eat food; hands washed; every prepared item labelled with use-by and allergens',
+    'Opening and daily cleaning checklists; prep labels printed from KC','Discard food that is unlabelled, past its use-by or may be contaminated; re-clean the area','Checklist, Label']);
+  if(mod('grill')&&S.grillItems.length)steps.push(['Cooking','Bacteria surviving undercooking',
+    `Core temperature 75°C or above (${S.grillItems.filter(g=>g.target!==75).map(g=>`${g.name} ${g.target}°C`).join(', ')||'all items'})`,
+    `${PN()}: probe each item every service. Items: ${S.grillItems.map(g=>g.name).join(', ')}. Services: ${S.services.map(s=>`${s.name} ${s.from}–${s.to}`).join(', ')}`,act('cook'),'Food probe']);
+  if(mod('rotis'))steps.push(['Rotisserie','Undercooked chicken; bacteria growing during hot holding',
+    `Cook to 75°C or above; hold at 63°C or above for no more than ${S.rotis.holdMins} minutes`,
+    `Probe every spit when cooked; hold check every ${S.rotis.checkEvery} minutes; KC times the maximum hold`,act('hold'),'Rotisserie']);
+  steps.push(['Hot holding','Bacteria growing in food kept below 63°C','63°C or above','Probe hot-held food during service',act('hold'),'Food probe']);
+  if(mod('cooling'))steps.push(['Cooling','Bacteria growing while cooked food cools slowly','8°C or below within 90 minutes',
+    'Start a cooling timer when food goes in to chill; probe it before 90 minutes',act('cool'),'Food probe (cooling)']);
+  steps.push(['Reheating','Bacteria surviving in reheated food','75°C or above, reheated once only','Probe reheated food',act('reheat'),'Food probe']);
+  if(mod('salad')&&S.saladItems.length)steps.push(['Chilled display','Bacteria growing in food on display','8°C or below',
+    `Probe each item twice a day: by ${S.saladTimes.am} and ${S.saladTimes.pm}. Items: ${S.saladItems.join(', ')}`,act('salad'),'Salad bar']);
+  steps.push(['Serving','A guest with an allergy given a dish containing it',
+    'Accurate allergen information for every dish; staff trained in allergens',
+    `Allergen matrix in KC (${(S.dishes||[]).length} dishes); allergen training tracked in KC`,'Stop service of the dish; check the recipe and update the matrix; tell the manager','Allergens, Training']);
+  steps.push(['Cleaning','Bacteria spreading from dirty surfaces and equipment; chemical contamination',
+    'Cleaning schedule followed; dishwasher final rinse 82°C or above; chemicals used as directed',
+    `${['cleaning','closing'].filter(l=>S.lists?.[l]!==false).map(l=>CHECKLISTS[l].name).join(' and ')||'Cleaning'} signed off daily`,'Re-clean; report faulty equipment; retrain staff','Checklist']);
+  return steps}
+function planBody(){
+  const S=state.settings,rev=lastOf(r=>r.kind==='review'),C=S.courses||[];
+  const t=(h,rows)=>`<table class="tbl plan"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td>${i===0?`<b>${esc(c)}</b>`:esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<h3>1. About this business</h3>
+  <p><b>${esc(S.site)}</b> · ${esc(TEMPLATES[S.type]?.name||'Kitchen')}. Person responsible for food safety: <b>${esc(S.haccp?.owner||'not set')}</b>.
+  Services: ${S.services.map(s=>`${esc(s.name)} ${s.from}–${s.to}`).join(', ')}. Kitchen opens ${S.schedule.openAt||'—'}, closes ${S.schedule.closeAt||'—'}.
+  ${rev?`Last reviewed ${fmtDate(rev.ts)} by ${esc(rev.user)}.`:'Not reviewed yet.'}</p>
+  <h3>2. Hazards, controls and critical limits</h3>
+  <p class="muted">Each step of how food moves through this kitchen, what could go wrong, how it is controlled, how it is checked, and what staff do if a check fails. Every check is recorded, signed and timed in KC.</p>
+  ${t(['Step','Hazard','Control and critical limit','Monitoring','If it goes wrong','KC record'],planSteps())}
+  <h3>3. Prerequisites</h3>
+  ${t(['Area','What we do'],[
+    ['Suppliers',`Approved suppliers only: ${state.suppliers.map(s=>`${s.name} (deliveries ${s.days.map(d=>DOTS[d][0]).join(', ')})`).join('; ')}. Every delivery is temperature-checked and signed.`],
+    ['Training',`Tracked in KC: ${C.map(c=>`${c.name}${c.months?` (every ${c.months} months)`:''}${c.required?', needed':''}`).join('; ')||'no courses set'}.`],
+    ['Personal hygiene','Staff wash hands before handling food and after breaks; report illness (sickness and diarrhoea: 48 hours symptom-free before returning); clean uniforms; cuts covered with blue plasters.'],
+    ['Pest control','Checked as part of the opening and closing checks; pest control contractor visits recorded; any sign of pests reported to the manager immediately.'],
+    ['Allergens',`Allergen matrix kept in KC for every dish (${(S.dishes||[]).length} dishes); prep labels show allergens; every change to the matrix is recorded with who made it.`],
+    ['Equipment',`Probe thermometers checked weekly in iced water (0°C ±1°C) and boiling water (100°C ±1°C); ${S.units.length} fridges and freezers checked twice daily; faults reported and repaired.`]])}
+  <h3>4. Verification and review</h3>
+  <p>The manager reviews KC's records each week, including every failed reading and its corrective action. Probe calibration is checked weekly. KC seals every record so changes made outside KC show. The inspector pack in Records summarises any period for an inspection. This plan is reviewed at least once a year, and whenever the menu, equipment or ways of working change; KC flags when the set-up has changed since the last review.</p>`}
+function haccpView(){
+  const rev=lastOf(r=>r.kind==='review'),changed=rev&&rev.planKey!==planKey(),old=!rev||Date.now()-rev.ts>365*DAY;
+  return `${!rev?'<div class="done-banner warn">This plan has not been reviewed yet. Read it through, change anything that does not match how the kitchen works, then mark it reviewed.</div>':changed?`<div class="done-banner warn">The kitchen set-up has changed since this plan was reviewed on ${fmtDate(rev.ts)}. Read it through and mark it reviewed again.</div>`:old?`<div class="done-banner warn">Last reviewed ${fmtDate(rev.ts)}: more than a year ago.</div>`:`<div class="done-banner">✓ Reviewed ${fmtDate(rev.ts)} by ${esc(rev.user)}</div>`}
+  <section class="card"><div class="row" style="align-items:flex-end"><label class="fld" style="margin:0"><span>Person responsible for food safety</span><input class="inp" data-set="haccp.owner" value="${esc(state.settings.haccp?.owner||'')}" placeholder="e.g. Head chef's name"></label>
+    <div class="h-actions" style="flex:0 0 auto"><button class="btn" data-act="planPrint">Print or save</button><button class="btn primary" data-act="planReview">Mark as reviewed</button></div></div></section>
+  <section class="card plan-doc">${planBody()}</section>`}
+function planHtml(){return `<!doctype html><html><head><meta charset="utf-8"><title>Food safety plan · ${esc(state.settings.site)}</title><style>
+  body{font:13px/1.45 system-ui,Segoe UI,Arial,sans-serif;color:#1c1c1a;margin:28px}h1{font-size:22px;margin:0 0 4px}h3{font-size:15px;margin:22px 0 6px}
+  table{width:100%;border-collapse:collapse;margin:6px 0 10px}th,td{border:1px solid #ccc;padding:5px 7px;text-align:left;vertical-align:top}th{background:#f2f1ec}.muted{color:#666}
+  @media print{body{margin:10mm}tr{break-inside:avoid}}</style></head><body><h1>Food safety plan (HACCP)</h1><p class="muted">${esc(state.settings.site)} · printed ${fmtDate(Date.now())} · written from the kitchen's set-up in KC – Kitchen Check</p>${planBody()}</body></html>`}
+A.planPrint=()=>{const html=planHtml();
+  if(!EMBED){const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();setTimeout(()=>{try{w.print()}catch(_){}},400);return}}
+  download(`food-safety-plan-${dayKey(Date.now())}.html`,html,'text/html').then(ok=>{if(ok!==false)toast('Plan saved')})};
+A.planReview=async()=>{if(!state.user){chooseUser();return}
+  if(!(state.settings.haccp?.owner||'').trim()){toast('Add the person responsible for food safety first','warn');return}
+  if(!await askConfirm('Mark the plan as reviewed?',`Confirms ${first(state.user)} has read the plan and it matches how this kitchen works today. Saved to the records with your name.`,'Mark as reviewed'))return;
+  addRec({kind:'review',what:'haccp',planKey:planKey(),owner:state.settings.haccp.owner,result:'info'});render();toast('Plan marked as reviewed')};
+
 V.records=()=>{
   const day=new Date(ui.recDate+'T00:00').getTime(),s0=sod();
   let recs=since(day).filter(r=>r.ts<day+DAY);
@@ -1914,6 +2142,20 @@ A.recKind=d=>{ui.recKind=d.v;render()};
    added since the last one, plus older records that gained a corrective action or a void since then, so the emails
    together make a complete copy. If a send fails (no Wi-Fi), KC keeps the records and tries again later. */
 let bkBusy=false,bkCheckAt=0,bkFailAt=0;
+// one day's diary for head office: what was done, what was missed, and failures still without a corrective action
+function daySummary(d0){
+  const S=state.settings,off=l=>S.lists?.[l]===false,rs=since(d0).filter(r=>!r.void&&r.ts<d0+DAY),n=S.units.length;
+  const cl=l=>off(l)?'not used':rs.some(r=>r.kind==='checklist'&&r.list===l)?'done':'missed';
+  const sl=s=>new Set(rs.filter(r=>r.kind==='temp'&&r.slot===s).map(r=>r.unitId)).size;
+  const fails=rs.filter(r=>r.result==='fail'||r.result==='warn'),noAct=fails.filter(r=>!noteOf(r));
+  const partial=d0===sod()&&Date.now()<hm(S.schedule.closeBy||'23:30');
+  const lists={opening:cl('opening'),cleaning:cl('cleaning'),closing:cl('closing')};
+  const missed=[sl('AM')<n&&`AM temps ${sl('AM')}/${n}`,!partial&&sl('PM')<n&&`PM temps ${sl('PM')}/${n}`,
+    ...Object.entries(lists).filter(([l,v])=>v==='missed'&&!(partial&&l!=='opening')).map(([l])=>CHECKLISTS[l].name)].filter(Boolean);
+  return{day:dayKey(d0),partial,amTemps:`${sl('AM')}/${n}`,pmTemps:`${sl('PM')}/${n}`,...lists,
+    probes:rs.filter(r=>r.kind==='probe').length,deliveries:rs.filter(r=>r.kind==='goodsin').length,fails:fails.length,failsNoAction:noAct.length,
+    noAction:noAct.slice(0,10).map(r=>{const[k,d,v]=describe(r);return`${fmtTime(r.ts)} ${k}: ${d} ${v}`.trim()}),
+    wastage:Math.round(rs.filter(r=>r.kind==='waste').reduce((a,r)=>a+(+r.cost||0),0)*100)/100,missed,sealOk:verifyChain().ok}}
 function bkDue(){const B=state.settings.backup,L=state.backupLog||{};if(!B?.url)return false;
   const now=Date.now();let due;
   if(B.every==='hour')due=now-HOUR;
@@ -1924,9 +2166,10 @@ async function sendBackup(mode='new'){
   if(!B?.url||bkBusy)return null;if(navigator.onLine===false){L.err='Offline';return false}
   const from=L.upTo||0,to=Date.now(),changed=r=>(r.actionTs||0)>from||(r.void?.ts||0)>from;
   const recs=mode==='test'?[]:mode==='all'?state.records.slice():state.records.filter(r=>r.ts>=from&&r.ts<to||r.ts<from&&changed(r));
-  if(mode==='new'&&!recs.length){L.lastOk=to;L.upTo=to;save();return true}
   const label=mode==='test'?'test':mode==='all'?'full history to '+dayKey(to):(from?fmtDate(from)+' '+fmtTime(from)+' to ':'all records to ')+fmtDate(to)+' '+fmtTime(to);
-  const body=JSON.stringify({kc:'records-backup',v:1,site:state.settings.site,label,key:B.key||'',count:recs.length,from,to,sealHead:verifyChain().head,csv:csvOf(recs),records:recs});
+  // the diary for each day this send covers (up to a week), so head office sees missed checks, not just records
+  const days=[];if(mode!=='test')for(let d=Math.max(sod(from||to),sod()-6*DAY);d<=sod();d+=DAY)days.push(daySummary(d));
+  const body=JSON.stringify({kc:'records-backup',v:2,site:state.settings.site,label,key:B.key||'',count:recs.length,from,to,sealHead:verifyChain().head,days,csv:csvOf(recs),records:recs});
   bkBusy=true;let ok=false,confirmed=false;
   try{
     try{const r=await fetch(B.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});ok=r.ok;confirmed=r.ok;if(!r.ok)L.err='The receiver answered '+r.status}
@@ -1939,7 +2182,7 @@ async function sendBackup(mode='new'){
   save();return ok}
 // checked once a minute from the clock; after a failure, waits 15 minutes before trying again
 // with KC open in two windows, only one sends (the browser's lock), and it checks again once it holds the lock
-function bkTick(){const now=Date.now();if(now-bkCheckAt<MIN||practice||DB.stale)return;bkCheckAt=now;
+function bkTick(){const now=Date.now();if(now-bkCheckAt<MIN||practice||TEST||DB.stale)return;bkCheckAt=now;
   if(!bkDue()||now-bkFailAt<=15*MIN)return;
   const go=()=>bkDue()&&!DB.stale?sendBackup('new').then(ok=>{if(ok&&curView()==='settings'&&!modalOpen())render()}):null;
   if(navigator.locks)navigator.locks.request('kc-backup',{ifAvailable:true},l=>l?go():null);else go()}
@@ -2092,6 +2335,7 @@ function setupWizard(){
       st.settings.site=$('#wzName',el).value.trim()||'Our Kitchen';if(staff.length)st.settings.staff=staff;
       st.suppliers=[{id:'s1',name:$('#wzSup',el).value.trim()||'Main supplier',cutoff:sup.cutoff||'20:00',days:[...days].sort()}];
       applyTemplate(type,st);
+      if(type!=='pub'&&!imported)st.settings.dishes=[];
       if(imported){applySetup(imported,st);st.suppliers[0]={...st.suppliers[0],name:$('#wzSup',el).value.trim()||st.suppliers[0].name,days:[...days].sort()}}
       st.settings.schedule={...st.settings.schedule,...plan};
       st.settings.lists=Object.fromEntries($$('[data-ls]',el).map(b=>[b.dataset.ls,b.classList.contains('on')]));
@@ -2463,6 +2707,7 @@ document.addEventListener('change',e=>{
   else if(p==='keepAwake'){S.keepAwake=t.checked;if(!t.checked&&wakeLock){wakeLock.release();wakeLock=null}}
   else if(p==='idleMins')S.idleMins=Math.max(0,Math.min(240,+t.value||0));
   else if(p==='salad')S.saladItems=t.value.split('\n').map(x=>x.trim()).filter(Boolean);
+  else if(p.startsWith('course.')){const [,i,f]=p.split('.');const c=(S.courses||[])[+i];if(c){if(f==='required')c.required=t.checked;else if(f==='months'){c.months=Math.max(0,Math.min(120,Math.round(+t.value||0)));t.value=c.months}else c.name=t.value.trim()||c.name}save();render();return}
   else if(p.startsWith('grill.')){const [,i,f]=p.split('.');const g=S.grillItems[+i];if(g)g[f]=f==='target'?Math.min(100,Math.max(50,+t.value||75)):(t.value.trim()||g.name);if(f==='target')t.value=g.target}
   else if(p.startsWith('waste.')){const [,a,i,f]=p.split('.');const w=wasteItems(a)[+i];if(w){if(f==='cost'){w.cost=Math.max(0,Math.round((+t.value||0)*100)/100);t.value=w.cost.toFixed(2)}else w[f]=t.value.trim()||w[f]}}
   else if(p.startsWith('service.')){const [,i,f]=p.split('.');if(S.services[+i]&&t.value)S.services[+i][f]=t.value}
@@ -2540,6 +2785,7 @@ const ICONS={
   mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>',
   order:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21.5 8H6"/>',
   deliveries:'<path d="M1 4h14v12H1z"/><path d="M15 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+  safety:'<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m9 12 2 2 4-4"/>',
   checks:'<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',
   labels:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/>',
   records:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
@@ -2548,7 +2794,7 @@ const ICONS={
   cool:'<path d="M12 2v20M4.9 6l14.2 12M4.9 18 19.1 6"/><path d="m9 4 3 2 3-2M9 20l3-2 3 2"/>',
   seal:'<path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'
 };
-const NAV=[['Daily'],['today','Today'],['temps','Temps'],['probe','Probe'],['rotis','Rotisserie'],['checks','Checks'],['Stock'],['order','Order'],['deliveries','Goods in'],['waste','Wastage'],['Admin'],['records','Records'],['settings','Settings']];
+const NAV=[['Daily'],['today','Today'],['temps','Temps'],['probe','Probe'],['rotis','Rotisserie'],['checks','Checks'],['Stock'],['order','Order'],['deliveries','Goods in'],['waste','Wastage'],['Admin'],['records','Records'],['safety','Food safety'],['settings','Settings']];
 function renderNav(view){
   const tasks=todayTasks(),over=tasks.filter(t=>t.state==='overdue').length;
   const rot=state.batches.filter(b=>['ready','checkdue','expired'].includes(batchInfo(b).phase)).length;

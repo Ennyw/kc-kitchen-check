@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KC tests</title>
+<style>
+  body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;margin:24px;color:#1c1f1d;max-width:900px}
+  h1{font-size:22px;margin:0 0 4px}
+  .muted{color:#667069}
+  #sum{font-weight:700;margin:12px 0;padding:10px 14px;border-radius:10px;background:#eef1ef}
+  #sum.pass{background:#e3f4ea;color:#17633f}#sum.fail{background:#fbe4e1;color:#9b2c1f}
+  ol{padding-left:22px}li{margin:4px 0}
+  li.pass::marker{color:#17633f}li.fail{color:#9b2c1f}
+  li small{color:#667069;margin-left:6px}
+  pre{white-space:pre-wrap;font-size:12px;color:#9b2c1f;margin:2px 0 6px}
+  iframe{width:430px;height:700px;border:1px solid #ccd3cf;border-radius:12px;margin-top:16px}
+</style>
+</head>
+<body>
+<h1>KC – Kitchen Check: tests</h1>
+<p class="muted">Runs the real app in the frame below, in test mode (<code>?test</code>): it uses its own database, so a kitchen's records are never touched, and it sends no backups. Open this page from a local server; see CONTRIBUTING.md.</p>
+<div id="sum">Running…</div>
+<ol id="list"></ol>
+<pre id="result" hidden></pre>
+<iframe id="app" title="App under test"></iframe>
+<script>
+const frame = document.getElementById('app');
+const list = document.getElementById('list');
+let w, errors = [];
+const E = s => w.eval(s);                      // run code inside the app (its let/const globals are visible to eval)
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (f, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (f()) return true } catch (e) {} await wait(25) } throw new Error('timed out waiting') };
+const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`) };
+const ok = (c, what) => { if (!c) throw new Error(what) };
+
+async function boot(fresh) {
+  if (fresh) {
+    localStorage.removeItem('mise-kitchen-v3-test');
+    await new Promise(r => { const q = indexedDB.deleteDatabase('kc-kitchen-test'); q.onsuccess = q.onerror = q.onblocked = r });
+  }
+  frame.src = '../index.html?demo&test&t=' + Date.now();
+  await new Promise(r => frame.onload = r);
+  w = frame.contentWindow;
+  w.addEventListener('error', e => errors.push(e.message));
+  w.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
+  await until(() => E('typeof state!=="undefined"&&!!state&&!!state.records'));
+  await wait(150);
+}
+const flush = () => E('flush()');
+
+const tests = [
+  ['Starts with the example kitchen and no errors', async () => {
+    ok(E('state.records.length') > 50, 'example records were not created');
+    ok(E('DB.db') != null, 'not using IndexedDB');
+    eq(errors, [], 'errors while starting');
+  }],
+
+  ['Temperature rules', async () => {
+    eq(['fridge', 'fridge', 'fridge', 'freezer', 'freezer', 'cook', 'hold', 'cool', 'rinse'].map((k, i) => E(`judge('${k}',${[5, 6, 9, -18, -12, 74.9, 63, 8.1, 82][i]})`)),
+      ['pass', 'warn', 'fail', 'pass', 'fail', 'fail', 'pass', 'fail', 'pass'], 'judge()');
+    eq([E('judgeCook(75,75)'), E('judgeCook(74.9,75)'), E('judgeCook(70,70)')], ['pass', 'fail', 'pass'], 'judgeCook()');
+  }],
+
+  ['Every page opens without an error', async () => {
+    const routes = E('NAV.filter(n=>n.length>1).map(n=>n[0])').concat(['safety/allergens', 'safety/training', 'deliveries/in', 'records']);
+    for (const r of routes) {
+      w.location.hash = '#' + r; await wait(60);
+      ok(E('document.querySelector("main").innerText.length') > 40, `#${r} is empty`);
+    }
+    eq(errors, [], 'errors while opening pages');
+  }],
+
+  ['A reading is saved, sealed and survives a restart', async () => {
+    const marker = 'Test fridge ' + Date.now();
+    E(`addRec({kind:'temp',unit:'u1',unitName:${JSON.stringify(marker)},slot:'AM',temp:4.2,result:'pass'})`);
+    await flush();
+    ok(E('chainCache=null,verifyChain().ok'), 'seal chain broken after adding');
+    await boot(false);
+    const r = E(`state.records.find(r=>r.unitName===${JSON.stringify(marker)})`);
+    ok(r, 'reading lost after restart'); eq(r.temp, 4.2, 'temperature'); ok(r.h, 'reading not sealed');
+    ok(E('chainCache=null,verifyChain().ok'), 'seal chain broken after restart');
+  }],
+
+  ['Editing a record outside KC is detected', async () => {
+    const i = E('state.records.findIndex(r=>r.kind==="temp")');
+    const was = E(`state.records[${i}].temp`);
+    E(`state.records[${i}].temp=${was}-3;chainCache=null`);
+    ok(!E('verifyChain().ok'), 'a changed temperature was not detected');
+    E(`state.records[${i}].temp=${was};chainCache=null`);
+    ok(E('verifyChain().ok'), 'chain not OK after putting it back');
+  }],
+
+  ['A corrective action added later is kept', async () => {
+    const id = E(`addRec({kind:'temp',unit:'u1',unitName:'Fail test',slot:'PM',temp:11,result:'fail'}).id`);
+    E(`(()=>{const r=state.records.find(r=>r.id===${JSON.stringify(id)});r.action='Moved stock to walk-in';r.actionTs=Date.now();save()})()`);
+    await flush(); await boot(false);
+    eq(E(`state.records.find(r=>r.id===${JSON.stringify(id)}).action`), 'Moved stock to walk-in', 'action after restart');
+  }],
+
+  ['Today plans the day and picks the next job', async () => {
+    const t = E('todayTasks()');
+    ok(t.length > 5, 'too few tasks'); ok(t.every(x => x.title), 'a task has no title');
+    E('render()'); w.location.hash = '#today'; await wait(60);
+    ok(/to do today|All done/.test(E('document.querySelector("main").innerText')), 'Today page did not draw');
+  }],
+
+  ['Set-up file round trip, and unsafe values are refused', async () => {
+    const j = JSON.parse(E('setupFile()'));
+    eq(j.kc, 'kitchen-setup', 'file type');
+    const clean = E(`(()=>{const j=${JSON.stringify(j)};cleanSetup(j);return j})()`); // cleans the file in place
+    ok(clean.settings.units.length === j.settings.units.length, 'units lost');
+    j.settings.backup = { url: 'http://insecure.example/exec', key: '', every: 'day' };
+    j.settings.accent = 'red;background:url(x)';
+    const bad = E(`(()=>{const j=${JSON.stringify(j)};cleanSetup(j);return j})()`);
+    ok(!bad.settings.backup || !bad.settings.backup.url, 'an http:// backup address was accepted');
+    ok(bad.settings.accent !== j.settings.accent, 'an unsafe colour was accepted');
+  }],
+
+  ['Daily summary for the backup', async () => {
+    const d = E('daySummary(sod()-DAY)');
+    ['day', 'amTemps', 'pmTemps', 'closing', 'fails', 'failsNoAction', 'wastage', 'missed', 'sealOk'].forEach(k => ok(k in d, 'summary has no ' + k));
+    ok(/^\d{4}-\d\d-\d\d$/.test(d.day), 'day format');
+  }],
+
+  ['Food safety: allergens, training and the plan', async () => {
+    ok(E('state.settings.dishes.length') > 0 && E('state.settings.dishes.every(d=>Array.isArray(d.allergens))'), 'dishes without allergens');
+    ok(E('V.safety("allergens")').includes('algMatrix'), 'allergen matrix missing');
+    eq(E('trainDue().map(x=>x.t.s)'), ['expired'], 'expired training');
+    ok(E('planSteps().length') >= 8, 'plan too short');
+    ok(E('lastOf(r=>r.kind==="review").planKey===planKey()'), 'plan review not matched');
+  }],
+
+  ['Bluetooth probe readings are decoded', async () => {
+    const dv = a => `new DataView(new Uint8Array(${JSON.stringify(a)}).buffer)`;
+    eq(E(`BT.hts(${dv([0, 0x77, 0x01, 0x00, 0xFF])})`), 37.5, 'Celsius');
+    eq(E(`Math.round(BT.hts(${dv([1, 0xDE, 0x03, 0x00, 0xFF])})*10)/10`), 37.2, 'Fahrenheit');
+    eq(E(`BT.hts(${dv([0, 0x4C, 0xFF, 0xFF, 0xFF])})`), -18, 'negative');
+    eq(E(`BT.hts(${dv([0, 0xFF, 0xFF, 0x7F, 0x00])})`), null, 'no reading');
+  }],
+
+  ['A year of records stays fast and is kept', async () => {
+    // about 22,000 records: a busy kitchen's year
+    const n = E(`(()=>{const R=[],t0=state.records[0].ts-366*DAY,u=state.settings.units;
+      for(let d=0;d<365;d++)for(let k=0;k<60;k++){const ts=t0+d*DAY+7*HOUR+k*15*MIN,un=u[k%u.length];
+        R.push({id:'y'+d+'-'+k,ts,user:state.settings.staff[k%3],kind:'temp',unit:un.id,unitName:un.name,slot:k<30?'AM':'PM',temp:3+(k%3),result:'pass'})}
+      state.records=R.concat(state.records);sealAll(state);chainCache=null;recVer++;return state.records.length})()`);
+    ok(n > 22000, 'records not added');
+    const times = {};
+    for (const r of ['today', 'temps', 'records', 'settings']) {
+      w.location.hash = '#' + r; await wait(30);
+      E('render()'); const t0 = performance.now(); E('render()'); times[r] = Math.round(performance.now() - t0);
+    }
+    const slow = Object.entries(times).filter(([, t]) => t > 150);
+    ok(!slow.length, 'slow pages: ' + JSON.stringify(times));
+    const t0 = performance.now(); await flush(); const save = Math.round(performance.now() - t0);
+    await boot(false);
+    eq(E('state.records.length'), n, 'records after restart');
+    ok(E('chainCache=null,verifyChain().ok'), 'chain broken after a year');
+    return `pages ${JSON.stringify(times)} ms; first save ${save} ms`;
+  }],
+
+  ['Company receiver builds the head-office sheet', async () => {
+    // runs docs/email-backup.gs against a stand-in for Google Sheets, Drive and Mail (gs-mock.js)
+    if (!window.gsTest) eval(await (await fetch('gs-mock.js')).text());
+    const mk = (site, fromDays, toDays) => JSON.parse(E(`(()=>{const from=sod()-${fromDays}*DAY,to=sod()-${toDays}*DAY;
+      const recs=state.records.filter(r=>r.ts>=from&&r.ts<to),days=[];for(let d=from;d<to;d+=DAY)days.push(daySummary(d));
+      return JSON.stringify({kc:'records-backup',v:2,site:${JSON.stringify(site)},label:'send',key:'',count:recs.length,from,to,sealHead:'x',days,csv:csvOf(recs),records:recs})})()`));
+    const a = mk('Riverside', 2, 0), b = mk('Harbour Road', 3, 1);
+    const r = await gsTest([{ kc: 'records-backup', v: 2, site: 'Riverside', label: 'test', count: 0, csv: '', records: [], days: [] }, a, a, b]);
+    ok(r.replies.every(x => x.ok), 'the receiver refused a send');
+    eq(r.sheets, ['Days', 'Sites', 'Records'], 'tabs');
+    eq(r.records, a.count + b.count, 'records in the sheet (a re-send must not duplicate)');
+    eq(r.sites.map(s => s[1]), [a.count, b.count], 'records counted per site');
+    eq(r.days.length, 4, 'day rows');
+    ok(/1 of 2 site\(s\) need attention/.test(r.mails.at(-1)) && r.summary.includes('Harbour Road: nothing received'), 'morning summary');
+  }],
+
+  ['No errors anywhere', async () => { eq(errors, [], 'errors') }],
+];
+
+(async () => {
+  const results = [];
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    document.getElementById('sum').textContent = 'Open this page from a local server (localhost). See CONTRIBUTING.md.';
+    return;
+  }
+  try { await boot(true) } catch (e) { results.push({ name: 'Start the app', ok: false, err: e.message }) }
+  for (const [name, fn] of tests) {
+    if (results.some(r => r.name === 'Start the app')) break;
+    const li = document.createElement('li'); li.textContent = name; list.append(li);
+    const t0 = performance.now();
+    try {
+      const note = await fn();
+      li.className = 'pass'; results.push({ name, ok: true, ms: Math.round(performance.now() - t0), note });
+      if (note) { const s = document.createElement('small'); s.textContent = note; li.append(s) }
+    } catch (e) {
+      li.className = 'fail'; results.push({ name, ok: false, err: e.message });
+      const p = document.createElement('pre'); p.textContent = e.message; li.append(p);
+    }
+  }
+  const failed = results.filter(r => !r.ok).length;
+  const sum = document.getElementById('sum');
+  sum.className = failed ? 'fail' : 'pass';
+  sum.textContent = failed ? `${failed} of ${results.length} failed` : `All ${results.length} tests passed`;
+  document.title = (failed ? 'FAIL' : 'PASS') + ' KC tests';
+  const out = document.getElementById('result'); out.textContent = JSON.stringify({ passed: results.length - failed, failed, results });
+  out.dataset.done = '1';
+  // run-tests.ps1 opens the page with ?ci and waits for the results here
+  if (new URLSearchParams(location.search).has('ci')) fetch('/__result', { method: 'POST', body: out.textContent }).catch(() => {});
+})();
+</script>
+</body>
+</html>

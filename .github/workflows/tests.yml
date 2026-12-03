@@ -1,0 +1,13 @@
+name: Tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    # Windows runners come with Edge and PowerShell, which is all the test runner needs
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the test suite in headless Edge
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1 -TimeoutSec 240

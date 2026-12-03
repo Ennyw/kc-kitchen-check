@@ -18,8 +18,19 @@ KC is one file: `index.html`. There's no build step and no dependencies.
    - `todayTasks()` builds the day's jobs and `pickNext()` chooses the next one.
    - Views live in `V.*` and actions in `A.*`, wired up through `data-act` attributes.
    - `seal()` and `verifyChain()` handle sealed records. Never change how a saved record is fingerprinted without a migration.
-3. Check the browser console shows no errors on every page, on a desktop and at tablet width.
+3. Run the tests (below) and check the browser console shows no errors on every page, on a desktop and at tablet width.
 4. Open a pull request describing what changed and how you tested it.
+
+## Tests
+`tests/test.html` runs the real app in a frame and checks it: storage across a restart, seals and tampering, the temperature rules, every page, set-up files, the daily summary, Food safety, Bluetooth decoding, a year of records, and the company receiver script (`docs/email-backup.gs`, run against a stand-in for Google Sheets in `tests/gs-mock.js`).
+
+The app runs with `?test`, which uses its own database and sends no backups, so the tests never touch a kitchen's real records.
+
+- **From a terminal (Windows):** `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1`. It starts a small local server, runs the page in headless Edge or Chrome, prints each result and exits with 0 when everything passes.
+- **In a browser:** serve the repo folder on localhost (any static server) and open `/tests/test.html`. The page refuses to run anywhere but localhost.
+- **On GitHub:** every push and pull request runs the same suite (`.github/workflows/tests.yml`).
+
+When you add a feature, add a test for it to the `tests` list in `test.html`.
 
 ## Food safety
 The built-in limits follow UK FSA guidance. Please don't loosen a limit in a pull request. If your site needs different limits, make them a setting.
