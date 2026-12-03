@@ -22,7 +22,7 @@ KC is one file: `index.html`. There's no build step and no dependencies.
 4. Open a pull request describing what changed and how you tested it.
 
 ## Tests
-`tests/test.html` runs the real app in a frame and checks it: storage across a restart, seals and tampering, the temperature rules, every page, set-up files, the daily summary, Food safety, Bluetooth decoding, a year of records, and the company receiver script (`docs/email-backup.gs`, run against a stand-in for Google Sheets in `tests/gs-mock.js`).
+`tests/test.html` runs the real app in a frame and checks it: storage across a restart, seals and tampering, the temperature rules, every page, all seven kinds of kitchen with every mix of features, set-up files and links (including doctored ones), site readiness, the daily summary, Food safety, Bluetooth decoding, a year of records, and the company receiver script (`docs/email-backup.gs`, run against a stand-in for Google Sheets in `tests/gs-mock.js`).
 
 The app runs with `?test`, which uses its own database and sends no backups, so the tests never touch a kitchen's real records.
 

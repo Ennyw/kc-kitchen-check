@@ -55,8 +55,13 @@ On first open, KC asks for the site name, the kind of kitchen, the main supplier
 
 You can change all of it later in **Settings**: switch modules on or off, rename the probe checks, pick the colour, edit the checklists line by line, and add services, fridges, suppliers and items.
 
-### Share one set-up across sites
-**Settings › Your kitchen › Share this set-up** saves a small file describing how the kitchen is organised: fridges, probe items, services, checklists, check times, suppliers and the stock list. It never includes records, staff or the site name. Head office can build one and send it to every site, and each site loads it with **Import a set-up file**, either during set-up or in Settings. There's an example in [`examples/pub-and-grill.setup.json`](examples/pub-and-grill.setup.json).
+### Set up every site from one link
+Head office sets up one tablet the way the company wants it, then taps **Settings › Your kitchen › Copy a set-up link**. The link carries the whole set-up: fridges, probe items, services, checklists, check times, suppliers, the stock list, dishes and allergens, training courses and the company backup address. It never includes records, staff or the site name.
+
+Open the link on a new tablet and set-up starts already filled in. The site adds its name and staff, and it's ready in about two minutes. The set-up travels after the `#` in the link, which browsers never send to a server. You can also **Save as a file** and use **Import a set-up file** instead. There's an example in [`examples/pub-and-grill.setup.json`](examples/pub-and-grill.setup.json).
+
+### Site readiness
+**Settings › Site readiness** shows, with a tick or a "Fix this" button, whether each thing a site relies on is set up and working: site and staff, fridges, probes and suppliers, storage kept permanently, the company backup (and whether it's actually sending), the food safety plan signed off, allergens and staff training. Until everything is ready, Today shows what's left.
 
 ### Guided practice run
 After set-up, a short practice run walks a new chef through a day: the next job, a fridge round with a failed reading and its corrective action, Tell KC, sealed records and the inspector pack. Nothing entered during the tour is kept. Run it again any time from **Show me around**.

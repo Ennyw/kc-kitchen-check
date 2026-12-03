@@ -4,7 +4,8 @@ A four-week trial at one site, run alongside the paper diary, to show whether KC
 
 ## Before you start (one hour)
 - **One tablet** in a case, mounted or kept at the pass, plugged in at night. Any Android tablet or iPad with Chrome, Edge or Safari works.
-- **Set up the site.** Open KC, follow the set-up: kind of kitchen, opening hours, fridges, suppliers, checklists, staff. Or import a set-up file.
+- **Set up the site.** Open KC, follow the set-up: kind of kitchen, opening hours, fridges, suppliers, checklists, staff. If head office has sent a set-up link, just open it on the tablet.
+- **Work down Settings › Site readiness** until every item has a tick. It tells you what's missing and has a button for each.
 - **Company backup.** Set up the receiver ([email-backup.md](email-backup.md)) and tap **Send a test**. From day one, nothing can be lost.
 - **Food safety page.** Fill in the allergen matrix for the current menu, record everyone's training, set the plan owner and sign off the HACCP plan.
 - **Practice run.** Each chef does **Show me around** once (about 3 minutes). Nothing they enter there is kept.

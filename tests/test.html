@@ -139,6 +139,64 @@ const tests = [
     eq(E(`BT.hts(${dv([0, 0xFF, 0xFF, 0x7F, 0x00])})`), null, 'no reading');
   }],
 
+  ['Every kind of kitchen, with every mix of features, sets up and works', async () => {
+    // each template, as the set-up wizard builds it, with its example records; then with everything off and everything on
+    const r = E(`(()=>{const orig=state,user=state.user,fails=[],views=['today','temps','probe','rotis','checks','order','deliveries','deliveries/in','waste','records','safety/haccp','safety/allergens','safety/training','settings'];
+      let runs=0;
+      for(const key of Object.keys(TEMPLATES))for(const mix of ['as set up','all off','all on']){
+        try{const st=defaults();applyTemplate(key,st);if(key!=='pub')st.settings.dishes=[];
+          if(mix!=='as set up'){for(const k of Object.keys(st.settings.modules))st.settings.modules[k]=mix==='all on';st.settings.lists={opening:mix==='all on',cleaning:mix==='all on',closing:mix==='all on'}}
+          state=seed(st);state.user=state.settings.staff[0];migrate(state);applyChecklists();chainCache=null;recVer++;
+          for(const v of views){const [a,b]=v.split('/');const h=V[a](b);if(typeof h!=='string'||h.length<200)throw new Error(v+' is empty')}
+          const t=todayTasks();if(!t.length)throw new Error('no tasks');pickNext(t.filter(x=>x.state!=='done'));
+          if(planSteps().length<5)throw new Error('plan too short');
+          const d=daySummary(sod()-DAY);if(!d.sealOk)throw new Error('seals');
+          if(!verifyChain().ok)throw new Error('chain');
+          const j=checkSetup(JSON.parse(setupFile()));if(j.settings.units.length!==state.settings.units.length)throw new Error('set-up file');
+          if(readiness().total!==7)throw new Error('readiness');
+          runs++}
+        catch(e){fails.push(key+' ('+mix+'): '+e.message)}}
+      state=orig;state.user=user;applyChecklists();chainCache=null;recVer++;return{runs,fails}})()`);
+    eq(r.fails, [], 'kitchens that failed');
+    eq(r.runs, 21, 'kitchens tested');
+    w.location.hash = '#today'; E('render()');
+    ok(E('verifyChain().ok'), 'the real kitchen was changed by the test');
+    return `7 kinds of kitchen × 3 feature mixes, 14 pages each`;
+  }],
+
+  ['A set-up link carries the whole set-up and refuses unsafe values', async () => {
+    const same = await E(`(async()=>{const j=await unpackSetup(await packSetup()),S=state.settings;
+      return ['units','grillItems','dishes','courses','checklists','schedule','modules','lists'].filter(k=>JSON.stringify(j.settings[k])!==JSON.stringify(S[k]))
+        .concat(JSON.stringify(j.stock.map(k=>k.name))===JSON.stringify(state.stock.map(k=>k.name))?[]:['stock'])})()`);
+    eq(same, [], 'parts that changed on the way');
+    ok(await E(`(async()=>{const l=await setupLink();return l.includes('#setup=')&&l.length<20000})()`), 'link too long or malformed');
+    // a doctored link: bad colour, http backup, an unknown allergen and a script in a dish name
+    const bad = await E(`(async()=>{const j=JSON.parse(setupFile());j.settings.accent='red;x:url(y)';j.settings.backup={url:'http://evil.example',key:'',every:'day'};
+      j.settings.dishes=[{name:'<img src=x onerror=alert(1)>',allergens:['Gluten','Arsenic']},{name:''},null];j.settings.courses=[{name:'Course',months:'9999',required:'yes'}];
+      const t='0'+btoa(unescape(encodeURIComponent(JSON.stringify(j)))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+      const k=await unpackSetup(t);return{accent:k.settings.accent,url:k.settings.backup.url,dishes:k.settings.dishes,courses:k.settings.courses}})()`);
+    ok(bad.accent === undefined, 'unsafe colour kept'); eq(bad.url, '', 'http backup address');
+    eq(bad.dishes.map(d => d.allergens), [['Gluten']], 'dishes and allergens');
+    eq(bad.courses[0].months, 120, 'course months capped'); eq(bad.courses[0].required, true, 'required');
+    // dish names are kept as text and escaped wherever they're shown
+    ok(!E(`(()=>{const S=state.settings,was=S.dishes;S.dishes=[{id:'x',name:'<img src=x onerror=alert(1)>',allergens:[]}];const h=V.safety('allergens');S.dishes=was;return h.includes('<img src=x')})()`), 'a dish name was not escaped');
+    let damaged = false; try { await E(`unpackSetup('1abc')`) } catch (e) { damaged = true } ok(damaged, 'a damaged link was accepted');
+  }],
+
+  ['Site readiness reflects what is set up', async () => {
+    const r = E('readiness()'); eq(r.total, 7, 'required items');
+    const st = t => E(`readiness().items.find(x=>x.title==='${t}').ok`);
+    E(`state.settings.backup={url:'',key:'',every:'day'};state.backupLog={}`); eq(st('Company backup'), false, 'backup with no address');
+    E(`state.settings.backup.url='https://example.com/exec'`); eq(st('Company backup'), 'warn', 'backup never sent');
+    E(`state.backupLog={lastOk:Date.now(),testOk:Date.now()}`); eq(st('Company backup'), true, 'backup sent today');
+    E(`state.backupLog.err='Could not reach the receiver'`); eq(st('Company backup'), false, 'backup failing');
+    E(`state.settings.backup={url:'',key:'',every:'day'};state.backupLog={}`);
+    const owner = E('state.settings.haccp.owner'); E(`state.settings.haccp.owner=''`); eq(st('Food safety plan'), false, 'plan with no owner'); E(`state.settings.haccp.owner=${JSON.stringify(owner)}`);
+    eq(st('Staff training'), false, 'expired training shows'); eq(st('Allergens'), true, 'dishes present');
+    w.location.hash = '#settings'; await wait(60);
+    ok(E('!!document.getElementById("sec-ready")'), 'readiness card missing from Settings');
+  }],
+
   ['A year of records stays fast and is kept', async () => {
     // about 22,000 records: a busy kitchen's year
     const n = E(`(()=>{const R=[],t0=state.records[0].ts-366*DAY,u=state.settings.units;

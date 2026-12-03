@@ -256,6 +256,17 @@ textarea.inp{min-height:70px;resize:vertical}
 .kp-bt{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}
 .kp-bt span{flex:1}.kp-bt .dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
 .kp-bt.on .dot{background:var(--pass);box-shadow:0 0 0 3px var(--pass-bg)}
+.rd{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.rd>i{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:800;color:#fff}
+.rd.ok>i{background:var(--pass)}.rd.ok>i::after{content:'✓'}
+.rd.warn>i{background:var(--warn)}.rd.warn>i::after{content:'!'}
+.rd.no>i{background:var(--fail)}.rd.no>i::after{content:'✕'}
+.rd.idle>i{background:var(--line)}
+.rd>div{flex:1;min-width:0}.rd b{display:block;font-size:14.5px}.rd small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.rd .btn{flex:none}
+.ready-b{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--warn-bg);margin-bottom:14px}
+.ready-b a{flex:1;color:inherit;text-decoration:none;min-width:0}.ready-b b{display:block;color:var(--warn)}.ready-b small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.wz-import.on{border-style:solid;border-color:var(--brand);background:var(--soft)}
 .tcell.ok{background:var(--pass-bg);border-color:transparent;color:var(--pass)}.tcell.soon{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
 .tcell.expired{background:var(--fail-bg);border-color:var(--fail-line);color:var(--fail)}.tcell.missing{color:var(--muted);border-style:dashed}.tcell.missing.req{color:var(--warn)}
 .plan-doc h3{font-size:16px;margin:22px 0 8px}.plan-doc h3:first-child{margin-top:0}.plan-doc p{line-height:1.55}
@@ -847,9 +858,20 @@ function setupFile(){const S=state.settings;
   return JSON.stringify({kc:'kitchen-setup',v:1,made:new Date().toISOString(),from:S.site,settings:Object.fromEntries(SETUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,S[k]])),suppliers:state.suppliers,stock:state.stock.map(k=>({...k,onHand:0}))},null,1)}
 function readSetup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
   i.onchange=async()=>{const f=i.files[0];if(!f)return res(null);
-    try{const j=JSON.parse(await f.text()),S=j&&j.settings;if(j.kc!=='kitchen-setup'||!S||typeof S!=='object')throw 0;
-      if(!Array.isArray(S.units||[])||!Array.isArray(j.suppliers||[])||!Array.isArray(j.stock||[]))throw 0;cleanSetup(j);res(j)}
+    try{res(checkSetup(JSON.parse(await f.text())))}
     catch(e){toast("That file isn't a KC kitchen set-up",'warn');res(null)}};i.click()})}
+function checkSetup(j){const S=j&&j.settings;if(!j||j.kc!=='kitchen-setup'||!S||typeof S!=='object')throw 0;
+  if(!Array.isArray(S.units||[])||!Array.isArray(j.suppliers||[])||!Array.isArray(j.stock||[]))throw 0;cleanSetup(j);return j}
+// a set-up link carries the whole file after the #, packed small; the part after # never reaches any server
+const APP_URL='https://ennyw.github.io/kc-kitchen-check/';
+const b64u=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const zip=async(b,d)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(d?new DecompressionStream('deflate-raw'):new CompressionStream('deflate-raw'))).arrayBuffer());
+async function packSetup(){const raw=new TextEncoder().encode(JSON.stringify(JSON.parse(setupFile())));
+  return window.CompressionStream?'1'+b64u(await zip(raw)):'0'+b64u(raw)}
+async function unpackSetup(t){const s=atob(t.slice(1).replace(/-/g,'+').replace(/_/g,'/'));let b=Uint8Array.from(s,c=>c.charCodeAt(0));
+  if(t[0]==='1')b=await zip(b,true);return checkSetup(JSON.parse(new TextDecoder().decode(b)))}
+async function setupLink(){const base=/^https?:$/.test(location.protocol)&&!EMBED&&!/^(localhost|127\.)/.test(location.hostname)?location.origin+location.pathname:APP_URL;
+  return base+'#setup='+await packSetup()}
 // a set-up file comes from outside the app: keep only values the app can show safely
 function cleanSetup(j){const J=j.settings,tm=/^\d\d:\d\d$/;
   if(J.backup){const b=J.backup;J.backup={url:/^https:\/\/[^\s"'<>]+$/.test(b.url||'')?b.url:'',key:String(b.key||'').slice(0,80),every:b.every==='hour'?'hour':'day'}}
@@ -857,7 +879,10 @@ function cleanSetup(j){const J=j.settings,tm=/^\d\d:\d\d$/;
   if(J.schedule)J.schedule=Object.fromEntries(Object.entries(J.schedule).filter(([k,v])=>DAY_STEPS.some(s=>s[0]===k)||k==="openAt"||k==="closeAt").filter(([k,v])=>tm.test(v)));
   if(J.saladTimes&&!Object.values(J.saladTimes).every(v=>tm.test(v)))delete J.saladTimes;
   (J.services||[]).forEach(s=>{if(!tm.test(s.from))s.from='12:00';if(!tm.test(s.to))s.to='14:00'});
-  (j.suppliers||[]).forEach(s=>{if(!tm.test(s.cutoff))s.cutoff='20:00'})}
+  (j.suppliers||[]).forEach(s=>{if(!tm.test(s.cutoff))s.cutoff='20:00'});
+  const txt=(x,n=80)=>typeof x==='string'?x.trim().slice(0,n):'';
+  if(J.dishes!==undefined)J.dishes=Array.isArray(J.dishes)?J.dishes.filter(d=>d&&txt(d.name)).slice(0,400).map((d,i)=>({id:txt(d.id,40)||'d'+i,name:txt(d.name),allergens:Array.isArray(d.allergens)?ALLERGENS.filter(a=>d.allergens.includes(a)):[]})):[];
+  if(J.courses!==undefined){J.courses=Array.isArray(J.courses)?J.courses.filter(c=>c&&txt(c.name)).slice(0,40).map((c,i)=>({id:txt(c.id,40)||'c'+i,name:txt(c.name),months:Math.max(0,Math.min(120,Math.round(+c.months||0))),required:!!c.required})):[];if(!J.courses.length)delete J.courses}}
 function applySetup(j,st=state){const S=st.settings,D=defaults().settings;cleanSetup(j);
   SETUP_KEYS.forEach(k=>{if(j.settings[k]!==undefined)S[k]=j.settings[k]});
   S.schedule={...D.schedule,...(S.schedule||{})};if(!S.lists)S.lists={...D.lists};
@@ -936,7 +961,7 @@ function defaults(){
       dishes:[['Beef burger & chips',['Gluten','Eggs','Milk','Mustard','Sesame','Sulphites']],['Chicken burger & chips',['Gluten','Eggs','Milk','Mustard','Sesame']],
         ['Half rotisserie chicken',['Celery','Sulphites']],['Gammon, egg & chips',['Eggs','Sulphites']],['Salmon fillet, new potatoes',['Fish','Milk']],
         ['BBQ pork ribs',['Celery','Mustard','Soya','Sulphites']],['Halloumi burger (v)',['Gluten','Eggs','Milk','Mustard','Sesame']],
-        ['Caesar salad',['Gluten','Eggs','Fish','Milk','Mustard']],['Chips',[]],['Garlic bread',['Gluten','Milk']],['Chocolate brownie',['Eggs','Milk','Soya','Tree nuts']],
+        ['Caesar salad',['Gluten','Eggs','Fish','Milk','Mustard']],['Chips',[]],['Garlic bread',['Gluten','Milk']],['Chocolate brownie',['Eggs','Milk','Tree nuts','Soya']],
         ['Vanilla cheesecake',['Gluten','Eggs','Milk','Soya']]].map(([name,allergens],i)=>({id:'d'+i,name,allergens})),
       // quick-tap wastage items; cost is per unit (demo estimates, edit in Settings)
       waste:{
@@ -1494,7 +1519,7 @@ V.today=()=>{
   const P=state.suppliers[0]&&mod('order')?orderPlan():null,orderDue=P&&P.isOrderDay&&!P.sent;
   return `<header class="today-h"><div><small>${longDate(now)}</small><h1>${hello}${state.user?', '+esc(first(state.user)):''}</h1>
       <p class="muted">${over?`<b style="color:var(--fail)">${over} check${over>1?'s':''} overdue.</b> `:''}${open.length?`${open.length} still to do today.`:'Everything due so far is done. Nice work.'}</p></div>${ring}</header>
-    <div class="today-grid"><div class="today-main">
+    <div class="today-grid"><div class="today-main">${readyBanner()}
     <section class="next ${next?next.state:'clear'}">
       <div class="next-ico">${svg(next?taskIcon(next):'checks')}</div>
       <div class="next-main"><span class="pill ${next?next.state:'done'}">${next?when(next):'All clear'}</span>
@@ -1853,6 +1878,58 @@ A.planReview=async()=>{if(!state.user){chooseUser();return}
   if(!await askConfirm('Mark the plan as reviewed?',`Confirms ${first(state.user)} has read the plan and it matches how this kitchen works today. Saved to the records with your name.`,'Mark as reviewed'))return;
   addRec({kind:'review',what:'haccp',planKey:planKey(),owner:state.settings.haccp.owner,result:'info'});render();toast('Plan marked as reviewed')};
 
+/* ---- site readiness: everything a site needs, set up and working ----
+   each item: ok true (ready), 'warn' (works, needs attention), false (not ready); optional items don't count */
+let persisted=null;
+function readiness(){
+  const S=state.settings,L=state.backupLog||{},B=S.backup||{},now=Date.now(),it=[];
+  const add=(title,ok,detail,fix,optional)=>it.push({title,ok,detail,fix,optional:!!optional});
+  const go=(href,label)=>({href,label}),act=(a,label)=>({act:a,label});
+  add('Site and staff',!!S.site.trim()&&S.staff.length>0,S.staff.length?`${esc(S.site)} · ${S.staff.length} staff`:'Add the staff who sign checks',go('#settings/site','Edit'));
+  const sup=state.suppliers.filter(s=>s.days?.length),probe=!mod('grill')||S.grillItems.length>0;
+  add('Fridges, probes and suppliers',S.units.length>0&&probe&&sup.length>0,
+    `${S.units.length} fridges and freezers${mod('grill')?` · ${S.grillItems.length} probe items`:''} · ${sup.length} supplier${sup.length===1?'':'s'} with delivery days`,go('#settings/kitchen','Edit'));
+  add('Storage on this tablet',!DB.db?false:persisted===false?'warn':true,
+    !DB.db?'This browser keeps only about 5 MB, and may not keep it. Use Chrome, Edge or Safari, not a private window.':persisted===false?'The browser may clear KC\'s data if the tablet runs low on space.':'Kept permanently, with room for many years',
+    DB.db&&persisted===false?act('persist','Keep permanently'):null);
+  add('Company backup',!B.url?false:L.err?false:!L.lastOk&&!L.testOk?'warn':L.lastOk&&now-L.lastOk>2*DAY?'warn':true,
+    !B.url?'Not set up: the records live only on this tablet':L.err?`Not sending: ${esc(L.err)}`:!L.lastOk&&!L.testOk?'Address added, but nothing sent yet':L.lastOk?`Last sent ${fmtDate(L.lastOk)} ${fmtTime(L.lastOk)}`:`Test sent ${fmtDate(L.testOk)}`,
+    !B.url?go('#settings/backup','Set up'):L.err||!L.testOk&&!L.lastOk?act('backupTest','Send a test'):null);
+  const rev=lastOf(r=>r.kind==='review'),owner=(S.haccp?.owner||'').trim();
+  add('Food safety plan',!owner||!rev?false:rev.planKey!==planKey()||now-rev.ts>365*DAY?'warn':true,
+    !owner?'Name the person responsible for food safety':!rev?'Read it through and sign it off':rev.planKey!==planKey()?'The set-up has changed since it was signed off':now-rev.ts>365*DAY?'Due its yearly review':`Signed off ${fmtDate(rev.ts)} · ${esc(owner)}`,go('#safety/haccp','Open'));
+  add('Allergens',(S.dishes||[]).length>0,(S.dishes||[]).length?`${S.dishes.length} dishes on the matrix`:'Add the dishes on your menu and their allergens',go('#safety/allergens','Open'));
+  let miss=0,out=0,soon=0;for(const p of S.staff)for(const c of S.courses||[]){const t=trainStatus(p,c).s;if(t==='expired')out++;else if(t==='soon')soon++;else if(t==='missing'&&c.required)miss++}
+  add('Staff training',out||miss?false:soon?'warn':true,out||miss||soon?[out&&`${out} ran out`,miss&&`${miss} required course${miss>1?'s':''} not recorded`,soon&&`${soon} run${soon>1?'':'s'} out within 30 days`].filter(Boolean).join(' · '):'Everyone is in date',go('#safety/training','Open'));
+  if(BT.ok)add('Bluetooth probe',BT.live()?true:null,BT.live()?`${esc(BT.name)} connected`:'Optional: connect one from the temperature keypad',null,true);
+  const need=it.filter(x=>!x.optional);
+  return{items:it,ready:need.filter(x=>x.ok===true).length,total:need.length,left:need.filter(x=>x.ok!==true)}}
+// on Today until every required item is ready; not in the ?demo showcase
+const DEMO=new URLSearchParams(location.search).has("demo");
+function readyBanner(){if(DEMO||practice||(state.readyHideUntil||0)>Date.now())return"";const R=readiness();if(!R.left.length)return"";
+  return `<div class="ready-b"><a href="#settings/ready"><b>Finish setting up this site: ${R.left.length} thing${R.left.length>1?"s":""} left</b><small>${R.left.map(x=>x.title).join(" · ")}</small></a><button class="btn sm" data-act="readyHide">Hide for a week</button></div>`}
+function readyCard(){const R=readiness(),all=R.ready===R.total;
+  const row=x=>`<div class="rd ${x.ok===true?'ok':x.ok==='warn'?'warn':x.ok===false?'no':'idle'}"><i></i><div><b>${x.title}</b><small>${x.detail}</small></div>${x.fix?x.fix.href?`<a class="btn sm" href="${x.fix.href}">${x.fix.label}</a>`:`<button class="btn sm" data-act="${x.fix.act}">${x.fix.label}</button>`:''}</div>`;
+  return `<section class="card" id="sec-ready"><div class="card-h"><h2>Site readiness</h2><span class="pill ${all?'done':'overdue'}">${R.ready} of ${R.total} ready</span></div>
+    <p class="muted" style="margin:-4px 0 10px;font-size:13.5px">${all?'Everything this site needs is set up and working.':'What this site still needs before it can rely on KC. Each item updates on its own.'}</p>
+    ${R.items.map(row).join('')}</section>`}
+A.persist=()=>navigator.storage?.persist?.().then(v=>{persisted=v;render();toast(v?'KC\'s data will be kept permanently':'The browser said no. Add KC to the home screen, open it from there, then try again.',v?'':'warn')}).catch(()=>{});
+A.readyHide=()=>{state.readyHideUntil=Date.now()+7*DAY;save();render()};
+A.setupLink=async()=>{let link;try{link=await setupLink()}catch(e){toast('Could not make the link here','warn');return}
+  const B=state.settings.backup||{};
+  modal(`${mh('Set-up link','Open it on a new tablet and the kitchen sets itself up')}
+    <textarea class="inp" id="slTxt" rows="4" readonly style="font-size:12px;word-break:break-all">${esc(link)}</textarea>
+    <p class="muted" style="font-size:13px;margin:8px 0 0">The whole set-up is inside the link (${Math.round(link.length/1024)} KB): fridges, probe items, checklists, check times, suppliers, stock, dishes and allergens, training courses${B.url?' and the backup address'+(B.key?' and key':''):''}. No records, staff or site name. The set-up travels after the #, which is never sent to any server.${B.key?' Because it carries the backup key, send it only to your own sites.':''}</p>
+    <div class="mf"><button class="btn" data-k="cancel">Close</button>${navigator.share?'<button class="btn" data-k="share">Share</button>':''}<button class="btn primary" data-k="copy">Copy link</button></div>`,el=>{
+    el.addEventListener('click',async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;if(k==='cancel')return closeModal();
+      if(k==='share'){try{await navigator.share({title:'KC set-up',url:link})}catch(_){}return}
+      try{await navigator.clipboard.writeText(link);toast('Link copied')}catch(_){const t=$('#slTxt',el);t.select();toast('Select and copy the link','warn')}})})};
+// opened from a set-up link: show what it sets up, then use it
+async function setupFromLink(t){let j;try{j=await unpackSetup(t)}catch(e){toast('That set-up link is damaged or incomplete','warn');if(firstRun)setupWizard();return}
+  if(firstRun){setupWizard(j);return}
+  if(!await askConfirm(`Load the set-up from ${j.from||'this link'}?`,'Fridges, probe items, services, checklists, check times, suppliers, stock, dishes and training courses are replaced. Records, staff and the site name stay as they are.'+(j.settings.backup?.url?` Records will be backed up to ${new URL(j.settings.backup.url).host}.`:''),'Load set-up'))return;
+  applySetup(j);migrate(state);applyChecklists();applyTheme();save();render();toast('Set-up loaded')}
+
 V.records=()=>{
   const day=new Date(ui.recDate+'T00:00').getTime(),s0=sod();
   let recs=since(day).filter(r=>r.ts<day+DAY);
@@ -1876,15 +1953,16 @@ V.settings=()=>{
   const time=(path,label,v)=>`<label class="fld"><span>${label}</span><input class="inp" type="time" data-set="${path}" value="${v}"></label>`;
   return `<header class="page-h"><div><h1>Settings</h1><p class="muted">Changes save automatically on this device</p></div></header>
   <div class="grid2"><div>
-    <section class="card"><div class="card-h"><h2>Your kitchen</h2><div class="h-actions"><button class="btn sm" data-act="tour">Show me around</button><button class="btn sm" data-act="setup">Run set-up again</button></div></div>
+    ${readyCard()}
+    <section class="card" id="sec-kitchen"><div class="card-h"><h2>Your kitchen</h2><div class="h-actions"><button class="btn sm" data-act="tour">Show me around</button><button class="btn sm" data-act="setup">Run set-up again</button></div></div>
       <label class="fld"><span>Type of kitchen</span><div class="row" style="align-items:center"><select class="inp" id="tplSel">${Object.entries(TEMPLATES).map(([k,t])=>`<option value="${k}" ${S.type===k?'selected':''}>${esc(t.name)}</option>`).join('')}</select><button class="btn" data-act="applyTemplate" style="flex:0 0 auto">Load its starting set-up</button></div></label>
-      <div class="row" style="margin:-4px 0 10px"><button class="btn" data-act="exportSetup">Share this set-up (file)</button><button class="btn" data-act="importSetup">Import a set-up file</button></div>
-      <p class="muted" style="margin:-4px 0 14px;font-size:13.5px">A set-up file holds how this kitchen is organised: fridges, probe items, services, checklists, check times, suppliers and the stock list. It never includes records, staff or the site name, so head office can build one and send it to every site. Loading a type replaces fridges, probe items, services, wastage items and the stock list with a starting point for that kind of kitchen. Records are never touched.</p>
+      <div class="row" style="margin:-4px 0 10px"><button class="btn" data-act="setupLink">Copy a set-up link</button><button class="btn" data-act="exportSetup">Save as a file</button><button class="btn" data-act="importSetup">Import a set-up file</button></div>
+      <p class="muted" style="margin:-4px 0 14px;font-size:13.5px">A set-up link or file holds how this kitchen is organised: fridges, probe items, services, checklists, check times, suppliers, the stock list, dishes and allergens, training courses and the backup address. It never includes records, staff or the site name, so head office can build one and send it to every site: open the link on a new tablet and it sets itself up. Loading a type replaces fridges, probe items, services, wastage items and the stock list with a starting point for that kind of kitchen. Records are never touched.</p>
       <label class="fld"><span>Name for the probe checks</span><input class="inp" data-set="probeName" value="${esc(PN())}" placeholder="e.g. Grill probes, Oven probes"></label>
       <div class="fld"><span>Colour</span><div class="swatches">${ACCENTS.map(c=>`<button type="button" class="sw ${S.accent===c?'on':''}" style="background:${c}" data-act="accent" data-v="${c}" aria-label="Colour ${c}"></button>`).join('')}<label class="sw custom" title="Pick any colour"><input type="color" data-set="accent" value="${esc(S.accent||'#1b6a4d')}" aria-label="Custom colour"></label></div></div>
       <div class="fld" style="margin:4px 0 0"><span>What this kitchen does</span><div class="mods">
       ${MODULES.map(([k,n,d])=>`<label class="toggle mod"><input type="checkbox" data-set="mod.${k}" ${mod(k)?'checked':''}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}</div></div></section>
-    <section class="card"><div class="card-h"><h2>Site</h2></div>
+    <section class="card" id="sec-site"><div class="card-h"><h2>Site</h2></div>
       <label class="fld"><span>Site name (shown on reports)</span><input class="inp" data-set="site" value="${esc(S.site)}"></label>
       <label class="fld"><span>Staff (one per line)</span><textarea class="inp" rows="6" data-set="staff">${esc(S.staff.join('\n'))}</textarea></label>
       <label class="toggle"><input type="checkbox" data-set="sound" ${S.sound?'checked':''}>Play a chime when a rotisserie check is due</label>
@@ -1906,7 +1984,7 @@ V.settings=()=>{
       <div style="height:10px;border-radius:6px;background:var(--line,#e5e5e5);overflow:hidden;margin:8px 0 12px"><div style="height:100%;width:${s.pct}%;background:${s.pct>80?'var(--fail,#c0392b)':s.pct>60?'var(--warn,#d68910)':'var(--pass,#1e8449)'}"></div></div>
       <p class="muted" style="font-size:.9em">${s.db?'A busy site makes about 60 records a day, roughly 6 MB a year, so this tablet has room for many years. The records live only on this tablet, though: if it is lost or reset, they go with it. KC reminds you each week to download the full history and keep it with your due-diligence file.':'A busy site makes about 60 records a day, roughly 6 MB a year, which is more than this browser keeps. Download a full CSV each month for your due-diligence file, then archive older records off the tablet.'} Keep the CSVs for as long as your company policy says.</p>
       <div class="row"><button class="btn" data-act="exportCsv" data-v="all">Download full history (CSV)</button>${navigator.canShare?'<button class="btn" data-act="shareAll">Share full history (email, Drive…)</button>':''}<button class="btn" data-act="archiveOld">Archive records older than 90 days</button></div></section>`})()}
-    ${(()=>{const B=S.backup||{},L=state.backupLog||{},on=!!B.url;return`<section class="card"><div class="card-h"><h2>Company backup</h2>${on?`<span class="pill ${L.err?'overdue':'done'}">${L.err?'Not sending':'On'}</span>`:''}</div>
+    ${(()=>{const B=S.backup||{},L=state.backupLog||{},on=!!B.url;return`<section class="card" id="sec-backup"><div class="card-h"><h2>Company backup</h2>${on?`<span class="pill ${L.err?'overdue':'done'}">${L.err?'Not sending':'On'}</span>`:''}</div>
       <p class="muted" style="margin:-4px 0 12px;font-size:13.5px">When the tablet is on Wi-Fi, KC sends the new records to your company's receiver, which emails them to your records address and can file a copy. If the tablet breaks or goes missing, every record up to the last send is safe. <a href="https://github.com/Ennyw/kc-kitchen-check/blob/main/docs/email-backup.md" target="_blank" rel="noopener">How to set up the receiver (5 minutes)</a></p>
       <label class="fld"><span>Receiver address</span><input class="inp" data-set="backup.url" value="${esc(B.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off"></label>
       <div class="row"><label class="fld"><span>Receiver key (if your receiver uses one)</span><input class="inp" data-set="backup.key" value="${esc(B.key||'')}" autocomplete="off"></label>
@@ -2294,10 +2372,10 @@ A.replan=async()=>{const s=state.settings.schedule,p=planDay(s.openAt||'07:00',s
 A.exportSetup=async()=>{const n=(state.settings.site||'kitchen').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   if(await download(`${n||'kitchen'}-setup.json`,setupFile(),'application/json')!==false)toast('Set-up file saved. Open it on another tablet from Import a set-up file.')};
 A.importSetup=async()=>{const j=await readSetup();if(!j)return;
-  if(!await askConfirm(`Load the set-up from ${j.from||'this file'}?`,'Fridges, probe items, services, checklists, check times, suppliers and the stock list are replaced. Your records, staff and site name stay as they are.'+(j.settings.backup?.url?` Records will be backed up to ${new URL(j.settings.backup.url).host}.`:''),'Load set-up'))return;
+  if(!await askConfirm(`Load the set-up from ${j.from||'this file'}?`,'Fridges, probe items, services, checklists, check times, suppliers, stock, dishes and training courses are replaced. Your records, staff and site name stay as they are.'+(j.settings.backup?.url?` Records will be backed up to ${new URL(j.settings.backup.url).host}.`:''),'Load set-up'))return;
   applySetup(j);migrate(state);applyChecklists();applyTheme();save();render();toast('Set-up loaded')};
 // first run (or "Run set-up again"): name, kind of kitchen, supplier, staff; demo data optional
-function setupWizard(){
+function setupWizard(pre){
   const S=state.settings,sup=state.suppliers[0]||{name:'',days:[1,3,5]};
   let type=S.type||'pub',days=new Set(sup.days),imported=null;
   const sc=S.schedule;let plan=firstRun?planDay('07:00','23:00'):{...sc,openAt:sc.openAt||m2s(s2m(sc.amBy)-60),closeAt:sc.closeAt||m2s(s2m(sc.closeBy)-30)};
@@ -2315,6 +2393,14 @@ function setupWizard(){
     <div class="mf"><button class="btn" data-k="cancel">${firstRun?'Just explore the demo':'Cancel'}</button><button class="btn primary" data-k="ok">Set up my kitchen</button></div>`,el=>{
     const drawDay=()=>{$('#wzDay',el).innerHTML=DAY_STEPS.slice().sort((a,b)=>s2m(plan[a[0]])-s2m(plan[b[0]])).map(([k,n,l])=>`<label class="${l&&!$(`[data-ls="${l}"]`,el).classList.contains('on')?'off':''}"><input class="inp" type="time" data-plan="${k}" value="${plan[k]}"><span>${esc(n)}</span></label>`).join('')};
     drawDay();
+    const useFile=j=>{if(!j)return;imported=j;const js=j.settings;
+      if(js.type){type=js.type;$$('.tpl',el).forEach(x=>x.classList.toggle('on',x.dataset.tp===type))}
+      const s0=j.suppliers?.[0];if(s0){$('#wzSup',el).value=s0.name||'';days=new Set(s0.days||[]);$$('[data-day]',el).forEach(b=>b.classList.toggle('on',days.has(+b.dataset.day)))}
+      if(js.lists)$$('[data-ls]',el).forEach(b=>b.classList.toggle('on',js.lists[b.dataset.ls]!==false));
+      if(js.schedule){const q=js.schedule;plan={...plan,...q,openAt:q.openAt||m2s(s2m(q.amBy)-60),closeAt:q.closeAt||m2s(s2m(q.closeBy)-30)};$('#wzOpen',el).value=plan.openAt;$('#wzClose',el).value=plan.closeAt}
+      drawDay();$('#wzDemo',el).checked=false;$('.wz-import',el).classList.add('on');
+      $('#wzImp',el).textContent=`Using the set-up from ${j.from||'head office'}: fridges, probe items, checklists, check times, suppliers, stock${js.dishes?.length?', dishes and allergens':''}${js.courses?', training courses':''}. Add your site name and staff below.${js.backup?.url?` Records will be backed up to ${new URL(js.backup.url).host}.`:''}`};
+    if(pre)useFile(pre);
     el.addEventListener('change',e=>{const t=e.target;
       if(t.id==='wzOpen'||t.id==='wzClose'){plan={...plan,...planDay($('#wzOpen',el).value||'07:00',$('#wzClose',el).value||'23:00')};drawDay()}
       else if(t.dataset.plan&&t.value)plan[t.dataset.plan]=t.value});
@@ -2323,12 +2409,7 @@ function setupWizard(){
       const ls=e.target.closest('[data-ls]');if(ls){ls.classList.toggle('on');drawDay();return}
       const dy=e.target.closest('[data-day]');if(dy){const d=+dy.dataset.day;days.has(d)?days.delete(d):days.add(d);dy.classList.toggle('on',days.has(d));return}
       const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
-      if(k==='import'){readSetup().then(j=>{if(!j)return;imported=j;const js=j.settings;
-        if(js.type){type=js.type;$$('.tpl',el).forEach(x=>x.classList.toggle('on',x.dataset.tp===type))}
-        const s0=j.suppliers?.[0];if(s0){$('#wzSup',el).value=s0.name||'';days=new Set(s0.days||[]);$$('[data-day]',el).forEach(b=>b.classList.toggle('on',days.has(+b.dataset.day)))}
-        if(js.lists)$$('[data-ls]',el).forEach(b=>b.classList.toggle('on',js.lists[b.dataset.ls]!==false));
-        if(js.schedule){const q=js.schedule;plan={...plan,...q,openAt:q.openAt||m2s(s2m(q.amBy)-60),closeAt:q.closeAt||m2s(s2m(q.closeBy)-30)};$('#wzOpen',el).value=plan.openAt;$('#wzClose',el).value=plan.closeAt}
-        drawDay();$('#wzImp',el).textContent=`Using the set-up from ${j.from||'the file'}: fridges, probe items, checklists, check times, suppliers and stock. Add your own site name and staff below.${js.backup?.url?` Records will be backed up to ${new URL(js.backup.url).host}.`:''}`});return}
+      if(k==='import'){readSetup().then(useFile);return}
       const wasFirst=firstRun,thenTour=()=>{if(!state.user)chooseUser(false,startTour);else startTour()};
       if(k==='cancel'){closeModal();if(wasFirst){firstRun=false;thenTour()}return}
       const st=defaults(),staff=$('#wzStaff',el).value.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -2813,6 +2894,8 @@ function go(r){
   route=r;window.scrollTo(0,0);
   try{history.pushState(null,'','#'+r)}catch(e){}
   render();
+  // #settings/backup and the like open the page at that section
+  const sec=r.split('/')[1]&&document.getElementById('sec-'+r.split('/')[1]);if(sec)sec.scrollIntoView({block:'start'});
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#"]');if(!a||e.ctrlKey||e.metaKey)return;
@@ -2850,9 +2933,13 @@ function tick(){if(!state)return;if(DB.stale)pickUpOther();bkTick();
 await load();
 // ?demo opens straight into the example kitchen (for links and screenshots): no set-up, first staff member signed in
 if(new URLSearchParams(location.search).has('demo')){if(firstRun){firstRun=false}if(!state.user)state.user=state.settings.staff[0]}
+// a set-up link (#setup=…): take the set-up out of the address so a reload doesn't ask again
+const link=route.startsWith('setup=')?route.slice(6):null;
+if(link){route='today';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+navigator.storage?.persisted?.().then(v=>{persisted=v;if(curView()==='settings'&&!modalOpen())render()}).catch(()=>{});
 render();tick();setInterval(tick,1000);
 setInterval(()=>{const v=curView();if(['today','deliveries'].includes(v)&&!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render()},60000);
-if(firstRun)setupWizard();else if(!state.user)chooseUser();
+if(link)setupFromLink(link);else if(firstRun)setupWizard();else if(!state.user)chooseUser();
 // check the seals in a quiet moment after opening, so the first screen isn't held up
 (window.requestIdleCallback||setTimeout)(()=>verifyChain(),{timeout:4000});
 navigator.storage?.estimate?.().then(e=>DB.est=e).catch(()=>{});

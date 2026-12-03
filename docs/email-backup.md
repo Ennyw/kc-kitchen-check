@@ -38,7 +38,7 @@ Tap **Send the full history now** once, so the records from before the backup wa
 **If you change the script later,** use **Deploy › Manage deployments › Edit** and pick a new version. That keeps the same address, so the tablets don't need updating.
 
 ### Every site at once
-Set up the receiver once and put its address in a site's Settings, then use **Settings › Your kitchen › Share this set-up**. The set-up file carries the backup address, so every site that imports it backs up to the same place. When a site imports the file, KC shows where its records will go.
+Set up the receiver once and put its address in one tablet's Settings, then use **Settings › Your kitchen › Copy a set-up link** and send the link to every site. The link carries the backup address (and key), so every site that opens it backs up to the same place, and KC shows where its records will go before anything is saved. Because the link holds the key, send it only to your own sites. Each site's **Site readiness** shows whether its backup is actually sending.
 
 ## Using something other than Google
 Any web address that accepts a `POST` works, for example a Microsoft Power Automate flow ("When an HTTP request is received" → "Send an email"), Zapier or Make. KC sends JSON as plain text:

@@ -1,10 +1,13 @@
 # What's new
 
 ## December 2026
+- **Set up a site from one link.** Settings › Copy a set-up link packs the whole set-up (fridges, checks, suppliers, stock, dishes and allergens, training courses, backup address) into a link. Opening it on a new tablet starts set-up already filled in. Every value in a link or file is checked before it's used.
+- **Site readiness.** A checklist in Settings showing whether storage, the company backup, the food safety plan, allergens, training and the kitchen set-up are ready, each with a button to fix it. Today shows what's left until everything is green.
+- Tests now set up all seven kinds of kitchen with every mix of features, and check set-up links and readiness (17 tests).
 - **Food safety page.** A HACCP plan written from the kitchen's set-up and signed off by a named owner, with a yearly review (or sooner when the set-up changes). The 14-allergen matrix with a guest finder and print. Staff training with renewal dates, and a warning on Today 30 days before anything runs out.
 - **Bluetooth probes.** Connect a thermometer that uses the standard Bluetooth thermometer service from the temperature keypad. Readings fill in on their own, show when they've settled, and are marked as probe readings in the record.
 - **Head-office sheet and morning summary.** The company receiver now keeps one Google Sheet for every site (daily diary, last send, every record) and emails a summary each morning of which sites need attention, including any that sent nothing.
-- **Automated tests.** 14 tests run the real app in Edge on every push: storage across restarts, seals and tampering, the rules, every page, set-up files, a year of records, and the head-office receiver.
+- **Automated tests.** Tests run the real app in Edge on every push: storage across restarts, seals and tampering, the rules, every page, set-up files, a year of records, and the head-office receiver.
 - **Pilot guide** for a four-week trial at one site.
 - **Company backup by email.** When the tablet is online, KC sends new records to a receiver your company owns (a free Google Apps Script is included), which emails them to your records address and files a copy in Drive. Failed sends are retried; nothing is marked sent until it has gone.
 - **Built for years of records.** Records now live in the browser's database instead of the 5 MB localStorage, with older data moved across automatically. With a year of records every screen opens in under 20 ms and a reading saves in about 3 ms.
