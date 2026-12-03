@@ -19,6 +19,8 @@ On first open, KC asks for the site name, the kind of kitchen, your main supplie
 | Curry house & Asian | Curry & tandoor probes | Cooling, ordering, bar |
 | Bakery & deli | Hot counter probes | Deli counter, cooling, ordering |
 
+After set-up, a short **guided practice run** walks a new chef through a day: the next job, a fridge round with a failed reading and its corrective action, Tell KC, sealed records and the inspector pack. Everything entered during the tour is thrown away at the end. Run it again any time from **Show me around** in the sidebar or Settings.
+
 You can change all of it later in **Settings › Your kitchen**: switch modules on or off, rename the probe checks, pick the colour, edit the checklists line by line, and add services, fridges, suppliers and items.
 
 ## What it does
