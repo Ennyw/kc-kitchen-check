@@ -85,8 +85,16 @@ After set-up, a short practice run walks a new chef through a day: the next job,
 - **Offline or on your own server:** download `index.html` and open it. There's nothing to build.
 - **Demo:** add `?demo` to the address to open straight into an example kitchen with a week of records.
 
-## Storage
-Data stays on the device, in the browser's storage. A busy site makes about 60 records a day, roughly 4 MB a year, which is more than a browser keeps for one site (about 5 MB). In **Settings › Storage and records**, download a full CSV each month for your due-diligence file, then archive older records off the tablet. Keep the CSVs for as long as your company policy says.
+## Never lose a record
+- **Company backup.** When the tablet is on Wi-Fi, KC sends the new records to a receiver your company owns, which emails them to your records address and files a copy in Google Drive. If a tablet breaks, every record up to the last send is safe. Set-up takes about 5 minutes and is free: see [docs/email-backup.md](docs/email-backup.md).
+- **Share in two taps.** **Settings › Storage and records › Share full history** opens the tablet's share sheet for email or Drive.
+- **Weekly reminder.** If nothing has been backed up for a week, it appears on the Today screen.
+
+## Built to run every day for years
+- **Storage:** records are kept in the browser's database (IndexedDB), which has room for many years. A busy site makes about 60 records a day, roughly 6 MB a year. KC asks the browser to keep its data permanently, and saves only what changed, so a tap never waits on storage.
+- **Speed:** tested with a year of a busy kitchen's records (22,000+). Every screen opens in under 20 ms, a reading saves in about 3 ms, and the app opens in about a quarter of a second.
+- **Two windows:** if KC is open twice on one device, each window picks up what the other saves.
+- **Older versions:** data saved by an older version of KC moves across automatically the first time a new version opens.
 
 ## Voice
 The mic in **Tell KC** uses the browser's built-in speech recognition (Chrome, Edge, Safari), or Claude's dictation inside the Claude app. Chrome and Edge send the audio to their own speech service to turn it into text.

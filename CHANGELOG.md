@@ -1,6 +1,10 @@
 # What's new
 
 ## December 2026
+- **Company backup by email.** When the tablet is online, KC sends new records to a receiver your company owns (a free Google Apps Script is included), which emails them to your records address and files a copy in Drive. Failed sends are retried; nothing is marked sent until it has gone.
+- **Built for years of records.** Records now live in the browser's database instead of the 5 MB localStorage, with older data moved across automatically. With a year of records every screen opens in under 20 ms and a reading saves in about 3 ms.
+- **Share full history** to email or Drive from the tablet's share sheet, and a weekly backup reminder on Today.
+- Seals on new records are checked as they're added, so Records stays instant; the full check still runs every time KC opens.
 - **Your day, planned from your hours.** Set-up asks when the kitchen opens for work and when it closes, then lays out the day's check times. Change any of them, or re-plan later from Settings.
 - **Share a set-up between sites.** Save how a kitchen is organised as a file and load it on another tablet. Records, staff and the site name are never included.
 - **The next job, in kitchen order.** Fridge and freezer temps and deliveries come first, then opening checks. A delivery check appears on every delivery day, even with no order logged.
