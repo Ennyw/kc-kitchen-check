@@ -417,6 +417,7 @@ tr.voided td:not(:nth-child(7)):not(:last-child){text-decoration:line-through}
 @keyframes micpulse{50%{box-shadow:0 0 0 10px rgba(192,38,45,.15)}}
 .tell-state{font-size:13.5px;color:var(--muted);margin:8px 2px 12px;min-height:20px}
 .tell-state.live{color:var(--fail);font-weight:650}.tell-state.warn{color:var(--warn);font-weight:600}
+.tell-state a{color:inherit;text-decoration:underline;font-weight:700}
 .tell-try{display:block;font-weight:650;margin:0 2px 6px}
 #tellEx .picks{margin-top:0}
 .tell-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 2px 10px}
@@ -2021,6 +2022,7 @@ function webSpeech(){
     stop(){try{rec&&rec.stop()}catch(_){}return Promise.resolve()}};
 }
 let browserVoice;
+const PAGES_URL='https://ennyw.github.io/kc-kitchen-check/';
 const voice=()=>dictation||(browserVoice===undefined?(browserVoice=webSpeech()):browserVoice);
 const norm=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/[-\/]/g,' ').replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ').trim();
 const GENERIC=new Set(['fridge','freezer','chiller','the','and','of','a','an','in','on','bar','for','with','portion','each','glass','pint','bottle']);
@@ -2157,20 +2159,25 @@ A.tell=()=>{
     <div class="mf" id="tellF"><button class="btn" data-k="cancel">Cancel</button><button class="btn primary" data-k="go">Check it</button></div>`,el=>{
     const ta=$('#tellT',el),st=$('#tellS',el),out=$('#tellOut',el),foot=$('#tellF',el),mic=$('#tellMic',el);
     const setS=(t,cls='')=>{st.textContent=t;st.className='tell-state '+cls};
-    const unsubs=[];
+    const unsubs=[],viaBrowser=dictation&&dictation===browserVoice;
+    // the mic is refused: inside the Claude window that is the window's rule, not something the user can switch on
+    const blocked=()=>{mic.classList.remove('on');
+      if(EMBED&&viaBrowser){mic.hidden=true;st.className='tell-state warn';st.innerHTML=`Voice is blocked inside this Claude window. Type here, or <a href="${PAGES_URL}" target="_blank" rel="noopener">open KC in your browser</a> to talk to it.`}
+      else setS('The microphone is blocked. Allow it from the padlock next to the web address, then tap the mic again. You can still type.','warn')};
+    if(mic&&viaBrowser&&navigator.permissions?.query)navigator.permissions.query({name:'microphone'}).then(p=>{if(p.state==='denied')blocked()}).catch(()=>{});
     if(mic&&dictation){
       unsubs.push(dictation.onPartial(({text})=>{ta.value=base+text}));
       unsubs.push(dictation.onFinal(({text})=>{base=(base+(base?text:text.replace(/^\s+/,''))).replace(/\s*$/,' ');ta.value=base}));
       unsubs.push(dictation.onState(({state:s,reason})=>{mic.classList.toggle('on',s==='listening'||s==='starting');mic.setAttribute('aria-label',s==='listening'?'Stop':'Start speaking');
         if(s==='listening')setS('Listening… tap the mic when you’re done.','live');
-        else if(s==='idle'){ta.value=base.trimEnd();const m={not_granted:'Microphone not allowed here. You can still type.',unavailable:'Talking isn’t available here. You can still type.',time_limit:'Stopped after a while. Tap the mic to carry on.',rate_limited:'Too many tries. Wait a moment, or type.',upstream_error:'Lost the connection. Tap the mic to try again.'}[reason];
+        else if(s==='idle'){ta.value=base.trimEnd();if(reason==='not_granted'){blocked();return}const m={unavailable:'Talking isn’t available here. You can still type.',time_limit:'Stopped after a while. Tap the mic to carry on.',rate_limited:'Too many tries. Wait a moment, or type.',upstream_error:'Lost the connection. Tap the mic to try again.'}[reason];
           setS(m||(ta.value?'Got it. Tap “Check it”, or the mic to add more.':'Tap the mic and talk, or type.'),m?'warn':'')}}));
       mic.addEventListener('click',()=>{
         if(dictation.active()){dictation.stop().catch(()=>{});return}
         base=ta.value.trim()?ta.value.replace(/\s*$/,' '):'';
         dictation.start({language:'en-GB'}).catch(e=>{const c=e&&e.code;mic.classList.remove('on');
           if(c==='unavailable'||c==='invalid_argument')dictation.start().catch(()=>setS('Talking isn’t available here. You can still type.','warn'));
-          else if(c==='not_granted')setS('Microphone not allowed here. You can still type.','warn');
+          else if(c==='not_granted')blocked();
           else if(c==='dismissed')setS('Tap the mic to try again.');});
       });
     }
