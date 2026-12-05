@@ -267,6 +267,14 @@ textarea.inp{min-height:70px;resize:vertical}
 .ready-b{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--warn-bg);margin-bottom:14px}
 .ready-b a{flex:1;color:inherit;text-decoration:none;min-width:0}.ready-b b{display:block;color:var(--warn)}.ready-b small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .wz-import.on{border-style:solid;border-color:var(--brand);background:var(--soft)}
+.o-codes{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--warn-bg);font-size:13.5px;margin:0 0 12px}.o-codes span{flex:1}.o-codes .btn{flex:none}
+.code.none{opacity:.55;font-style:italic}
+.tb-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}.tb-map .fld{margin:0}
+.tb-prev td,.tb-prev th{font-size:12.5px;padding:5px 8px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.ld-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}.ld-sum>div{background:var(--soft);border-radius:12px;padding:12px}.ld-sum b{display:block;font-size:26px}.ld-sum small{color:var(--muted)}
+.gl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.gl>div:first-child{flex:1;min-width:0}.gl b{display:block;font-size:14px}.gl small{color:var(--muted);font-size:12.5px}
+.gl .chip{cursor:pointer;flex:none;min-width:86px;text-align:center}.gl .step{flex:none}
+.gl-sum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px;font-size:13px}
 .tcell.ok{background:var(--pass-bg);border-color:transparent;color:var(--pass)}.tcell.soon{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
 .tcell.expired{background:var(--fail-bg);border-color:var(--fail-line);color:var(--fail)}.tcell.missing{color:var(--muted);border-style:dashed}.tcell.missing.req{color:var(--warn)}
 .plan-doc h3{font-size:16px;margin:22px 0 8px}.plan-doc h3:first-child{margin-top:0}.plan-doc p{line-height:1.55}
@@ -853,9 +861,9 @@ const DAY_STEPS=[['amBy','Fridge & freezer temps'],['deliveryBy','Deliveries che
 function planDay(open,close){const o=s2m(open),c=s2m(close)<o?1439:s2m(close);
   return{openAt:m2s(o),closeAt:m2s(c),amBy:m2s(o+60),openBy:m2s(o+60),deliveryBy:m2s(o+150),cleanBy:m2s(Math.max(o+420,s2m('14:30'))),pmBy:m2s(Math.max(o+600,s2m('17:00'))),closeBy:m2s(c+30)}}
 /* ---- kitchen set-up files: the organisation of a kitchen, without records, staff or the site name ---- */
-const SETUP_KEYS=['backup','dishes','courses','type','accent','probeName','modules','lists','schedule','units','grillItems','services','saladItems','saladTimes','waste','rotis','checklists'];
+const SETUP_KEYS=['backup','orders','dishes','courses','type','accent','probeName','modules','lists','schedule','units','grillItems','services','saladItems','saladTimes','waste','rotis','checklists'];
 function setupFile(){const S=state.settings;
-  return JSON.stringify({kc:'kitchen-setup',v:1,made:new Date().toISOString(),from:S.site,settings:Object.fromEntries(SETUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,S[k]])),suppliers:state.suppliers,stock:state.stock.map(k=>({...k,onHand:0}))},null,1)}
+  return JSON.stringify({kc:'kitchen-setup',v:1,made:new Date().toISOString(),from:S.site,settings:Object.fromEntries(SETUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,S[k]])),suppliers:state.suppliers.map(({account,codesAt,...s})=>s),stock:state.stock.map(k=>({...k,onHand:0}))},null,1)}
 function readSetup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
   i.onchange=async()=>{const f=i.files[0];if(!f)return res(null);
     try{res(checkSetup(JSON.parse(await f.text())))}
@@ -875,6 +883,7 @@ async function setupLink(){const base=/^https?:$/.test(location.protocol)&&!EMBE
 // a set-up file comes from outside the app: keep only values the app can show safely
 function cleanSetup(j){const J=j.settings,tm=/^\d\d:\d\d$/;
   if(J.backup){const b=J.backup;J.backup={url:/^https:\/\/[^\s"'<>]+$/.test(b.url||'')?b.url:'',key:String(b.key||'').slice(0,80),every:b.every==='hour'?'hour':'day'}}
+  if(J.orders){const o=J.orders;J.orders={url:/^https:\/\/[^\s"'<>]+$/.test(o.url||'')?o.url:'',key:String(o.key||'').slice(0,80)}}
   if(J.accent&&!/^#[0-9a-f]{6}$/i.test(J.accent))delete J.accent;if(J.type&&!TEMPLATES[J.type])delete J.type;
   if(J.schedule)J.schedule=Object.fromEntries(Object.entries(J.schedule).filter(([k,v])=>DAY_STEPS.some(s=>s[0]===k)||k==="openAt"||k==="closeAt").filter(([k,v])=>tm.test(v)));
   if(J.saladTimes&&!Object.values(J.saladTimes).every(v=>tm.test(v)))delete J.saladTimes;
@@ -952,7 +961,7 @@ function defaults(){
       sound:true,type:'pub',accent:'#1b6a4d',probeName:'Grill probes',
       modules:{grill:true,rotis:true,salad:true,cooling:true,order:true,bar:true},
       lists:{opening:true,cleaning:true,closing:true},
-      backup:{url:'',key:'',every:'day'},
+      backup:{url:'',key:'',every:'day'},orders:{url:'',key:''},
       haccp:{owner:''},
       // training courses: months = how long a course lasts (0 = never runs out)
       courses:[{id:'l2',name:'Level 2 Food Hygiene',months:36,required:true},{id:'alg',name:'Allergen awareness',months:12,required:true},
@@ -995,7 +1004,7 @@ function defaults(){
 let state,firstRun=false;
 function migrate(s){
   const d=defaults().settings,S=s.settings;
-  if(!S.waste)S.waste=d.waste;if(!S.modules)S.modules={...d.modules};if(!S.lists)S.lists={...d.lists};if(!S.backup)S.backup={...d.backup};if(!S.dishes)S.dishes=d.dishes;if(!S.courses)S.courses=d.courses;if(!S.haccp)S.haccp={...d.haccp};if(!S.schedule.deliveryBy)S.schedule.deliveryBy='10:30';if(!S.accent)S.accent=d.accent;if(!S.probeName)S.probeName=d.probeName;if(!S.type)S.type='pub';
+  if(!S.waste)S.waste=d.waste;if(!S.modules)S.modules={...d.modules};if(!S.lists)S.lists={...d.lists};if(!S.backup)S.backup={...d.backup};if(!S.orders)S.orders={...d.orders};if(!S.dishes)S.dishes=d.dishes;if(!S.courses)S.courses=d.courses;if(!S.haccp)S.haccp={...d.haccp};if(!S.schedule.deliveryBy)S.schedule.deliveryBy='10:30';if(!S.accent)S.accent=d.accent;if(!S.probeName)S.probeName=d.probeName;if(!S.type)S.type='pub';
   if(!s.cooling)s.cooling=[];if(!s.chainV)sealAll(s);
 }
 /* ================= storage =================
@@ -1326,10 +1335,10 @@ function describeKind(r){
     case 'salad':return [KIND.salad,`${r.item} · ${r.slot} check`,fmtT(r.temp)];
     case 'rotis':return [KIND.rotis,`Spit ${r.spit} · ${EV[r.event]}${r.qty?` · ${r.qty} birds`:''}`,r.temp!=null?fmtT(r.temp):''];
     case 'checklist':return [KIND.checklist,CHECKLISTS[r.list].name+(r.fails?` · ${r.fails} issue${r.fails>1?'s':''}`:''),`${r.items.filter(i=>i.ok).length}/${r.items.length}`];
-    case 'goodsin':return [KIND.goodsin,`${r.supplier} · ${OUT[r.outcome]}`,[r.chilled!=null?'C '+fmtT(r.chilled):'',r.frozen!=null?'F '+fmtT(r.frozen):''].filter(Boolean).join(' · ')];
+    case 'goodsin':return [KIND.goodsin,`${r.supplier} · ${OUT[r.outcome]}${r.lines?` · ${r.lines.length} lines${(n=>n?`, ${n} not right`:'')(r.lines.filter(l=>l.status!=='ok').length)}`:''}`,[r.chilled!=null?'C '+fmtT(r.chilled):'',r.frozen!=null?'F '+fmtT(r.frozen):''].filter(Boolean).join(' · ')];
     case 'label':return [KIND.label,`${r.item} · use by ${fmtDate(r.useBy)}`,''];
     case 'calibration':return [KIND.calibration,`${r.probe} · ice / boiling`,`${fmtT(r.ice)} / ${fmtT(r.boil)}`];
-    case 'order':return [KIND.order,`${r.supplier} · ${r.lines.length} lines · delivery ${fmtDate(r.deliveryTs)}`,''];
+    case 'order':return [KIND.order,`${r.supplier} · ${r.lines.length} lines · delivery ${fmtDate(r.deliveryTs)}${r.sentVia==='receiver'?` · sent${r.orderRef?' as '+r.orderRef:''}${r.confirmed===false?' (not confirmed)':''}`:''}`,''];
     case 'training':return [KIND.training,`${r.person} · ${r.courseName}`,r.expires?'to '+fmtDate(r.expires):'done '+fmtDate(r.done)];
     case 'allergen':return [KIND.allergen,`${r.dish} · ${r.removed?'removed from the menu':r.allergens.length?r.allergens.join(', '):'no allergens'}`,''];
     case 'review':return [KIND.review,`Food safety plan reviewed · responsible: ${r.owner||'—'}`,''];
@@ -1655,17 +1664,18 @@ V.order=()=>{
     :`<span class="pill later">Next order day: ${dayName(P.orderDay)}</span>`;
   const row=k=>{const q=qtyOf(k),sug=Math.max(0,k.par-k.onHand),edited=state.orderQty&&state.orderQty[k.id]!=null&&state.orderQty[k.id]!==sug;
     return `<div class="oi ${q>0?'on':''}" data-name="${esc(searchKey(k))}" ${stockMatch(k,ui.orderQ)?'':'hidden'}>
-      <button class="oi-n" data-act="stockAdd" data-id="${k.id}" title="Edit item"><b>${esc(k.name)}</b><small>${k.code?`<span class="code">${esc(k.code)}</span>`:'<span class="code none">No code</span>'} ${esc(k.unit)} · par ${k.par}</small></button>
+      <button class="oi-n" data-act="stockAdd" data-id="${k.id}" title="Edit item"><b>${esc(k.name)}</b><small>${k.code?`<span class="code">${esc(k.code)}</span>`:'<span class="code none">No code</span>'} ${esc(k.unit)}${k.price!=null?` · ${money(k.price)}`:''} · par ${k.par}</small></button>
       <div class="oi-c"><small>On hand</small><div class="step"><button data-act="ohStep" data-id="${k.id}" data-d="-1" aria-label="Less on hand">−</button><output>${k.onHand}</output><button data-act="ohStep" data-id="${k.id}" data-d="1" aria-label="More on hand">+</button></div></div>
       <div class="oi-c"><small>Order${edited?' · edited':''}</small><div class="step strong"><button data-act="oqStep" data-id="${k.id}" data-d="-1" aria-label="Order fewer">−</button><output>${q}</output><button data-act="oqStep" data-id="${k.id}" data-d="1" aria-label="Order more">+</button></div></div></div>`};
   return `<header class="page-h"><div><h1>${esc(s.name)} order</h1><p class="muted">For <b>${dayName(P.forTs)}’s</b> delivery (${dayShort(P.forTs)}) · cut-off ${s.cutoff} ${P.isOrderDay?'today':'on '+dayName(P.orderDay)}</p></div><div class="h-actions">${status}</div></header>
   <div class="o-how">Deliveries ${s.days.map(d=>DOTS[d][0]).join(', ')}. On each delivery day, count what’s left and order everything for the next delivery. Suggested amounts top you back up to par.</div>
+  ${(()=>{const nc=items.filter(k=>!k.code).length;return nc?`<div class="o-codes"><span><b>${nc} of ${items.length} items have no product code.</b> Load ${esc(poss(s.name))} product list (an order guide, a past invoice or an export from their website) and KC fills the codes in.</span><button class="btn sm" data-act="loadCodes">Load product codes</button></div>`:''})()}
   <div class="o-tools"><input class="inp search" type="search" placeholder="Search by name or product code" value="${esc(ui.orderQ||'')}" data-filter="order" aria-label="Search by name or product code" autocomplete="off">
     <div class="ocats"><button data-act="orderCat" data-v="all" class="${cat==='all'?'on':''}">All <span>${lines.length}</span></button>${cats.map(c=>{const n=items.filter(k=>k.cat===c&&qtyOf(k)>0).length;return `<button data-act="orderCat" data-v="${esc(c)}" class="${cat===c?'on':''}">${esc(c)}${n?` <span>${n}</span>`:''}</button>`}).join('')}</div></div>
   ${cats.filter(c=>cat==='all'||c===cat||ui.orderQ).map(c=>`<section class="ogroup" ${items.some(k=>k.cat===c&&stockMatch(k,ui.orderQ))?'':'hidden'}><h2>${esc(c)}</h2><div class="olist">${items.filter(k=>k.cat===c).map(row).join('')}</div></section>`).join('')}
   <p class="empty" id="noMatch" ${ui.orderQ&&!items.some(k=>stockMatch(k,ui.orderQ))?'':'hidden'}>Nothing matches “<span>${esc(ui.orderQ||'')}</span>”. Check the code, or add it as a new item.</p>
-  <button class="btn ghost" data-act="stockAdd" style="margin:4px 0 18px">+ Add an item</button>
-  <div class="orderbar"><div><b>${lines.length} item${lines.length===1?'':'s'} to order</b><small>${new Set(lines.map(k=>k.cat)).size} categories · for ${dayName(P.forTs)}</small></div>
+  <div class="row" style="margin:4px 0 18px;gap:8px"><button class="btn ghost" data-act="stockAdd">+ Add an item</button><button class="btn ghost" data-act="loadCodes">Load ${esc(poss(s.name))} product codes</button></div>
+  <div class="orderbar"><div><b>${lines.length} item${lines.length===1?'':'s'} to order${(()=>{const t=orderTotal(lines.map(k=>({price:k.price??null,qty:qtyOf(k)})));return t?` · about ${money(t)}`:''})()}</b><small>${new Set(lines.map(k=>k.cat)).size} categories · for ${dayName(P.forTs)}</small></div>
     <div class="h-actions"><button class="btn" data-act="resetCounts">Reset to suggestions</button><button class="btn primary" data-act="buildOrder" ${lines.length?'':'disabled'}>Review & send</button></div></div>
   <section class="card" style="margin-top:18px"><div class="card-h"><h2>Recent orders</h2></div>${feed(lastOf(r=>r.kind==='order',6).reverse())}</section>`;
 };
@@ -1684,6 +1694,7 @@ V.deliveries=(tab='in')=>{
   <div class="grid2"><section class="card">
     <div class="row"><label class="fld"><span>Supplier</span><select class="inp" data-bind="gi.supplier">${state.suppliers.map(s=>`<option ${s.name===sup?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
     <label class="fld"><span>Invoice / delivery note</span><input class="inp" data-bind="gi.ref" value="${esc(g.ref||'')}" placeholder="e.g. INV-48213"></label></div>
+    ${giLinesView(sup)}
     ${rb('chilled-in','Chilled item temperature',g.chilled)}${rb('frozen-in','Frozen item temperature',g.frozen)}
     <div class="fld" style="margin-top:6px"><span>Delivery checks <button type="button" class="btn sm" data-act="giAllOk" style="margin-left:8px">All OK</button></span>
     ${[['pack','Packaging intact and clean'],['date','Dates OK with enough shelf life'],['van','Van clean and temperature-controlled'],['qty','Items and quantities match the order'],['sep','Raw and ready-to-eat food kept apart']].map(([k,t])=>`<label class="toggle"><input type="checkbox" data-gc="${k}" ${g.checks?.[k]===true?'checked':''}>${t}</label>`).join('')}</div>
@@ -1901,6 +1912,8 @@ function readiness(){
   add('Allergens',(S.dishes||[]).length>0,(S.dishes||[]).length?`${S.dishes.length} dishes on the matrix`:'Add the dishes on your menu and their allergens',go('#safety/allergens','Open'));
   let miss=0,out=0,soon=0;for(const p of S.staff)for(const c of S.courses||[]){const t=trainStatus(p,c).s;if(t==='expired')out++;else if(t==='soon')soon++;else if(t==='missing'&&c.required)miss++}
   add('Staff training',out||miss?false:soon?'warn':true,out||miss||soon?[out&&`${out} ran out`,miss&&`${miss} required course${miss>1?'s':''} not recorded`,soon&&`${soon} run${soon>1?'':'s'} out within 30 days`].filter(Boolean).join(' · '):'Everyone is in date',go('#safety/training','Open'));
+  if(mod('order')&&state.suppliers[0]){const s0=state.suppliers[0],its=state.stock.filter(k=>k.sup===s0.id),nc=its.filter(k=>!k.code).length;
+    add('Ordering',nc?'warn':true,`${its.length-nc} of ${its.length} items have product codes · ${S.orders?.url?'orders go to '+esc(new URL(S.orders.url).host):'no order address, so orders are copied or downloaded'}${s0.account?'':' · no account number'}`,nc?go('#order','Load codes'):!S.orders?.url?go('#settings/orders','Set up'):null,true)}
   if(BT.ok)add('Bluetooth probe',BT.live()?true:null,BT.live()?`${esc(BT.name)} connected`:'Optional: connect one from the temperature keypad',null,true);
   const need=it.filter(x=>!x.optional);
   return{items:it,ready:need.filter(x=>x.ok===true).length,total:need.length,left:need.filter(x=>x.ok!==true)}}
@@ -2003,7 +2016,12 @@ V.settings=()=>{
   </div><div>
     <section class="card"><div class="card-h"><h2>Suppliers</h2><button class="btn sm" data-act="supAdd">+ Add supplier</button></div>
       ${state.suppliers.map(s=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row" style="align-items:center"><input class="inp" data-set="sup.${s.id}.name" value="${esc(s.name)}"><label style="display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0"><small>Cut-off</small><input class="inp" type="time" style="width:auto" data-set="sup.${s.id}.cutoff" value="${s.cutoff}"></label><button class="btn sm" style="flex:0;min-width:0" data-act="supDel" data-id="${s.id}" aria-label="Remove">✕</button></div>
-        <div class="picks">${[1,2,3,4,5,6,0].map(d=>`<button data-act="supDay" data-id="${s.id}" data-v="${d}" class="${s.days.includes(d)?'on':''}">${DOTS[d][0]}</button>`).join('')}</div></div>`).join('')}</section>
+        <div class="picks">${[1,2,3,4,5,6,0].map(d=>`<button data-act="supDay" data-id="${s.id}" data-v="${d}" class="${s.days.includes(d)?'on':''}">${DOTS[d][0]}</button>`).join('')}</div>
+        <label class="fld" style="margin:8px 0 0"><span>This site's account number with ${esc(s.name)}</span><input class="inp" data-set="sup.${s.id}.account" value="${esc(s.account||'')}" placeholder="On your invoices" autocomplete="off" style="max-width:260px"></label></div>`).join('')}</section>
+    ${mod('order')?(()=>{const O=S.orders||{};return`<section class="card" id="sec-orders"><div class="card-h"><h2>Sending orders</h2>${O.url?'<span class="pill done">On</span>':''}</div>
+      <p class="muted" style="margin:-4px 0 12px;font-size:13.5px">With an order address, <b>Send order</b> on the Order page sends the order straight to your company: its purchasing system, its EDI provider, or a simple flow that emails the supplier. Each order carries the site, account number, delivery date, product codes and quantities. Without one, orders can be copied as text or downloaded as a file. <a href="https://github.com/Ennyw/kc-kitchen-check/blob/main/docs/ordering.md" target="_blank" rel="noopener">How ordering works</a></p>
+      <label class="fld"><span>Order address</span><input class="inp" data-set="orders.url" value="${esc(O.url||'')}" placeholder="https://… (from head office)" inputmode="url" autocomplete="off"></label>
+      <label class="fld"><span>Order key (if your order address uses one)</span><input class="inp" data-set="orders.key" value="${esc(O.key||'')}" autocomplete="off" style="max-width:260px"></label></section>`})():''}
     <section class="card"><div class="card-h"><h2>Fridges & freezers</h2><button class="btn sm" data-act="unitAdd">+ Add unit</button></div>
       ${S.units.map(u=>`<div class="row" style="align-items:center;margin-bottom:8px"><input class="inp" data-set="unit.${u.id}.name" value="${esc(u.name)}"><select class="inp" data-set="unit.${u.id}.type" style="max-width:180px">${Object.entries(UTYPE).map(([k,v])=>`<option value="${k}" ${u.type===k?'selected':''}>${v}</option>`).join('')}</select><button class="btn sm" style="flex:0;min-width:0" data-act="unitDel" data-id="${u.id}" aria-label="Remove">✕</button></div>`).join('')}</section>
     <section class="card"><div class="card-h"><h2>Checklists</h2>${S.checklists?'<button class="btn sm" data-act="clReset">Back to built-in lists</button>':''}</div>
@@ -2035,7 +2053,7 @@ A.addAction=async d=>{
   const c=await askChoice({title:`${desc} · ${v}`,sub:`Logged ${fmtTime(r.ts)} by ${first(r.user)}. What was done about it?`,options:opts,cancel:'Cancel'});
   if(!c)return;r.action=[...c.choices,c.note].filter(Boolean).join(' · ');r.actionBy=state.user;r.actionTs=Date.now();save();render();toast('Corrective action recorded');
 };
-A.giPick=d=>{ui.gi.supplier=d.v;render();$('select[data-bind="gi.supplier"]')?.scrollIntoView({behavior:'smooth',block:'center'})};
+A.giPick=d=>{ui.gi.supplier=d.v;const o=giOrder(d.v);if(o&&!ui.gi.lines)ui.gi.lines=o.lines.map(l=>({code:l.code||'',name:l.name,ordered:l.qty,noted:null,got:l.qty}));render();$('select[data-bind="gi.supplier"]')?.scrollIntoView({behavior:'smooth',block:'center'})};
 A.giMissed=async d=>{
   const c=await askChoice({title:`${d.v}: didn't arrive?`,sub:'This closes today’s delivery check and is kept in the records.',options:['Supplier told us it is late','No contact from supplier','Cancelled the order','Arrived at another site'],multi:false,confirm:'Mark as not arrived',cancel:'Cancel'});
   if(!c)return;addRec({kind:'goodsin',supplier:d.v,outcome:'missed',note:[c.choices[0],c.note].filter(Boolean).join(' · '),result:'info'});render();toast(`${d.v} marked as not arrived`);
@@ -2168,32 +2186,155 @@ A.giSave=async d=>{
   const g=ui.gi,checks={};$$('[data-gc]').forEach(x=>checks[x.dataset.gc]=x.checked);
   const outcome=d.v,tempRes=[g.chilled!=null?judge('chilled-in',g.chilled):null,g.frozen!=null?judge('frozen-in',g.frozen):null].filter(Boolean);
   if(g.chilled==null&&g.frozen==null){toast('Probe at least one chilled or frozen item first','warn');return}
+  const L=g.lines,bad=L?L.filter(l=>lineStatus(l)!=='ok'):[];
+  if(L)checks.qty=!bad.length; // the line-by-line check answers "items and quantities match"
+  if(outcome==='accepted'&&bad.length){toast(`${bad.length} line${bad.length>1?'s are':' is'} not right. Choose "Accept with issues" or "Reject".`,'warn');return}
   const badChecks=Object.values(checks).some(v=>!v);
   if(outcome==='accepted'&&tempRes.includes('fail')){toast('A temperature failed. Choose "Accept with issues" or "Reject".','warn');return}
   if(outcome==='accepted'&&badChecks){toast('Tick each delivery check you have done, or tap All OK. If one is not OK, choose "Accept with issues".','warn');return}
   let action='';
   if(outcome!=='accepted'){const c=await askChoice({title:outcome==='rejected'?'Rejecting delivery':'Accepting with issues',sub:'Record what was done.',options:ACTIONS.goods});action=c?[...c.choices,c.note].filter(Boolean).join(' · '):''}
   const result=outcome==='rejected'?'fail':outcome==='issues'||tempRes.includes('warn')?'warn':'pass';
-  addRec({kind:'goodsin',supplier:g.supplier||state.suppliers[0].name,ref:g.ref||'',chilled:g.chilled,frozen:g.frozen,checks,outcome,note:g.note||'',action,result});
-  ui.gi={};toast(`Delivery ${OUT[outcome].toLowerCase()}`,result==='pass'?'':result);render();
+  const supName=g.supplier||state.suppliers[0].name,lines=L?L.map(l=>({code:l.code||'',name:l.name,ordered:l.ordered,got:l.got,status:lineStatus(l)})):undefined;
+  const note=[g.note||'',bad.length?bad.map(l=>`${GL[lineStatus(l)].t}: ${l.name} (${lineStatus(l)==='extra'?l.got:`${l.got} of ${l.ordered??l.noted??l.got}`})`).join('; '):''].filter(Boolean).join(' · ');
+  addRec({kind:'goodsin',supplier:supName,ref:g.ref||'',chilled:g.chilled,frozen:g.frozen,checks,outcome,note,action,result,...(lines?{lines}:{})});
+  // what arrived goes into stock on hand, so the next order starts from the right numbers
+  let n=0;if(lines&&outcome!=='rejected'){const sup=state.suppliers.find(s=>s.name===supName),its=state.stock.filter(k=>!sup||k.sup===sup.id);
+    for(const l of lines){if(!l.got||l.status==='damaged'||l.status==='sub')continue;const k=(l.code&&its.find(k=>k.code&&normCode(k.code)===normCode(l.code)))||its.find(k=>normName(k.name)===normName(l.name));if(k){k.onHand+=l.got;n++}}
+    if(n)save()}
+  ui.gi={};toast(`Delivery ${OUT[outcome].toLowerCase()}${n?` · stock updated for ${n} item${n>1?'s':''}`:''}`,result==='pass'?'':result);render();
 };
+/* ---- line-by-line delivery check: against the order, the delivery note, or both ---- */
+const GL={ok:{t:'OK',c:'pass'},short:{t:'Short',c:'warn'},missing:{t:'Missing',c:'fail'},over:{t:'Too many',c:'warn'},extra:{t:'Not ordered',c:'warn'},damaged:{t:'Damaged',c:'fail'},sub:{t:'Substituted',c:'warn'}};
+function lineStatus(l){if(l.flag)return l.flag;if(l.ordered===0)return'extra';const exp=l.ordered??l.noted??l.got;return l.got===0&&exp>0?'missing':l.got<exp?'short':l.got>exp?'over':'ok'}
+const giOrder=sup=>expectedToday().find(x=>x.o.supplier===sup&&!x.g)?.o||null;
+function giLinesView(sup){const L=ui.gi.lines,o=giOrder(sup);
+  if(!L)return `<div class="fld"><span>What came</span><div class="row" style="gap:8px;flex-wrap:wrap">${o?`<button type="button" class="btn sm" data-act="giFromOrder">Check against the order (${o.lines.length} lines)</button>`:''}<button type="button" class="btn sm" data-act="giNote">Load the delivery note</button></div>
+    <small class="muted" style="display:block;margin-top:6px;font-size:12.5px">Optional. Tick off each line so shortages and damaged items go on the record, and stock on hand updates itself.</small></div>`;
+  const c={};L.forEach(l=>{const s=lineStatus(l);c[s]=(c[s]||0)+1});
+  return `<div class="fld"><span>What came <button type="button" class="btn sm" data-act="giAllCame" style="margin-left:8px">All arrived</button><button type="button" class="btn sm" data-act="giLinesClear" style="margin-left:6px">Remove</button></span>
+    <div class="gl-sum">${Object.entries(c).map(([s,n])=>`<span class="chip ${GL[s].c}">${n} ${GL[s].t.toLowerCase()}</span>`).join('')}<small class="muted">Tap a status to mark an item damaged or substituted</small></div>
+    ${L.map((l,i)=>{const s=lineStatus(l);return `<div class="gl"><div><b>${esc(l.name)}</b><small>${l.code?`<span class="code">${esc(l.code)}</span> `:''}${[l.ordered!=null?`ordered ${l.ordered}`:'',l.noted!=null?`on note ${l.noted}`:''].filter(Boolean).join(' · ')}</small></div>
+      <div class="step"><button type="button" data-act="glStep" data-i="${i}" data-d="-1" aria-label="One fewer">−</button><output>${l.got}</output><button type="button" data-act="glStep" data-i="${i}" data-d="1" aria-label="One more">+</button></div>
+      <button type="button" class="chip ${GL[s].c}" data-act="glFlag" data-i="${i}">${GL[s].t}</button></div>`}).join('')}</div>`}
+const giSup=()=>ui.gi.supplier||($('select[data-bind="gi.supplier"]')?.value)||state.suppliers[0]?.name;
+A.giFromOrder=()=>{const sup=giSup(),o=giOrder(sup);if(!o)return;ui.gi.supplier=sup;ui.gi.lines=o.lines.map(l=>({code:l.code||'',name:l.name,ordered:l.qty,noted:null,got:l.qty}));render()};
+A.giNote=async()=>{const sup=giSup(),rows=await askTable({title:'Load the delivery note',sub:`${sup}: the lines on the delivery note or invoice`,ok:'Check these',
+    hint:'Paste the delivery note lines here, from the supplier’s website or email',fields:[['code','Product code'],['name','Description',true],['got','Quantity delivered',true]]});
+  if(!rows||!rows.length)return;ui.gi.supplier=sup;
+  const o=giOrder(sup),base=ui.gi.lines||(o?o.lines.map(l=>({code:l.code||'',name:l.name,ordered:l.qty,noted:null,got:l.qty})):[]),seen=new Set();
+  for(const r of rows.slice(0,400)){const q=Math.max(0,Math.round(numOf(r.got)||0)),code=String(r.code||'').slice(0,30),name=String(r.name||'').slice(0,80)||code;
+    const l=base.find(l=>!seen.has(l)&&(code&&l.code&&normCode(l.code)===normCode(code)||normName(l.name)===normName(name)));
+    if(l){l.noted=(seen.has(l)?l.noted:0)+q;l.got=l.noted;seen.add(l)}else{const n={code,name,ordered:o?0:null,noted:q,got:q};base.push(n);seen.add(n)}}
+  // order lines the note doesn't mention weren't sent
+  if(o)base.forEach(l=>{if(!seen.has(l)&&l.ordered>0){l.noted=0;l.got=0}});
+  ui.gi.lines=base;render();const miss=base.filter(l=>lineStatus(l)!=='ok').length;toast(miss?`${miss} line${miss>1?'s':''} differ from the order`:'Everything on the note matches the order',miss?'warn':'')};
+A.glStep=d=>{const l=ui.gi.lines?.[+d.i];if(!l)return;l.got=Math.max(0,l.got+(+d.d));render()};
+A.glFlag=d=>{const l=ui.gi.lines?.[+d.i];if(!l)return;l.flag=!l.flag?'damaged':l.flag==='damaged'?'sub':undefined;render()};
+A.giAllCame=()=>{(ui.gi.lines||[]).forEach(l=>{l.got=l.ordered||l.noted||l.got;l.flag=undefined});render()};
+A.giLinesClear=()=>{delete ui.gi.lines;render()};
 A.resetCounts=()=>{state.orderQty={};save();render();toast('Order reset to suggested amounts.')};
 A.buildOrder=()=>{
-  const P=orderPlan(),s=P.s,items=state.stock.filter(k=>k.sup===s.id);
-  const groups=catsOf(s).map(c=>({c,lines:items.filter(k=>k.cat===c).map(k=>({name:k.name,code:k.code||'',unit:k.unit,cat:c,qty:qtyOf(k)})).filter(l=>l.qty>0)})).filter(g=>g.lines.length);
+  const P=orderPlan(),s=P.s,items=state.stock.filter(k=>k.sup===s.id),O=state.settings.orders||{};
+  const groups=catsOf(s).map(c=>({c,lines:items.filter(k=>k.cat===c).map(k=>({name:k.name,code:k.code||'',unit:k.unit,cat:c,qty:qtyOf(k),price:k.price??null})).filter(l=>l.qty>0)})).filter(g=>g.lines.length);
   if(!groups.length)return toast('Nothing to order. Everything is at par.');
-  const n=sum(groups.map(g=>g.lines.length));
-  const text=`${s.name.toUpperCase()} ORDER · ${state.site}\nFor delivery ${dayShort(P.forTs)}\n\n`+groups.map(g=>g.c.toUpperCase()+'\n'+g.lines.map(l=>`  ${l.code?l.code.padEnd(8)+' ':''}${l.qty} x ${l.name} (${l.unit})`).join('\n')).join('\n\n');
-  modal(`${mh('Review order',`${esc(s.name)} · ${n} items · for ${dayShort(P.forTs)}`)}
-    <div class="orev">${groups.map(g=>`<div class="orev-g"><h3>${esc(g.c)}<small>${g.lines.length}</small></h3>${g.lines.map(l=>`<div class="orev-l"><span>${l.code?`<span class="code">${esc(l.code)}</span> `:''}${esc(l.name)} <small>${esc(l.unit)}</small></span><b>${l.qty}</b></div>`).join('')}</div>`).join('')}</div>
-    ${P.sent?`<p class="muted" style="margin:10px 0 0">An order was already sent today at ${fmtTime(P.sent.ts)}. Sending again logs a second order.</p>`:''}
-    <div class="mf"><button class="btn" data-k="copy">Copy as text</button><button class="btn primary" data-k="send">Mark as sent</button></div>`,el=>{
-    el.addEventListener('click',async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
+  const lines=groups.flatMap(g=>g.lines),n=lines.length,noCode=lines.filter(l=>!l.code).length,total=orderTotal(lines);
+  const text=`${s.name.toUpperCase()} ORDER · ${state.settings.site}${s.account?` · account ${s.account}`:''}\nFor delivery ${dayShort(P.forTs)}\n\n`+groups.map(g=>g.c.toUpperCase()+'\n'+g.lines.map(l=>`  ${l.code?l.code.padEnd(8)+' ':''}${l.qty} x ${l.name} (${l.unit})`).join('\n')).join('\n\n');
+  const log=(extra={})=>{const r=addRec({kind:'order',supplier:s.name,deliveryTs:P.forTs+7*HOUR,lines,result:'info',...extra});state.orderQty={};save();return r};
+  modal(`${mh('Review order',`${esc(s.name)} · ${n} items${total?` · about ${money(total)}`:''} · for ${dayShort(P.forTs)}`)}
+    <div class="orev">${groups.map(g=>`<div class="orev-g"><h3>${esc(g.c)}<small>${g.lines.length}</small></h3>${g.lines.map(l=>`<div class="orev-l"><span>${l.code?`<span class="code">${esc(l.code)}</span> `:'<span class="code none">No code</span> '}${esc(l.name)} <small>${esc(l.unit)}</small></span><b>${l.qty}</b></div>`).join('')}</div>`).join('')}</div>
+    ${noCode?`<p class="muted" style="margin:10px 0 0;color:var(--warn)">${noCode} line${noCode>1?'s have':' has'} no product code. ${O.url?'The order address may not be able to match '+(noCode>1?'them':'it')+'. ':''}Load your supplier's product list on the Order page to fill codes in.</p>`:''}
+    ${P.sent?`<p class="muted" style="margin:10px 0 0">An order was already sent today at ${fmtTime(P.sent.ts)}. Sending again makes a second order.</p>`:''}
+    <div class="mf"><button class="btn" data-k="copy">Copy as text</button><button class="btn" data-k="csv">Download file</button>
+      ${O.url?`<button class="btn" data-k="manual">Mark as sent</button><button class="btn primary" data-k="post">Send order</button>`:`<button class="btn primary" data-k="send">Mark as sent</button>`}</div>`,el=>{
+    el.addEventListener('click',async e=>{const b=e.target.closest('[data-k]'),k=b?.dataset.k;if(!k)return;
       if(k==='cancel')closeModal();
       if(k==='copy'){try{await navigator.clipboard.writeText(text);toast(`Order copied. Paste it into the ${s.name} website or an email.`)}catch(_){download('order.txt',text,'text/plain')}}
-      if(k==='send'){const r=addRec({kind:'order',supplier:s.name,deliveryTs:P.forTs+7*HOUR,lines:groups.flatMap(g=>g.lines),result:'info'});state.orderQty={};save();closeModal();toast(`Order logged for ${dayName(P.forTs)}'s delivery`,'',{undo:()=>undoRec(r)});render()}});
+      if(k==='csv')download(`order-${normCode(s.name)||'supplier'}-${dayKey(P.forTs)}.csv`,orderCsv(lines,s,P.forTs),'text/csv').then(ok=>{if(ok!==false)toast('Order file saved. Upload it to the supplier or your purchasing system.')});
+      if(k==='send'||k==='manual'){const r=log({sentVia:'manual'});closeModal();toast(`Order logged for ${dayName(P.forTs)}'s delivery`,'',{undo:()=>undoRec(r)});render()}
+      if(k==='post'){if(navigator.onLine===false){toast('No connection. Copy or download the order, or try again when back online.','warn');return}
+        b.disabled=true;b.textContent='Sending…';const ref='KC-'+uid().slice(0,8).toUpperCase(),res=await postOrder({ref,supplier:s,deliveryTs:P.forTs,lines});
+        if(!res.ok){b.disabled=false;b.textContent='Send order';toast(`Not sent: ${res.err}. Copy or download the order instead.`,'fail');return}
+        log({sentVia:'receiver',orderRef:res.ref||ref,confirmed:res.confirmed});closeModal();
+        toast(res.confirmed?`Order sent for ${dayName(P.forTs)}'s delivery`:`Order sent, but the order address didn't confirm it. Check with head office before sending again.`,res.confirmed?'':'warn');render()}});
   },'wide');
 };
+const orderTotal=lines=>{const p=lines.filter(l=>l.price!=null);return p.length?Math.round(sum(p.map(l=>l.price*l.qty))*100)/100:0};
+function orderCsv(lines,s,forTs){const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  return '﻿'+['Product code,Description,Pack,Quantity,Unit price,Account,Delivery date',...lines.map(l=>[l.code,l.name,l.unit,l.qty,l.price??'',s.account||'',dayKey(forTs)].map(q).join(','))].join('\r\n')}
+// the order goes to an address the company owns (its purchasing system, an EDI provider or a Power Automate flow), which passes it to the supplier
+async function postOrder({ref,supplier:s,deliveryTs,lines}){const O=state.settings.orders||{};
+  const body=JSON.stringify({kc:'order',v:1,orderRef:ref,site:state.settings.site,key:O.key||'',supplier:s.name,account:s.account||'',orderDate:dayKey(Date.now()),deliveryDate:dayKey(deliveryTs),sentBy:state.user||'',
+    lines:lines.map(l=>({code:l.code,name:l.name,pack:l.unit,qty:l.qty,price:l.price??null})),total:orderTotal(lines)||null});
+  // sent once only: a second try could make a second order, so an unclear answer is reported, not retried
+  try{const r=await fetch(O.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});
+    if(!r.ok)return{ok:false,err:'the order address answered '+r.status};let j=null;try{j=await r.json()}catch(_){}
+    if(j&&j.ok===false)return{ok:false,err:String(j.error||'the order was refused').slice(0,120)};return{ok:true,confirmed:true,ref:j&&typeof j.ref==='string'?j.ref.slice(0,40):null}}
+  catch(e){return{ok:true,confirmed:false}}}
+
+/* ================= supplier lists: product codes and delivery notes =================
+   read a table pasted from a spreadsheet or a supplier's website, or a CSV file saved from one */
+function parseTable(text){text=String(text||'').replace(/^﻿/,'');const first=text.split(/\r?\n/).find(l=>l.trim())||'';
+  const d=first.includes('\t')?'\t':first.split(';').length>first.split(',').length?';':',',rows=[];let row=[],f='',q=false;
+  const end=()=>{row.push(f);if(row.some(x=>x.trim()))rows.push(row.map(x=>x.trim()));row=[];f=''};
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"'&&!f.trim())q=true;else if(c===d){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;end()}else f+=c}
+  end();return rows.slice(0,5000)}
+const COLS={code:/^(product|item|stock|prod|article|catalogue|cat|supplier)?[\s._-]*(code|no\.?|number|num|ref|sku|id)$|^(code|sku|plu)$/i,name:/desc|name|^product$|^item$|^product details$/i,
+  got:/deliver|despatch|dispatch|shipped|supplied|sent/i,qty:/qty|quant|ordered|^units$/i,price:/price|cost|£|value|amount|net/i,unit:/pack|size|uom|unit|case|weight/i,cat:/categ|dept|department|group|section|range/i};
+function guessCols(head,want){const used=new Set(),m={};
+  for(const k of want){const i=head.findIndex((h,j)=>!used.has(j)&&COLS[k].test(h.trim()));if(i>=0){m[k]=i;used.add(i)}}return m}
+const numOf=v=>{const x=parseFloat(String(v??'').replace(/[£,\s]/g,''));return isFinite(x)?x:null};
+const normName=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+// asks for a table, lets the user check which column is which, and returns the rows as {code,name,…}
+function askTable({title,sub,fields,hint,ok='Use these'}){
+  return new Promise(res=>{let rows=[],head=null,map={};const want=fields.map(f=>f[0]);
+    const done=x=>{closeModal();res(x)};
+    modal(`${mh(title,sub)}
+      <div class="tb-in"><textarea class="inp" id="tbPaste" rows="4" placeholder="${esc(hint||'Paste the list here: copy it from the spreadsheet or the supplier’s website, columns and all')}"></textarea>
+        <div class="row" style="align-items:center;margin-top:8px"><span class="muted" style="font-size:13px;flex:1">Or a CSV file saved from Excel or the supplier’s website.</span><button class="btn sm" data-k="file" style="flex:0 0 auto">Choose a file</button></div></div>
+      <div id="tbMap"></div>
+      <div class="mf"><button class="btn" data-k="cancel">Cancel</button><button class="btn primary" data-k="ok" disabled>${esc(ok)}</button></div>`,el=>{
+      const take=t=>{const all=parseTable(t);if(!all.length){rows=[];draw();return}
+        const g=guessCols(all[0],want),isHead=('code' in g)||('name' in g);head=isHead?all[0]:all[0].map((_,i)=>'Column '+(i+1));rows=isHead?all.slice(1):all;
+        map=isHead?g:{code:0,name:1};if(!isHead&&fields.some(f=>f[0]==='qty'||f[0]==='got'))map[fields.find(f=>f[0]==='got'||f[0]==='qty')[0]]=2;draw()};
+      const out=()=>rows.map(r=>Object.fromEntries(want.filter(k=>map[k]!=null).map(k=>[k,(r[map[k]]||'').trim()]))).filter(r=>(r.code||r.name));
+      const draw=()=>{const m=$('#tbMap',el),okB=$('[data-k=ok]',el),o=out(),need=fields.filter(f=>f[2]).every(f=>map[f[0]]!=null);
+        okB.disabled=!(o.length&&need);okB.textContent=o.length?`${ok} (${o.length})`:ok;
+        if(!rows.length){m.innerHTML='';return}
+        m.innerHTML=`<div class="tb-map">${fields.map(([k,label,req])=>`<label class="fld"><span>${esc(label)}${req?'':' (optional)'}</span><select class="inp" data-col="${k}"><option value="">—</option>${head.map((h,i)=>`<option value="${i}" ${map[k]===i?'selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('')}</select></label>`).join('')}</div>
+          <div class="tblwrap"><table class="tbl tb-prev"><thead><tr>${fields.filter(f=>map[f[0]]!=null).map(f=>`<th>${esc(f[1])}</th>`).join('')}</tr></thead><tbody>${o.slice(0,5).map(r=>`<tr>${fields.filter(f=>map[f[0]]!=null).map(f=>`<td>${esc(r[f[0]]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+          <p class="muted" style="font-size:12.5px;margin:6px 0 0">${o.length} line${o.length===1?'':'s'}${o.length>5?', first 5 shown':''}. If a column is wrong, pick the right one above.</p>`};
+      el.addEventListener('input',e=>{if(e.target.id==='tbPaste')take(e.target.value)});
+      el.addEventListener('change',e=>{const c=e.target.dataset.col;if(c){if(e.target.value==='')delete map[c];else map[c]=+e.target.value;draw()}});
+      el.addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
+        if(k==='cancel')return done(null);
+        if(k==='ok')return done(out());
+        if(k==='file'){const i=document.createElement('input');i.type='file';i.accept='.csv,.tsv,.txt,text/csv,text/plain';
+          i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>5e6){toast('That file is too big for a product list','warn');return}
+            if(/\.xlsx?$/i.test(f.name)){toast('Save it from Excel as CSV first (File › Save As › CSV)','warn');return}
+            const t=await f.text();$('#tbPaste',el).value=t.length>20000?t.slice(0,20000)+'\n…':t;take(t)};i.click()}});
+    },'wide')})}
+A.loadCodes=async()=>{const s=state.suppliers[0];if(!s)return;
+  const rows=await askTable({title:`Load ${poss(s.name)} product list`,sub:'Product codes, and prices if the list has them',ok:'Check the list',
+    fields:[['code','Product code',true],['name','Description',true],['unit','Pack size'],['price','Price per pack'],['cat','Category']]});
+  if(!rows||!rows.length)return;
+  const items=state.stock.filter(k=>k.sup===s.id),byCode=new Map(items.filter(k=>k.code).map(k=>[normCode(k.code),k])),byName=new Map(items.map(k=>[normName(k.name),k]));
+  const seen=new Set(),hits=[],fresh=[];
+  for(const r of rows){const c=String(r.code||'').trim().slice(0,30),n=String(r.name||'').trim().slice(0,80);if(!c||!n||seen.has(normCode(c)))continue;seen.add(normCode(c));
+    const k=byCode.get(normCode(c))||byName.get(normName(n));if(k&&!hits.some(h=>h.k===k))hits.push({k,c,r});else if(!k)fresh.push({c,n,r})}
+  const left=items.filter(k=>!k.code&&!hits.some(h=>h.k===k));
+  modal(`${mh(`${poss(s.name)} product list`,`${seen.size} products read`)}
+    <div class="ld-sum"><div><b>${hits.length}</b><small>on your order sheet: codes${rows.some(r=>r.price)?' and prices':''} filled in</small></div><div><b>${fresh.length}</b><small>not on your order sheet yet</small></div></div>
+    ${fresh.length?`<label class="toggle"><input type="checkbox" id="ldAdd" ${fresh.length<=150?'checked':''}><span>Add the ${fresh.length} others to the order sheet. Their par is 0, so they're only ordered when you add them.</span></label>`:''}
+    ${left.length?`<p class="muted" style="font-size:13px">${left.length} of your items weren't found on the list, so they still have no code: ${left.slice(0,8).map(k=>esc(k.name)).join(', ')}${left.length>8?'…':''}. Tap an item on the Order page to type its code.</p>`:''}
+    <div class="mf"><button class="btn" data-k="cancel">Cancel</button><button class="btn primary" data-k="ok">Save</button></div>`,el=>{
+    el.addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;if(k==='cancel')return closeModal();
+      for(const h of hits){h.k.code=h.c;const p=numOf(h.r.price);if(p!=null&&p>=0&&p<100000)h.k.price=p;if(h.r.unit&&(!h.k.unit||h.k.unit==='each'))h.k.unit=h.r.unit.slice(0,30)}
+      let added=0;if($('#ldAdd',el)?.checked)for(const f of fresh){const p=numOf(f.r.price);
+        state.stock.push({id:'k'+uid(),sup:s.id,name:f.n,code:f.c,cat:String(f.r.cat||'').trim().slice(0,40)||'Other',unit:String(f.r.unit||'each').slice(0,30),par:0,onHand:0,...(p!=null&&p>=0&&p<100000?{price:p}:{})});added++}
+      s.codesAt=Date.now();save();closeModal();render();toast(`Codes saved for ${hits.length} item${hits.length===1?'':'s'}${added?`, ${added} added`:''}`)})})};
 A.clSet=d=>{const a=ui.check[d.l]||(ui.check[d.l]={});const s=a[d.i]||(a[d.i]={});s.ok=d.v==='1';render()};
 A.clAll=d=>{const a=ui.check[d.l]||(ui.check[d.l]={});CHECKLISTS[d.l].items.forEach((_,i)=>{const s=a[i]||(a[i]={});if(s.ok==null)s.ok=true});render()};
 A.clTemp=async d=>{const it=CHECKLISTS[d.l].items[d.i];const t=await askTemp({title:it.t,kind:it.temp});if(t==null)return;const a=ui.check[d.l]||(ui.check[d.l]={});const s=a[d.i]||(a[d.i]={});s.val=t;s.ok=judge(it.temp,t)==='pass';render()};
@@ -2460,6 +2601,7 @@ A.stockAdd=d=>{
 const WASTE_REASONS={
   food:['Out of date','Dropped / spoiled','Over-produced','Returned by guest','Failed temp check','Wrong order','Other'],
   bar:['Spillage','Wrong pour / order','Line clean','Out of date','Breakage','Returned by guest','Other']};
+const poss=n=>n+(/s$/i.test(n)?"'":"'s");
 const money=n=>'£'+(Math.round((+n||0)*100)/100).toFixed(2);
 const wasteItems=area=>{const w=state.settings.waste||(state.settings.waste={food:[],bar:[]});return w[area]||(w[area]=[])};
 const wasteItem=(area,name)=>{const n=String(name||'').trim().toLowerCase();return wasteItems(area).find(w=>w.name.toLowerCase()===n)};
@@ -2792,13 +2934,16 @@ document.addEventListener('change',e=>{
   else if(p.startsWith('grill.')){const [,i,f]=p.split('.');const g=S.grillItems[+i];if(g)g[f]=f==='target'?Math.min(100,Math.max(50,+t.value||75)):(t.value.trim()||g.name);if(f==='target')t.value=g.target}
   else if(p.startsWith('waste.')){const [,a,i,f]=p.split('.');const w=wasteItems(a)[+i];if(w){if(f==='cost'){w.cost=Math.max(0,Math.round((+t.value||0)*100)/100);t.value=w.cost.toFixed(2)}else w[f]=t.value.trim()||w[f]}}
   else if(p.startsWith('service.')){const [,i,f]=p.split('.');if(S.services[+i]&&t.value)S.services[+i][f]=t.value}
-  else if(p.startsWith('sup.')){const [,id,f]=p.split('.');const s=state.suppliers.find(x=>x.id===id);if(s&&t.value.trim())s[f]=t.value.trim()}
+  else if(p.startsWith('sup.')&&!p.endsWith('.account')){const [,id,f]=p.split('.');const s=state.suppliers.find(x=>x.id===id);if(s&&t.value.trim())s[f]=t.value.trim()}
   else if(p.startsWith('unit.')){const [,id,f]=p.split('.');const u=S.units.find(x=>x.id===id);if(u)u[f]=t.value}
   else if(p.startsWith('list.')){(S.lists||(S.lists={}))[p.slice(5)]=t.checked;save();render();toast(t.checked?'Added to the daily checks':'Taken off the daily checks. You can still fill it in from Checks.');return}
   else if(p==='probeName')S.probeName=t.value.trim()||'Service probes';
   else if(p==='accent'){S.accent=t.value;applyTheme();save();render();return}
   else if(p.startsWith('mod.')){(S.modules||(S.modules={}))[p.slice(4)]=t.checked;applyChecklists();save();render();toast('Saved');return}
   else if(p.startsWith('cl.')){(S.checklists||(S.checklists={}))[p.slice(3)]=t.value.split('\n').map(x=>x.trim()).filter(Boolean);for(const k of Object.keys(CHECKLISTS))if(!S.checklists[k])S.checklists[k]=CHECKLISTS[k].items.map(i=>i.t);applyChecklists()}
+  else if(p==='orders.url'){const v=t.value.trim();if(v&&!/^https:\/\/[^\s"'<>]+$/.test(v)){toast('The order address must start with https://','warn');t.value=S.orders.url||'';return}S.orders.url=v;save();render();toast('Saved');return}
+  else if(p==='orders.key'){S.orders.key=t.value.trim().slice(0,80)}
+  else if(/^sup\.[^.]+\.account$/.test(p)){const s=state.suppliers.find(x=>x.id===p.split('.')[1]);if(s)s.account=t.value.trim().slice(0,40)}
   else if(p==='backup.url'){const v=t.value.trim();if(v&&!/^https:\/\/[^\s"'<>]+$/.test(v)){toast('The receiver address must start with https://','warn');t.value=S.backup.url||'';return}S.backup.url=v;state.backupLog={};save();render();return}
   else{const [a,b]=p.split('.');S[a][b]=t.dataset.num?Math.max(1,+t.value||1):t.value}
   save();$('#siteName').textContent=S.site;toast('Saved');

@@ -1,9 +1,11 @@
 # What's new
 
 ## December 2026
+- **Better ordering.** Paste a supplier's product list (order guide, invoice or website export) and KC fills in product codes and prices, matching by code or name. Orders show a running total, carry the site's account number, and can be sent to a company order address (its purchasing system, EDI provider or a simple flow), downloaded as a file, or copied. Each order is sent once and never retried blindly. See [docs/ordering.md](docs/ordering.md).
+- **Check deliveries line by line.** Check it in lists every line from the order, or load the delivery note. KC marks lines short, missing, extra, damaged or substituted, puts them on the record for credit claims, and adds what arrived to stock.
 - **Set up a site from one link.** Settings › Copy a set-up link packs the whole set-up (fridges, checks, suppliers, stock, dishes and allergens, training courses, backup address) into a link. Opening it on a new tablet starts set-up already filled in. Every value in a link or file is checked before it's used.
 - **Site readiness.** A checklist in Settings showing whether storage, the company backup, the food safety plan, allergens, training and the kitchen set-up are ready, each with a button to fix it. Today shows what's left until everything is green.
-- Tests now set up all seven kinds of kitchen with every mix of features, and check set-up links and readiness (17 tests).
+- Tests now set up all seven kinds of kitchen with every mix of features, and check set-up links and readiness (20 tests).
 - **Food safety page.** A HACCP plan written from the kitchen's set-up and signed off by a named owner, with a yearly review (or sooner when the set-up changes). The 14-allergen matrix with a guest finder and print. Staff training with renewal dates, and a warning on Today 30 days before anything runs out.
 - **Bluetooth probes.** Connect a thermometer that uses the standard Bluetooth thermometer service from the temperature keypad. Readings fill in on their own, show when they've settled, and are marked as probe readings in the record.
 - **Head-office sheet and morning summary.** The company receiver now keeps one Google Sheet for every site (daily diary, last send, every record) and emails a summary each morning of which sites need attention, including any that sent nothing.

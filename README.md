@@ -76,8 +76,8 @@ After set-up, a short practice run walks a new chef through a day: the next job,
 | **Cooling** | A 90-minute timer when food goes in to chill. KC reminds you, and records how long it took to reach 8°C. |
 | **Rotisserie** | Spit loading, core temps, hold checks and maximum hold times. Discards count toward wastage. |
 | **Checks** | Opening, cleaning and closing checklists. Edit them line by line, or switch any of them off. |
-| **Goods in** | Delivery temperatures and signed delivery checks, on every delivery day. |
-| **Order** | A suggested order against par levels for each supplier's delivery days. |
+| **Goods in** | Delivery temperatures and signed delivery checks, on every delivery day. Check a delivery line by line against the order or the supplier's delivery note: shorts, missing, damaged and substituted items go on the record, and what arrived goes into stock. |
+| **Order** | A suggested order against par levels for each supplier's delivery days. Load the supplier's product codes and prices by pasting their list, then send the order to the company's purchasing system or EDI provider, or download it as a file. See [docs/ordering.md](docs/ordering.md). |
 | **Wastage** | Food and bar waste with reasons and costs. |
 | **Tell KC** | Say or type what happened, and KC turns it into records. |
 | **Records** | Signed, timed and sealed. Mistakes are voided with a reason, never deleted. Export a day, 30 days or everything as CSV. |
@@ -120,7 +120,7 @@ The built-in limits follow public UK guidance (FSA *Safer Food, Better Business*
 ## Roadmap
 - Sync between tablets at the same site, and a live head-office dashboard ([the plan](docs/plan-multi-site-sync.md))
 - Wireless fridge sensors that log around the clock, through a sensor partner
-- Sending orders straight to suppliers
+- Direct connections to supplier systems, through the company's purchasing or EDI provider
 
 Ideas and bug reports are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 

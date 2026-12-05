@@ -197,6 +197,50 @@ const tests = [
     ok(E('!!document.getElementById("sec-ready")'), 'readiness card missing from Settings');
   }],
 
+  ['Product codes load from a pasted supplier list', async () => {
+    const r = await E(`(async()=>{const its=state.stock.filter(k=>k.sup===state.suppliers[0].id);its.slice(0,3).forEach(k=>{k.code='';delete k.price});
+      const paste='Product Code\\tProduct Description\\tPack Size\\tCase Price £\\n'+its.slice(0,2).map((k,i)=>'88'+i+'001\\t'+k.name.toUpperCase()+'\\t'+k.unit+'\\t'+(10+i)).join('\\n')+'\\n'+its[5].code+'\\tRenamed\\t1kg\\t£3.50\\n444001\\tBrand new\\t2kg\\t8';
+      const p=A.loadCodes();await new Promise(r=>setTimeout(r,30));const ta=document.querySelector('#tbPaste');ta.value=paste;ta.dispatchEvent(new Event('input',{bubbles:true}));
+      await new Promise(r=>setTimeout(r,20));document.querySelector('[data-k=ok]').click();await new Promise(r=>setTimeout(r,30));document.querySelector('[data-k=ok]').click();await p;
+      return{codes:its.slice(0,3).map(k=>k.code),prices:[its[0].price,its[1].price,its[5].price],added:state.stock.filter(k=>k.code==='444001').map(k=>k.par)}})()`);
+    eq(r.codes, ['880001', '881001', ''], 'codes by name; unlisted item left blank');
+    eq(r.prices, [10, 11, 3.5], 'prices, including one matched by code');
+    eq(r.added, [0], 'new product added with par 0');
+    eq(E(`parseTable('a;b;c\\n"x;1";2;3').map(r=>r.length)`), [3, 3], 'semicolon CSV with quotes');
+  }],
+
+  ['An order is sent once, with codes and account, or kept open if refused', async () => {
+    const r = await E(`(async()=>{const real=window.fetch,sent=[];state.settings.orders={url:'https://example.com/o',key:'k'};state.suppliers[0].account='AC1';
+      window.fetch=async(u,o)=>{sent.push(JSON.parse(o.body));return new Response('{"ok":true,"ref":"PO-1"}',{status:200})};
+      A.buildOrder();await new Promise(r=>setTimeout(r,30));document.querySelector('[data-k=post]').click();await new Promise(r=>setTimeout(r,60));
+      const rec=lastOf(r=>r.kind==='order');
+      window.fetch=async()=>new Response('{"ok":false,"error":"No"}',{status:200});state.orderQty={};const n=state.records.length;
+      A.buildOrder();await new Promise(r=>setTimeout(r,30));document.querySelector('[data-k=post]').click();await new Promise(r=>setTimeout(r,60));
+      const kept=!!document.querySelector('[data-k=post]')&&state.records.length===n;closeModal();window.fetch=real;state.settings.orders={url:'',key:''};
+      return{sends:sent.length,acc:sent[0].account,key:sent[0].key,lines:sent[0].lines.length===rec.lines.length,code:!!sent[0].lines[0].code,ref:rec.orderRef,kept}})()`);
+    eq(r.sends, 1, 'times sent'); eq([r.acc, r.key, r.ref], ['AC1', 'k', 'PO-1'], 'account, key and returned reference');
+    ok(r.lines && r.code, 'lines with codes'); ok(r.kept, 'a refused order was logged as sent');
+  }],
+
+  ['A delivery note is checked line by line and updates stock', async () => {
+    const r = await E(`(async()=>{const its=state.stock.filter(k=>k.sup===state.suppliers[0].id),L=its.slice(10,14).map(k=>({name:k.name,code:k.code,unit:k.unit,cat:k.cat,qty:5}));
+      state.records.filter(r=>r.kind==='goodsin'&&r.ts>=sod()).forEach(r=>r.void={by:'test',reason:'test',ts:Date.now()});
+      addRec({kind:'order',supplier:state.suppliers[0].name,deliveryTs:sod()+7*HOUR,lines:L,result:'info'});ui.gi={};
+      A.giPick({v:state.suppliers[0].name});
+      const p=A.giNote();await new Promise(r=>setTimeout(r,30));const ta=document.querySelector('#tbPaste');
+      ta.value='Item No,Description,Qty Delivered\\n'+L[0].code+',x,3\\n'+L[2].code+',x,5\\n'+L[3].code+',x,5\\n777777,Sample,1';ta.dispatchEvent(new Event('input',{bubbles:true}));
+      await new Promise(r=>setTimeout(r,20));document.querySelector('[data-k=ok]').click();await p;
+      const st=ui.gi.lines.map(lineStatus);A.glFlag({i:3});const before=its.slice(10,14).map(k=>k.onHand);
+      const ac=askChoice;askChoice=async()=>({choices:['Credit requested'],note:''});ui.gi.chilled=3;
+      const n=state.records.length;await A.giSave({v:'accepted'});const blocked=state.records.length===n;await A.giSave({v:'issues'});askChoice=ac;
+      const rec=lastOf(r=>r.kind==='goodsin');return{st,blocked,lines:rec.lines.length,qty:rec.checks.qty,delta:its.slice(10,14).map((k,i)=>k.onHand-before[i]),chain:(chainCache=null,verifyChain().ok)}})()`);
+    eq(r.st, ['short', 'missing', 'ok', 'ok', 'extra'], 'line statuses');
+    ok(r.blocked, 'a delivery with wrong lines was simply accepted');
+    eq(r.lines, 5, 'lines on the record'); eq(r.qty, false, 'quantities check');
+    eq(r.delta, [3, 0, 5, 0], 'stock added (nothing for missing or damaged)');
+    ok(r.chain, 'seals');
+  }],
+
   ['A year of records stays fast and is kept', async () => {
     // about 22,000 records: a busy kitchen's year
     const n = E(`(()=>{const R=[],t0=state.records[0].ts-366*DAY,u=state.settings.units;
