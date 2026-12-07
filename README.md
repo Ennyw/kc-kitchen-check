@@ -10,7 +10,7 @@ Fridge temps, probes, deliveries, checklists, cooling, wastage and ordering, plu
 
 <br>
 
-[**Try the live demo**](https://ennyw.github.io/kc-kitchen-check/?demo) &nbsp;&nbsp;·&nbsp;&nbsp; [**Download for Windows**](https://github.com/Ennyw/kc-kitchen-check/releases/latest/download/KC-Setup.exe) &nbsp;&nbsp;·&nbsp;&nbsp; [Watch the 90-second tour](docs/kc-tour.mp4) &nbsp;&nbsp;·&nbsp;&nbsp; [What's new](CHANGELOG.md)
+[**Try the live demo**](https://ennyw.github.io/kc-kitchen-check/?demo) &nbsp;&nbsp;·&nbsp;&nbsp; [**Download for Windows**](https://github.com/Ennyw/kc-kitchen-check/releases/latest/download/KC-Setup.exe) &nbsp;&nbsp;·&nbsp;&nbsp; [Watch the 1-minute tour](docs/kc-tour.mp4) &nbsp;&nbsp;·&nbsp;&nbsp; [What's new](CHANGELOG.md)
 
 <br>
 
