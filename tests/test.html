@@ -224,7 +224,7 @@ const tests = [
 
   ['A delivery note is checked line by line and updates stock', async () => {
     const r = await E(`(async()=>{const its=state.stock.filter(k=>k.sup===state.suppliers[0].id),L=its.slice(10,14).map(k=>({name:k.name,code:k.code,unit:k.unit,cat:k.cat,qty:5}));
-      state.records.filter(r=>r.kind==='goodsin'&&r.ts>=sod()).forEach(r=>r.void={by:'test',reason:'test',ts:Date.now()});
+      state.records.filter(r=>(r.kind==='goodsin'&&r.ts>=sod())||(r.kind==='order'&&r.supplier===state.suppliers[0].name)).forEach(r=>r.void={by:'test',reason:'test',ts:Date.now()});recVer++;
       addRec({kind:'order',supplier:state.suppliers[0].name,deliveryTs:sod()+7*HOUR,lines:L,result:'info'});ui.gi={};
       A.giPick({v:state.suppliers[0].name});
       const p=A.giNote();await new Promise(r=>setTimeout(r,30));const ta=document.querySelector('#tbPaste');

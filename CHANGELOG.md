@@ -1,6 +1,10 @@
 # What's new
 
 ## December 2026
+- **A new look, light and dark.** Warm neutrals with one soft orange accent, a slim icon rail (open it for page names), Tell KC as a search bar, and today's figures against last week with a 14-day chart. Colour now only appears where something needs attention. Dark mode follows the device, or pick Light or Dark in Settings or from the top bar.
+- **A Windows app that updates itself.** [KC-Setup.exe](https://github.com/Ennyw/kc-kitchen-check/releases/latest/download/KC-Setup.exe) installs KC in its own window, without admin rights. It checks for new releases every few hours, downloads and verifies them in the background, and installs when KC closes. Records are never touched.
+- **Works offline on tablets.** Added to the home screen from the website, KC now opens with no signal and picks up new versions when online.
+- Faster to use: instant tap feedback, smoother page changes, and layouts that fit any screen from a phone to a wide monitor.
 - **Better ordering.** Paste a supplier's product list (order guide, invoice or website export) and KC fills in product codes and prices, matching by code or name. Orders show a running total, carry the site's account number, and can be sent to a company order address (its purchasing system, EDI provider or a simple flow), downloaded as a file, or copied. Each order is sent once and never retried blindly. See [docs/ordering.md](docs/ordering.md).
 - **Check deliveries line by line.** Check it in lists every line from the order, or load the delivery note. KC marks lines short, missing, extra, damaged or substituted, puts them on the record for credit claims, and adds what arrived to stock.
 - **Set up a site from one link.** Settings › Copy a set-up link packs the whole set-up (fridges, checks, suppliers, stock, dishes and allergens, training courses, backup address) into a link. Opening it on a new tablet starts set-up already filled in. Every value in a link or file is checked before it's used.

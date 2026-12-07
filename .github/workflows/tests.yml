@@ -11,3 +11,6 @@ jobs:
       - name: Run the test suite in headless Edge
         shell: powershell
         run: powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1 -TimeoutSec 240
+      - name: Check the Windows app's Python compiles
+        shell: powershell
+        run: python -m py_compile desktop\kc_app.py desktop\kc_version.py
