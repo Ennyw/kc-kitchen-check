@@ -71,6 +71,12 @@ function seed(st=defaults()){
     tr(C.l2,200+i*170);tr(C.ind,300+i*60);if(i!==3)tr(C.alg,i===1?375:40+i*70)});
   st.settings.haccp={owner:staff[0]};
   R.push({id:uid(),ts:sod(now)-40*DAY+15*HOUR,user:staff[0],kind:'review',what:'haccp',planKey:planKeyOf(st),owner:staff[0],result:'info'});
+  // contractor visits and certificates (one running out soon), a fault fixed, and a 4-weekly review three weeks ago
+  [['pest','Pest control visit',45,2,'Pestguard Ltd'],['gas','Gas safety check (Gas Safe engineer)',200,12,'Northside Gas'],['extract','Extraction and ductwork deep clean',170,6,'DuctClean UK'],['fridge','Fridge and freezer service',300,12,'CoolServ']].forEach(([typeId,name,ago,m,contractor])=>{
+    const done=sod(now)-ago*DAY+11*HOUR,d=new Date(done);d.setMonth(d.getMonth()+m);
+    R.push({id:uid(),ts:done+HOUR,user:staff[0],kind:'upkeep',typeId,name,done,nextDue:d.getTime(),contractor,ref:'',outcome:'ok',result:'info'})});
+  R.push({id:uid(),ts:sod(now)-5*DAY+9*HOUR,user:staff[1]||staff[0],kind:'fault',item:'Walk-in fridge',problem:'Door seal split at the bottom',result:'info',action:'Engineer replaced the seal',actionBy:staff[0],actionTs:sod(now)-3*DAY+14*HOUR});
+  R.push({id:uid(),ts:sod(now)-21*DAY+16*HOUR,user:staff[0],kind:'fourweek',from:sod(now)-49*DAY,answers:[],notes:'Two warm readings on the walk-in: seal reported. New fish supplier added to the plan.',flags:[],stats:{},result:'info'});
   st.records=R.sort((a,b)=>a.ts-b.ts);sealAll(st);
   return st;
 }

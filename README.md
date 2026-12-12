@@ -128,6 +128,8 @@ On first open KC asks for the site name, the kind of kitchen, the main supplier 
 | **Records** | Signed, timed and sealed. Mistakes are voided with a reason, never deleted. Full backup and restore, and CSV export. |
 | **Inspector pack** | A printable 7, 30 or 90-day summary: daily diary, out-of-range readings and actions, fridge ranges, deliveries, calibration, voids and seal status. |
 | **HACCP plan** | Written from the set-up, signed off by a named owner, reviewed yearly or when the set-up changes. |
+| **4-weekly review** | The Safer Food, Better Business review, with the last four weeks' figures filled in from the records and signed by the manager. |
+| **Equipment** | Faults until fixed, and contractor visits and certificates (pest control, gas safety, extraction and more) with next due dates. |
 | **Allergens & training** | The 14 UK allergens per dish with a printable matrix; certificates with renewal reminders. |
 | **Bluetooth probe** | Thermometers using the standard Bluetooth thermometer service fill readings in on their own. Chrome and Edge on Android, Windows and ChromeOS. |
 

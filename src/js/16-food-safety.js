@@ -1,8 +1,8 @@
 /* ================= food safety: HACCP plan, allergen matrix, training ================= */
-const safetyTabs=cur=>`<div class="tabs">${[['haccp','HACCP plan'],['allergens','Allergens'],['training','Training']].map(([k,n])=>`<a href="#safety/${k}" class="${k===cur?'on':''}">${n}</a>`).join('')}</div>`;
-V.safety=tab=>{tab=['haccp','allergens','training'].includes(tab)?tab:'haccp';
-  const sub={haccp:'Your food safety plan, written from how this kitchen is set up in KC',allergens:'Which dishes contain which of the 14 allergens',training:'Who is trained, and when it runs out'}[tab];
-  return `<header class="page-h"><div><h1>Food safety</h1><p class="muted">${sub}</p></div></header>${safetyTabs(tab)}${tab==='allergens'?algView():tab==='training'?trainView():haccpView()}`};
+const safetyTabs=cur=>`<div class="tabs">${[['haccp','HACCP plan'],['review','4-weekly review'],['allergens','Allergens'],['training','Training'],['upkeep','Equipment']].map(([k,n])=>`<a href="#safety/${k}" class="${k===cur?'on':''}">${n}</a>`).join('')}</div>`;
+V.safety=tab=>{tab=['haccp','review','allergens','training','upkeep'].includes(tab)?tab:'haccp';
+  const sub={haccp:'Your food safety plan, written from how this kitchen is set up in KC',allergens:'Which dishes contain which of the 14 allergens',training:'Who is trained, and when it runs out',review:'Every four weeks: what went wrong, what changed, and whether the safe methods still match',upkeep:'Faults, contractor visits and certificates, with when each is next due'}[tab];
+  return `<header class="page-h"><div><h1>Food safety</h1><p class="muted">${sub}</p></div></header>${safetyTabs(tab)}${tab==='allergens'?algView():tab==='training'?trainView():tab==='review'?fwView():tab==='upkeep'?upkeepView():haccpView()}`};
 
 /* ---- allergen matrix ---- */
 const ALG_SHORT={Celery:'Cel',Gluten:'Glu',Crustaceans:'Cru',Eggs:'Egg',Fish:'Fish',Lupin:'Lup',Milk:'Milk',Molluscs:'Mol',Mustard:'Mus','Tree nuts':'Nuts',Peanuts:'Pnut',Sesame:'Ses',Soya:'Soya',Sulphites:'Sul'};

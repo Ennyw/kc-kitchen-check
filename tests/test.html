@@ -123,6 +123,49 @@ const tests = [
     ok(E(`alarmTask({state:'overdue',rank:0})`), 'AM temps would not alarm');
   }],
 
+  ['4-weekly review: figures filled in, questions required, signed and sealed', async () => {
+    w.location.hash = '#safety/review'; await wait(60);
+    ok(/Since /.test(E('document.querySelector("main").innerText')), 'review page did not draw');
+    const s = E('fwStats(Date.now()-28*DAY)');
+    ['days', 'missedDays', 'fails', 'failsNoAction', 'voids', 'calibrations', 'wastage'].forEach(k => ok(k in s, 'stats have no ' + k));
+    eq(s.days + s.empty, 28, 'days covered');
+    const n = E('state.records.length');
+    E('ui.fw={a:{problems:"yes"},notes:""}'); await E('A.fwSign()');
+    eq(E('state.records.length'), n, 'signed with questions unanswered');
+    E('ui.fw={a:{problems:"yes",changes:"no",updated:"yes",staff:"yes"},notes:""}'); await E('A.fwSign()');
+    eq(E('state.records.length'), n, 'signed a review with problems but no notes');
+    E('ui.fw={a:{problems:"yes",changes:"no",updated:"yes",staff:"yes"},notes:"Walk-in warm twice, engineer booked"}');
+    const p = E('A.fwSign()'); await wait(80); E('document.querySelector("#modal [data-k=ok]").click()'); await p; await flush();
+    const r = E('fwLast()');
+    ok(r && r.notes.startsWith('Walk-in') && r.answers.length === 4, 'review not saved');
+    ok(r.h, 'review not sealed');
+    ok(E('fwDue()') > Date.now() + 27 * 86400000, 'next review not four weeks away');
+    ok(E('todayTasks().some(t=>t.title==="4-weekly review"&&t.done)'), 'Today does not show the review as done');
+    ok(E('describe(fwLast())[1]').includes('4-weekly review'), 'records page has no description');
+  }],
+
+  ['Equipment: faults stay on Today until fixed, and visits set the next due date', async () => {
+    w.location.hash = '#safety/upkeep'; await wait(60);
+    ok(/Visits and certificates/.test(E('document.querySelector("main").innerText')), 'equipment page did not draw');
+    E(`addRec({kind:'fault',item:'Dishwasher',problem:'Rinse not reaching 82°C',result:'info'})`);
+    ok(E('todayTasks().some(t=>/fault/i.test(t.title)&&!t.done)'), 'open fault not on Today');
+    ok(!E('alarmTask(todayTasks().find(t=>/fault/i.test(t.title)))'), 'a fault should not sound the overdue alarm');
+    const id = E('openFaults().find(r=>r.item==="Dishwasher").id');
+    const p = E(`A.faultFix({id:${JSON.stringify(id)}})`); await wait(80);
+    E('document.querySelector("#modal [name=what]").value="Element replaced";document.querySelector("#modal [data-k=ok]").click()'); await p;
+    ok(!E('openFaults().some(r=>r.item==="Dishwasher")'), 'fault still open after fixing');
+    // a gas check done 13 months ago is overdue; logging a new one moves it a year on
+    const old = E('addMonths(Date.now(),-13)');
+    E(`addRec({kind:'upkeep',typeId:'gas',name:'Gas',done:${old},nextDue:addMonths(${old},12),outcome:'ok',result:'info'})`);
+    eq(E('upkeepStatus().find(u=>u.t.id==="gas").s'), 'overdue', 'old gas check');
+    ok(E('todayTasks().some(t=>/overdue/.test(t.title)&&/Gas/.test(t.sub))'), 'overdue certificate not on Today');
+    const q = E('A.upkeepLog({id:"gas"})'); await wait(80);
+    E('document.querySelector("#modal [name=contractor]").value="Northside Gas";document.querySelector("#modal [data-k=ok]").click()'); await q;
+    const u = E('upkeepStatus().find(u=>u.t.id==="gas")');
+    eq(u.s, 'ok', 'gas check after logging'); ok(u.due > Date.now() + 360 * 86400000, 'next due not a year away');
+    eq(errors, [], 'errors on the equipment page');
+  }],
+
   ['Set-up file round trip, and unsafe values are refused', async () => {
     const j = JSON.parse(E('setupFile()'));
     eq(j.kc, 'kitchen-setup', 'file type');
