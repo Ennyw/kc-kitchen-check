@@ -10,7 +10,12 @@ $app = Join-Path $env:LOCALAPPDATA 'Programs\KC Kitchen Check'
 $data = Join-Path $env:LOCALAPPDATA 'KC Kitchen Check'
 $fails = 0
 function Check($ok, $what) { if ($ok) { Write-Host "  PASS  $what" } else { Write-Host "  FAIL  $what"; $script:fails++ } }
-function Run($exe, [string[]]$argv) { (Start-Process -FilePath $exe -ArgumentList $argv -Wait -PassThru).ExitCode }
+# a stuck program (an error dialog nobody can click) fails the check instead of hanging the build
+function Run($exe, [string[]]$argv, [int]$secs = 120) {
+  $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru
+  if (-not $p.WaitForExit($secs * 1000)) { Write-Host "  timed out: $exe $argv"; Stop-Process -Id $p.Id -Force; return -1 }
+  $p.ExitCode
+}
 
 Write-Host 'Installer'
 $code = Run $Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/NOLAUNCH=1', "/LOG=$env:RUNNER_TEMP\install.log")
@@ -32,9 +37,10 @@ Check (Test-Path "$p\KC\KC-portable.txt") 'the zip carries its instructions'
 Check ((Run "$p\KC\KC.exe" @('--selftest')) -eq 0) 'runs from the extracted folder, internet mark and all'
 
 Write-Host 'Opened from inside the zip'
+# File Explorer runs it from a temporary copy in a folder named like Temp1_KC-portable.zip
 $z = Join-Path $env:TEMP 'Temp1_KC-portable.zip\KC'
-New-Item -ItemType Directory -Force $z | Out-Null
-Copy-Item "$p\KC\KC.exe" $z
+New-Item -ItemType Directory -Force (Split-Path $z) | Out-Null
+Copy-Item "$p\KC" (Split-Path $z) -Recurse -Force
 Check ((Run "$z\KC.exe" @('--selftest')) -eq 2) 'says to extract the zip first, instead of failing'
 
 Write-Host 'Uninstall'

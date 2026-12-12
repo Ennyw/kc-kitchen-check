@@ -72,7 +72,7 @@ def install_problem():
 def message(text, error=True):
     if os.name == "nt":
         ctypes.windll.user32.MessageBoxW(None, text, NAME, 0x10 if error else 0x40)
-    else:
+    elif sys.stderr:                       # a windowed build has no console to print to
         print(text, file=sys.stderr)
 
 
@@ -300,7 +300,8 @@ def selftest():
     Used by the Windows build to test the installed and the portable copy."""
     problem = install_problem()
     if problem:
-        print(problem, file=sys.stderr)
+        if sys.stderr:
+            print(problem, file=sys.stderr)
         return 2
     import http.client
     server = start_server()
