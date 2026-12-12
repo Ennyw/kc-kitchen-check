@@ -1503,7 +1503,7 @@ async function flush(){
         done=new Promise((res,rej)=>{t.oncomplete=res;t.onerror=t.onabort=()=>rej(t.error)});
       // 'head' is the highest row number any window has written: higher than ours means another window saved since we loaded
       const head=await idbReq(kv.get('head'));if(head&&head.n>DB.maxN){await mergeOther(rs,head);setTimeout(()=>{if(!modalOpen())render()},0)}
-      const recs=state.records,{records,...meta}=state,seen=new Set(),put=[];
+      const recs=state.records,{records:_records,...meta}=state,seen=new Set(),put=[];
       // n keeps the stored order the same as the list (the seals depend on it): a record out of step gets a new, later n
       let prevN=-Infinity;
       for(const r of recs){if(typeof r.id!=='string'||!r.id)continue; // a record without an id can't be stored; never let it block the rest
@@ -1560,7 +1560,6 @@ function since(ts){const a=state.records;let lo=0,hi=a.length;while(lo<hi){const
 function lastOf(fn,n=1){const a=state.records,out=[];for(let i=a.length-1;i>=0&&out.length<n;i--){const r=a[i];if(!r.void&&fn(r))out.push(r)}return n===1?out[0]:out.reverse()}
 // these run many times a render, so they are worked out once per change
 const memo=f=>{let k,v,arr;return()=>{const key=recVer+":"+state.records.length+":"+sod();if(key!==k||arr!==state.records||v===undefined){k=key;arr=state.records;v=f()}return v}};
-const live=memo(()=>state.records.filter(r=>!r.void));
 const todayRecs=memo(()=>since(sod()).filter(r=>!r.void));
 const ui={gi:{},check:{},orderQty:{},recDate:dayKey(Date.now()),recKind:'all',label:{item:'',preset:0,allergens:[]},probe:{item:'',check:'cook'}};
 
@@ -1913,7 +1912,7 @@ function batchInfo(b){
   return {phase:'done'};
 }
 function batchCard(b,compact){
-  const i=batchInfo(b),S=state.settings.rotis;
+  const i=batchInfo(b);
   const title=`<div class="bh"><b>Spit ${b.spit} · ${b.qty} birds</b>${{cooking:'<span class="chip info">Cooking</span>',ready:'<span class="chip pass">Ready to probe</span>',holding:'<span class="chip pass">Hot holding</span>',checkdue:'<span class="chip warn">Hold check due</span>',expired:'<span class="chip fail">Discard now</span>'}[i.phase]}</div>`;
   if(b.status==='cooking'){
     return `<div class="batch ${i.phase}">${title}
@@ -2089,7 +2088,7 @@ function spark(unit){
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(lim)}" y2="${y(lim)}" stroke="#f3b4b4" stroke-dasharray="4 4"/><polyline points="${d}" fill="none" stroke="#1f6f50" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
 V.temps=()=>{
-  const s0=sod(),slot=curSlot(),units=state.settings.units;
+  const slot=curSlot(),units=state.settings.units;
   const recsToday=todayRecs().filter(r=>r.kind==='temp');
   const doneNow=new Set(recsToday.filter(r=>r.slot===slot).map(r=>r.unitId));
   return `<header class="page-h"><div><h1>Fridges & freezers</h1><p class="muted">${slot} check · ${units.filter(u=>doneNow.has(u.id)).length} of ${units.length} done</p></div>
@@ -2167,7 +2166,7 @@ function orderPlan(s=state.suppliers[0]){
   return {s,isOrderDay,orderDay,forTs,cutoff,sent,late:isOrderDay&&!sent&&now>cutoff};
 }
 // search matches the item name, or the product code ignoring spaces, dashes and case
-const normCode=s=>String(s||'').toLowerCase().replace(/[\s\-\/.]/g,'');
+const normCode=s=>String(s||'').toLowerCase().replace(/[\s\-/.]/g,'');
 const searchKey=k=>k.name.toLowerCase()+'|'+normCode(k.code);
 const keyMatch=(key,q)=>{q=String(q||'').trim().toLowerCase();if(!q)return true;const [n,c]=key.split('|');return q.split(/\s+/).every(w=>n.includes(w))||(!!c&&!!normCode(q)&&c.includes(normCode(q)))};
 const stockMatch=(k,q)=>keyMatch(searchKey(k),q);
@@ -2801,7 +2800,7 @@ A.buildOrder=()=>{
 };
 const orderTotal=lines=>{const p=lines.filter(l=>l.price!=null);return p.length?Math.round(sum(p.map(l=>l.price*l.qty))*100)/100:0};
 function orderCsv(lines,s,forTs){const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  return '﻿'+['Product code,Description,Pack,Quantity,Unit price,Account,Delivery date',...lines.map(l=>[l.code,l.name,l.unit,l.qty,l.price??'',s.account||'',dayKey(forTs)].map(q).join(','))].join('\r\n')}
+  return '\uFEFF'+['Product code,Description,Pack,Quantity,Unit price,Account,Delivery date',...lines.map(l=>[l.code,l.name,l.unit,l.qty,l.price??'',s.account||'',dayKey(forTs)].map(q).join(','))].join('\r\n')}
 // the order goes to an address the company owns (its purchasing system, an EDI provider or a Power Automate flow), which passes it to the supplier
 async function postOrder({ref,supplier:s,deliveryTs,lines}){const O=state.settings.orders||{};
   const body=JSON.stringify({kc:'order',v:1,orderRef:ref,site:state.settings.site,key:O.key||'',supplier:s.name,account:s.account||'',orderDate:dayKey(Date.now()),deliveryDate:dayKey(deliveryTs),sentBy:state.user||'',
@@ -2814,7 +2813,7 @@ async function postOrder({ref,supplier:s,deliveryTs,lines}){const O=state.settin
 
 /* ================= supplier lists: product codes and delivery notes =================
    read a table pasted from a spreadsheet or a supplier's website, or a CSV file saved from one */
-function parseTable(text){text=String(text||'').replace(/^﻿/,'');const first=text.split(/\r?\n/).find(l=>l.trim())||'';
+function parseTable(text){text=String(text||'').replace(/^\uFEFF/,'');const first=text.split(/\r?\n/).find(l=>l.trim())||'';
   const d=first.includes('\t')?'\t':first.split(';').length>first.split(',').length?';':',',rows=[];let row=[],f='',q=false;
   const end=()=>{row.push(f);if(row.some(x=>x.trim()))rows.push(row.map(x=>x.trim()));row=[];f=''};
   for(let i=0;i<text.length;i++){const c=text[i];
@@ -2968,7 +2967,7 @@ A.exportCsv=d=>{
 const csvSafe=s=>{s=String(s??'');return /^[=+\-@\t\r]/.test(s)&&!/^[+-]?\d+(\.\d+)?(°C)?$/.test(s)?"'"+s:s};
 function csvOf(rows){
   const q=s=>`"${csvSafe(s).replace(/"/g,'""')}"`;
-  return '﻿'+['Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal',...rows.map(r=>{const [k,dd,v]=describe(r);return [dayKey(r.ts),fmtTime(r.ts),r.user,k,dd,v,r.void?'Voided':(RES[r.result]||r.result),r.void?'VOIDED by '+r.void.by+': '+r.void.reason:noteOf(r),r.h||''].map(q).join(',')})].join('\r\n');
+  return '\uFEFF'+['Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal',...rows.map(r=>{const [k,dd,v]=describe(r);return [dayKey(r.ts),fmtTime(r.ts),r.user,k,dd,v,r.void?'Voided':(RES[r.result]||r.result),r.void?'VOIDED by '+r.void.by+': '+r.void.reason:noteOf(r),r.h||''].map(q).join(',')})].join('\r\n');
 }
 /* ================= full backup and restore =================
    A CSV is for people to read; it can't be loaded back. The full backup is the whole kitchen (set-up, staff,
@@ -3272,7 +3271,7 @@ function webSpeech(){
 let browserVoice;
 const PAGES_URL='https://ennyw.github.io/kc-kitchen-check/';
 const voice=()=>dictation||(browserVoice===undefined?(browserVoice=webSpeech()):browserVoice);
-const norm=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/[-\/]/g,' ').replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ').trim();
+const norm=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/[-/]/g,' ').replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ').trim();
 const GENERIC=new Set(['fridge','freezer','chiller','the','and','of','a','an','in','on','bar','for','with','portion','each','glass','pint','bottle']);
 // pick the list entry whose name best matches some words
 function bestMatch(text,list,nameOf=x=>x){
