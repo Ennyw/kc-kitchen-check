@@ -1,6 +1,10 @@
 # What's new
 
 ## December 2026
+- **Numbered data migrations.** Changes to how data is saved now run as numbered steps, each once and each with a test. A tablet whose data was saved by a newer KC says so instead of quietly losing what it can't read.
+- **Windows app: the local port is KC's alone.** Another program can no longer bind the same port on top of KC, and the page server answers only to this computer's own address.
+- **Head-office sheet keeps up for years.** Each send now reads only the two columns it needs to spot re-sent records, and a Records tab that passes 200,000 rows is renamed "Records to <date>" and a new one started, well inside Google's 10-million-cell limit.
+- **Privacy guide** for operators: [docs/privacy.md](docs/privacy.md).
 - **Signed records.** A moment after each save, KC signs the newest seal with a key made on the tablet that can't be read out or copied. Records edited and re-sealed outside KC, or in a backup file, now show as changed even though their fingerprints were rebuilt. Head office sees each site's signing keys and newest signed seal on the Sites tab (paste the updated `docs/email-backup.gs` and deploy a new version to get the new columns). How records are fingerprinted is unchanged.
 - **Easier to use with a screen reader or keyboard.** Every field has a label, text and status colours now meet WCAG AA contrast in light and dark, and pop-up dialogs are announced as dialogs, keep keyboard focus inside them, and give it back when they close. An automated check (axe) finds no problems on any page.
 - **Standards mode.** The page now declares itself as HTML5, so browsers lay it out the standard way. The food safety plan table scrolls on phones instead of being cut off.

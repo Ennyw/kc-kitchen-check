@@ -9,6 +9,7 @@ browser data lives in %LOCALAPPDATA%\\KC Kitchen Check\\WebView, which updates a
 import ctypes
 import hashlib
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -65,6 +66,12 @@ class Handler(SimpleHTTPRequestHandler):
     """Serves only the app's own files, never anything else on the disk."""
 
     def do_GET(self):
+        # only this computer's own address: a web page that points its own name at 127.0.0.1 (DNS rebinding)
+        # gets nothing
+        port = self.server.server_address[1]
+        if self.headers.get("Host", "") not in (f"127.0.0.1:{port}", f"localhost:{port}"):
+            self.send_error(421)
+            return
         name = FILES.get(self.path.split("?")[0].split("#")[0])
         if not name:
             self.send_error(404)
@@ -84,8 +91,23 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    """Holds the port for KC alone.
+
+    Python's server normally sets SO_REUSEADDR, which on Windows lets another program bind the same port on
+    top of KC and answer some of its requests, records and all. SO_EXCLUSIVEADDRUSE refuses that, and if
+    another program already holds the port KC refuses to start instead of sharing it.
+    """
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def start_server():
-    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    server = Server(("127.0.0.1", PORT), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 

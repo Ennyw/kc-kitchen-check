@@ -162,6 +162,8 @@ Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/rele
 
 [docs/pilot-guide.md](docs/pilot-guide.md) is a four-week plan for one site: what to set up, how to run KC alongside the paper diary, what to measure, and what to ask an inspector.
 
+[docs/privacy.md](docs/privacy.md) covers what personal data KC holds, where it goes, and what an operator should put in its privacy notice and retention policy.
+
 ## Food safety limits
 
 The built-in limits follow public UK guidance (FSA *Safer Food, Better Business*): chilled at 8°C or below (target 5°C), frozen at −18°C or below, cook and reheat to 75°C, hot hold at 63°C or above, cool to 8°C within 90 minutes.

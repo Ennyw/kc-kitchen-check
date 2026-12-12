@@ -31,6 +31,10 @@ const EMAIL_EACH_SEND = true;                         // set false if tablets se
 const EMAIL_TESTS = true;                             // email "Send a test" too, so you can see it working
 
 const REC_H = ['Site', 'Date', 'Time', 'Staff', 'Type', 'Detail', 'Reading', 'Result', 'Corrective action / notes', 'Seal'];
+// A Google Sheet holds at most 10 million cells, and every send looks through the Records tab for records it
+// already has. Once the tab passes this many rows it is renamed "Records to <date>" and a new one is started,
+// so sends stay quick for years. Records re-sent after that are checked against the new tab only.
+const ROLL_AT = 200000;
 const DAY_H = ['Site', 'Day', 'AM temps', 'PM temps', 'Opening', 'Cleaning', 'Closing', 'Probes', 'Deliveries',
   'Failures', 'Without action', 'Wastage £', 'Missed', 'Needs a corrective action', 'Seals OK', 'Updated'];
 const SITE_H = ['Site', 'Last send', 'Records received', 'Last send covered', 'Latest seal', 'Device keys', 'Signed checkpoint'];
@@ -131,14 +135,19 @@ function cellSafe(v) {
 }
 
 function addRecords(ss, site, csvText) {
-  const sh = sheet(ss, 'Records', REC_H);
+  let sh = sheet(ss, 'Records', REC_H);
+  if (sh.getLastRow() > ROLL_AT) {
+    sh.setName('Records to ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'));
+    sh = sheet(ss, 'Records', REC_H);
+  }
   const rows = Utilities.parseCsv(csvText.replace(/^﻿/, '')).slice(1).filter(function (r) { return r.length >= 9; });
   if (!rows.length) return 0;
   const last = sh.getLastRow();
-  // a record is known by its site and its seal
-  const keys = last > 1 ? sh.getRange(2, 1, last - 1, 10).getDisplayValues() : [];
+  // a record is known by its site and its seal: read just those two columns, not the whole tab
+  const sites = last > 1 ? sh.getRange(2, 1, last - 1, 1).getDisplayValues() : [];
+  const seals = last > 1 ? sh.getRange(2, 10, last - 1, 1).getDisplayValues() : [];
   const at = new Map();
-  keys.forEach(function (k, i) { if (k[9]) at.set(k[0] + '|' + k[9], i + 2); });
+  seals.forEach(function (s, i) { if (s[0]) at.set(sites[i][0] + '|' + s[0], i + 2); });
   const fresh = [];
   rows.forEach(function (r) {
     const row = [site].concat(r.slice(0, 9)).map(cellSafe);

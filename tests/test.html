@@ -277,6 +277,10 @@ const tests = [
     eq(r.sites.map(s => s[1]), [a.count, b.count], 'records counted per site');
     eq(r.days.length, 4, 'day rows');
     ok(/1 of 2 site\(s\) need attention/.test(r.mails.at(-1)) && r.summary.includes('Harbour Road: nothing received'), 'morning summary');
+    // a full Records tab is put aside and a new one started, so sends stay quick
+    const big = await gsTest([a, b], { key: 'k', rollAt: Math.max(1, a.count - 1) });
+    ok(big.replies.every(x => x.ok) && big.sheets.some(n => /^Records to ./.test(n)), 'Records tab not rolled over: ' + big.sheets);
+    eq(big.records, b.count, 'records in the new tab');
   }],
 
   ['A backup the receiver refuses is not marked as sent', async () => {

@@ -1,7 +1,7 @@
 /* ================= state ================= */
 function defaults(){
   return {
-    v:3,user:null,
+    v:3,schema:SCHEMA,user:null,
     settings:{
       site:'Your Restaurant · Kitchen',
       staff:['Alex (Head Chef)','Priya','Tom','Jade','Marcus'],
@@ -66,6 +66,7 @@ applyRail();applyTheme();
 function migrate(s){
   const d=defaults().settings,S=s.settings;
   if(!S.waste)S.waste=d.waste;if(!S.modules)S.modules={...d.modules};if(!S.lists)S.lists={...d.lists};if(!S.backup)S.backup={...d.backup};if(!S.orders)S.orders={...d.orders};if(!S.dishes)S.dishes=d.dishes;if(!S.courses)S.courses=d.courses;if(!S.haccp)S.haccp={...d.haccp};if(!S.schedule.deliveryBy)S.schedule.deliveryBy='10:30';if(!S.accent)S.accent=d.accent;if(!S.probeName)S.probeName=d.probeName;if(!S.type)S.type='pub';
-  if(!s.cooling)s.cooling=[];if(!s.chainV)sealAll(s);
-  if(!S.look3){S.look3=1;if(['#1b6a4d','#6e56cf'].includes(S.accent))S.accent='#c96442'} // earlier default colours become the new default, once
+  const m=runMigrations(s);
+  if(m.newer&&!migrate.warned){migrate.warned=true;logError('migrate',`data saved by a newer KC (schema ${s.schema}, this copy knows ${SCHEMA})`);
+    setTimeout(()=>toast('This tablet\u2019s records were saved by a newer version of KC. Reload the page to update before making changes.','warn'),0)}
 }

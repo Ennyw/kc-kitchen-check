@@ -34,7 +34,7 @@ class PageServerTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), kc_app.Handler)
+        cls.server = kc_app.Server(("127.0.0.1", 0), kc_app.Handler)
         cls.port = cls.server.server_address[1]
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
@@ -59,6 +59,24 @@ class PageServerTests(unittest.TestCase):
         for path in ["/../LICENSE", "/desktop/kc_app.py", "/%2e%2e/README.md", "/tests/test.html", "/.git/config", "//etc/passwd"]:
             self.assertEqual(self.get(path)[0], 404, path)
         self.assertEqual(self.get("/", "HEAD")[0], 405)
+
+    def test_refuses_other_host_names(self):
+        # DNS rebinding: a web page whose own name points at 127.0.0.1 sends its own Host header
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        c.request("GET", "/", headers={"Host": f"evil.example:{self.port}"})
+        self.assertEqual(c.getresponse().status, 421)
+
+    def test_the_port_cant_be_shared(self):
+        self.assertFalse(kc_app.Server.allow_reuse_address)
+        import socket
+        s = socket.socket()
+        try:
+            if hasattr(socket, "SO_REUSEADDR"):
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            with self.assertRaises(OSError):
+                s.bind(("127.0.0.1", self.port))
+        finally:
+            s.close()
 
 
 class FakeRelease(BaseHTTPRequestHandler):
