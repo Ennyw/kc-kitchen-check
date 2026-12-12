@@ -29,6 +29,28 @@ class VersionTests(unittest.TestCase):
         self.assertGreater(v("1.0.1"), v("0.0.0"))
 
 
+class InstallChecks(unittest.TestCase):
+    def test_spots_kc_opened_from_inside_a_zip(self):
+        self.assertTrue(kc_app.inside_zip(r"C:\\Users\\a\\AppData\\Local\\Temp\\Temp1_KC-portable.zip\\KC"))
+        self.assertTrue(kc_app.inside_zip("C:/Users/a/AppData/Local/Temp/Temp3_KC-portable (1).zip/KC/"))
+        self.assertFalse(kc_app.inside_zip(r"C:\\Users\\a\\Downloads\\KC-portable\\KC"))
+        self.assertFalse(kc_app.inside_zip(r"C:\\Users\\a\\AppData\\Local\\Programs\\KC Kitchen Check"))
+
+    def test_a_whole_copy_has_no_problem(self):
+        self.assertIsNone(kc_app.install_problem())
+
+    def test_missing_files_are_named(self):
+        with mock.patch.object(kc_app, "app_root", return_value=Path(tempfile.mkdtemp())):
+            self.assertIn("index.html", kc_app.install_problem())
+
+    def test_from_source_is_not_portable(self):
+        self.assertFalse(kc_app.portable())
+
+    def test_selftest_serves_the_app(self):
+        with mock.patch.object(kc_app, "PORT", 0), mock.patch.dict(os.environ, {"LOCALAPPDATA": tempfile.mkdtemp()}):
+            self.assertEqual(kc_app.selftest(), 0)
+
+
 class PageServerTests(unittest.TestCase):
     """The local server must serve the app's own files and nothing else on the disk."""
 

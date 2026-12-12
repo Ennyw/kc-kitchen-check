@@ -23,6 +23,7 @@ KC doesn't collect customer data, and it has no analytics, adverts, tracking or 
 - **Files the operator downloads or prints** (CSV, full backup, inspector pack) go wherever the operator puts them.
 - **The website.** The web version is served by GitHub Pages, which, like any web host, sees the visitor's IP address when the page loads. Records are never sent to it, and set-up links keep their data after the `#`, so it never reaches the server either.
 - **Bluetooth probes** talk directly to the device. Nothing leaves it.
+- **Updates (Windows app).** Every few hours the app asks GitHub whether a new release exists. No records or personal data are sent, but GitHub sees the PC's IP address. The Microsoft Store version leaves updates to the Store.
 
 ## What the operator should do
 

@@ -1,13 +1,25 @@
 name: windows app
+# Builds KC for Windows: KC-Setup.exe (per-user installer), KC-portable.zip and KC.msix (for the Microsoft Store),
+# tests all three on a Windows runner, and on a v* tag attaches them to the release and offers the new version to winget.
+# Free signing through SignPath Foundation switches on when the repository variable SIGNPATH_ORGANIZATION_ID and the
+# secret SIGNPATH_API_TOKEN are set. See docs/distribution.md.
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths: ["desktop/**", "packaging/**", ".github/workflows/release.yml"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+env:
+  SIGN: ${{ startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != '' }}
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read            # SignPath fetches the unsigned files from this run's artifacts
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -18,19 +30,127 @@ jobs:
         run: |
           $v = if ("${{ github.ref_name }}" -match '^v(.+)$') { $Matches[1] } else { "0.0.0" }
           Set-Content desktop/kc_version.py "__version__ = `"$v`""
+          $n = @([regex]::Matches(($v -split '-')[0], '\d+') | Select-Object -First 3 | ForEach-Object { $_.Value }); while ($n.Count -lt 3) { $n += '0' }
+          "APP_VERSION=$v" >> $env:GITHUB_ENV
+          "NUM_VERSION=$($n -join '.').0" >> $env:GITHUB_ENV
       - run: pip install -r packaging/requirements.txt
       - run: pyinstaller --noconfirm --distpath dist --workpath build packaging/kc.spec
-      - name: Build installer
+
+      # ---- signing the app itself (releases only, once SignPath is set up) ----
+      - id: unsigned-app
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigned-app
+          path: dist/KC
+      - if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'kc-kitchen-check' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.unsigned-app.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/KC-signed
+      - if: env.SIGN == 'true'
         shell: pwsh
         run: |
-          $v = if ("${{ github.ref_name }}" -match '^v(.+)$') { $Matches[1] } else { "0.0.0" }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" packaging\kc.iss
-      - uses: actions/upload-artifact@v4
+          Remove-Item dist\KC -Recurse -Force
+          Move-Item dist\KC-signed dist\KC
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$env:APP_VERSION" "/DNumVersion=$env:NUM_VERSION" packaging\kc.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      # ---- signing the installer ----
+      - id: unsigned-setup
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: KC-Setup
+          name: unsigned-setup
           path: dist/KC-Setup.exe
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+      - if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
         with:
-          files: dist/KC-Setup.exe
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'kc-kitchen-check' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.unsigned-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/signed-setup
+      - if: env.SIGN == 'true'
+        shell: pwsh
+        run: Move-Item dist\signed-setup\KC-Setup.exe dist\KC-Setup.exe -Force
+
+      - name: Build the portable zip
+        shell: pwsh
+        run: |
+          Copy-Item packaging\KC-portable.txt dist\KC\
+          Compress-Archive -Path dist\KC -DestinationPath dist\KC-portable.zip -Force
+          Remove-Item dist\KC\KC-portable.txt
+      - name: Build and test the Microsoft Store package
+        shell: pwsh
+        run: >
+          packaging\build-msix.ps1 -Version $env:APP_VERSION -TestSign
+          -Name "${{ vars.MSIX_IDENTITY_NAME }}" -Publisher "${{ vars.MSIX_PUBLISHER }}" -PublisherName "${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}"
+      - name: Test install, portable and uninstall
+        shell: pwsh
+        run: packaging\test-windows.ps1 -Setup dist\KC-Setup.exe -Zip dist\KC-portable.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: KC-windows
+          path: |
+            dist/KC-Setup.exe
+            dist/KC-portable.zip
+            dist/KC.msix
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: KC-windows
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: |
+            KC-Setup.exe
+            KC-portable.zip
+            KC.msix
+
+  # Offers the new version to winget (Windows' package manager) as a pull request to microsoft/winget-pkgs.
+  # Needs the secret WINGET_TOKEN: a classic GitHub token with the public_repo scope.
+  winget:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Submit to winget
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if (-not $env:WINGET_TOKEN) { Write-Host 'WINGET_TOKEN is not set: skipping winget'; exit 0 }
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          if ($v -match '-') { Write-Host 'Pre-release: not offered to winget'; exit 0 }
+          $url = "https://github.com/${{ github.repository }}/releases/download/v$v/KC-Setup.exe"
+          Invoke-WebRequest $url -OutFile KC-Setup.exe
+          $sha = (Get-FileHash KC-Setup.exe -Algorithm SHA256).Hash
+          $out = "manifests\$v"; New-Item -ItemType Directory -Force $out | Out-Null
+          Get-ChildItem packaging\winget\*.yaml | ForEach-Object {
+            (Get-Content $_ -Raw).Replace('@@VERSION@@', $v).Replace('@@SHA256@@', $sha) | Set-Content (Join-Path $out $_.Name) -Encoding utf8
+          }
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          .\wingetcreate.exe submit --token $env:WINGET_TOKEN --prtitle "New version: Ennyw.KCKitchenCheck version $v" $out

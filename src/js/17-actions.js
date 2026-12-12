@@ -7,14 +7,31 @@ A.railToggle=()=>{const o=!document.body.classList.contains('rail-open');try{loc
 const desk={info:null};
 async function deskCheck(){const api=window.pywebview?.api;if(!api)return;
   try{desk.info=await api.info()}catch(e){return}
-  const el=$('#appUpd');if(!el)return;const u=desk.info?.update;
+  const el=$('#appUpd');if(!el)return;const u=desk.info?.update,av=desk.info?.portable&&desk.info.available;
+  // the zip version installs nothing: it says a new version is out and opens the download
+  if(av){el.classList.add('on');el.innerHTML=`<b>Version ${esc(av)} is available</b><small class="muted" style="display:block;margin:-2px 0 6px">Download the new zip and extract it over this folder. Your records stay.</small><button class="btn sm primary" data-act="appDownload">Download</button>`;return}
   el.classList.toggle('on',!!u);el.innerHTML=u?`<b>Version ${esc(u)} is ready</b><small class="muted" style="display:block;margin:-2px 0 6px">Installs when KC closes</small><button class="btn sm primary" data-act="appUpdate">Restart now</button>`:''}
 window.addEventListener('pywebviewready',()=>{deskCheck();setInterval(deskCheck,30*MIN)});
 setTimeout(deskCheck,5000); // the app's check for updates takes a few seconds after the window opens
+A.appDownload=()=>{window.pywebview?.api?.open_download?.()};
 A.appUpdate=async()=>{const api=window.pywebview?.api;if(!api)return;
   if(!await askConfirm('Restart KC to update?','KC closes, updates and opens again in about a minute. Nothing you have saved is lost.','Restart now'))return;
   const r=await api.install_update();if(!r.ok)toast(r.error||'The update could not be installed','fail')};
 // on a website (https, not inside another page) KC can be added to the home screen and opens with no signal
+/* installing KC as an app on a phone, tablet or computer: Chrome and Edge offer it through beforeinstallprompt; Safari on
+   iPhone and iPad has no prompt, so Settings says how (Share, then Add to Home Screen) */
+const install={prompt:null};
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const iosSafari=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();install.prompt=e;if(location.hash.startsWith('#settings')&&!modalOpen())render()});
+addEventListener('appinstalled',()=>{install.prompt=null;toast('KC is installed. Open it from your home screen or app list.');if(location.hash.startsWith('#settings'))render()});
+A.installApp=async()=>{const p=install.prompt;if(!p)return;install.prompt=null;p.prompt();try{await p.userChoice}catch(e){}render()};
+function installCard(){
+  if(standalone()||window.pywebview||EMBED||location.protocol==='file:')return'';
+  const body=install.prompt?`<p class="muted">Opens from the home screen or app list in its own window, works with no signal, and keeps the same records as this browser.</p><button class="btn primary" data-act="installApp">Install KC</button>`
+    :iosSafari()?`<p class="muted">In Safari, tap <b>Share</b> then <b>Add to Home Screen</b>. KC then opens full screen and works with no signal, and Safari won't clear its records after a week unused. The home-screen app keeps its own records, apart from Safari's: to move what's here, save a full backup first and restore it there.</p>`
+    :`<p class="muted">In Chrome or Edge, open the browser menu and choose <b>Install KC</b> (or <b>Add to Home screen</b> on Android). KC then opens in its own window and works with no signal.</p>`;
+  return `<section class="card"><div class="card-h"><h2>Use KC as an app</h2></div>${body}</section>`}
 if(location.protocol==='https:'&&window.top===window&&'serviceWorker' in navigator&&!TEST){
   const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}

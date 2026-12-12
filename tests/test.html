@@ -556,6 +556,17 @@ const tests = [
     ok(E('!document.querySelector("main").inert && document.activeElement===window.__opener'), 'focus not given back');
   }],
 
+  ['KC can be installed as an app on phones, tablets and computers', async () => {
+    const m = await (await fetch('/manifest.webmanifest')).json();
+    ok(m.icons.some(i => i.purpose === 'maskable') && m.icons.some(i => i.sizes === '192x192') && m.icons.some(i => i.sizes === '512x512'), 'manifest icons for Android');
+    for (const i of m.icons) ok((await fetch('/' + i.src)).ok, 'icon missing: ' + i.src);
+    ok((await fetch('/icons/apple-touch-icon.png')).ok && E('!!document.querySelector("link[rel=apple-touch-icon]")'), 'iPhone home-screen icon');
+    const sw = await (await fetch('/sw.js')).text();
+    for (const i of m.icons) ok(sw.includes('./' + i.src), 'icon not kept for offline use: ' + i.src);
+    w.location.hash = '#settings'; await wait(80);
+    ok(/Use KC as an app/.test(E('document.querySelector("main").innerText')), 'no install help in Settings');
+  }],
+
   ['No errors anywhere', async () => { eq(errors, [], 'errors') }],
 ];
 
