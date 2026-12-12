@@ -62,6 +62,7 @@ function tick(){if(!state)return;if(DB.stale)pickUpOther();bkTick();
   $$('[data-since]').forEach(el=>el.textContent=fmtDur(now-+el.dataset.since));
   $$('[data-until]').forEach(el=>el.textContent=fmtDur(el.dataset.over?Math.abs(+el.dataset.until-now):+el.dataset.until-now));
   $$('[data-pf]').forEach(el=>{const f=+el.dataset.pf,t=+el.dataset.pt;el.style.width=Math.min(100,Math.max(0,(now-f)/(t-f)*100))+'%'});
+  if(now-lastOverScan>=30000){lastOverScan=now;overdueAlerts(now)}
   const k=phaseKey();
   if(k!==lastPhaseKey){
     const urgent=state.batches.filter(b=>['ready','checkdue','expired'].includes(batchInfo(b).phase));
@@ -71,6 +72,33 @@ function tick(){if(!state)return;if(DB.stale)pickUpOther();bkTick();
     lastPhaseKey=k;
     if(!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render();else renderNav(curView());
   }
+}
+// Overdue checks: the first time a job goes overdue KC chimes, shows a toast and, where the manager allowed it, a
+// system notification (seen when the app is behind another window). While any stay overdue it reminds every 15
+// minutes, and the window title carries the count. Spits and cooling have their own alerts; admin jobs (training,
+// plan review, backup) wait for the end of the day and never chime.
+const NAG_EVERY=15*MIN,baseTitle=document.title;
+let alertedOver=new Set(),lastNag=0,lastOverScan=0;
+const alarmTask=t=>t.state==='overdue'&&(t.rank??5)<6&&t.act!=='coolCheck'&&t.go!=='#rotis';
+function overdueAlerts(now=Date.now()){
+  const over=todayTasks().filter(alarmTask),keys=new Set(over.map(t=>t.title+'@'+t.due));
+  document.title=(over.length?`(${over.length} overdue) `:'')+baseTitle;
+  const fresh=over.filter(t=>!alertedOver.has(t.title+'@'+t.due));
+  alertedOver=keys;
+  if(state.settings.overdueAlarm===false||!over.length){lastNag=now;return null}
+  let msg=null;
+  if(fresh.length)msg=fresh.length===1?`Overdue: ${fresh[0].title}`:`${fresh.length} checks are overdue: ${fresh.slice(0,2).map(t=>t.title).join(', ')}${fresh.length>2?'…':''}`;
+  else if(now-lastNag>=NAG_EVERY)msg=over.length===1?`Still overdue: ${over[0].title}`:`${over.length} checks are still overdue`;
+  if(!msg)return null;
+  lastNag=now;beep();toast(msg,'warn');
+  if(state.settings.notify&&window.Notification&&Notification.permission==='granted'&&document.hidden)
+    try{new Notification('KC — '+state.settings.site,{body:msg,tag:'kc-overdue',icon:'kc-logo.png'})}catch(e){}
+  return msg;
+}
+function askNotify(on){
+  if(!on||!window.Notification)return;
+  if(Notification.permission==='default')Notification.requestPermission().then(p=>{if(p!=='granted')toast('Notifications are blocked for KC in this browser. The chime and the banner still work.','warn')}).catch(()=>{});
+  else if(Notification.permission==='denied')toast('Notifications are blocked for KC in this browser. The chime and the banner still work.','warn');
 }
 (async()=>{
 await load();
