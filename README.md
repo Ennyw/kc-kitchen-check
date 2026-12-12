@@ -122,6 +122,7 @@ On first open KC asks for the site name, the kind of kitchen, the main supplier 
 | **Wastage** | Food and bar waste with reasons and costs. |
 | **Tell KC** | Say or type what happened, and KC turns it into records. |
 | **Records** | Signed, timed and sealed. Mistakes are voided with a reason, never deleted. Full backup and restore, and CSV export. |
+| **Photos** | A photo on a warm fridge, a bad delivery or a fault, kept on the tablet, sealed, and printed in the inspector pack. |
 | **Inspector pack** | A printable 7, 30 or 90-day summary: daily diary, out-of-range readings and actions, fridge ranges, deliveries, calibration, voids and seal status. |
 | **HACCP plan** | Written from the set-up, signed off by a named owner, reviewed yearly or when the set-up changes. |
 | **4-weekly review** | The Safer Food, Better Business review, with the last four weeks' figures filled in from the records and signed by the manager. |

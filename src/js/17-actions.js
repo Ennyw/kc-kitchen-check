@@ -40,7 +40,7 @@ A.giMissed=async d=>{
   if(!c)return;addRec({kind:'goodsin',supplier:d.v,outcome:'missed',note:[c.choices[0],c.note].filter(Boolean).join(' · '),result:'info'});render();toast(`${d.v} marked as not arrived`);
 };
 // records are never deleted after the fact: a wrong entry is voided, with who, when and why kept on it
-const VOIDABLE=['temp','salad','probe','goodsin','checklist','calibration','label'];
+const VOIDABLE=['temp','salad','probe','goodsin','checklist','calibration','label','photo'];
 A.voidRec=async d=>{
   const r=state.records.find(x=>x.id===d.id);if(!r)return;
   const [,desc,v]=describe(r);
