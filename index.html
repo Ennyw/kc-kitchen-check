@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f5f1">
-<script>try{const p=localStorage.getItem("kc-theme")||"auto";document.documentElement.dataset.theme=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}catch(e){}</script>
+<script>document.documentElement.lang="en-GB";try{const p=localStorage.getItem("kc-theme")||"auto";document.documentElement.dataset.theme=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}catch(e){}</script>
 <title>KC – Kitchen Check</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%231d1b24%27/%3E%3Cpath d=%27M45.3 20.2A17 17 0 1 0 47.5 40%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M24.5 32.5l7 7L50 21%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1139,7 +1139,8 @@ const TEST=new URLSearchParams(location.search).has('test'),KEY='mise-kitchen-v3
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const uid=()=>Math.random().toString(36).slice(2,10);
+// ids key each record in the database, so they come from the crypto generator (80 bits): two records never share one
+const uid=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 const first=n=>String(n||'').split(/[ (]/)[0];
 const initials=n=>String(n||'?').replace(/\(.*\)/,'').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
@@ -2904,7 +2905,9 @@ async function sendBackup(mode='new'){
   const body=JSON.stringify({kc:'records-backup',v:2,site:state.settings.site,label,key:B.key||'',count:recs.length,from,to,sealHead:verifyChain().head,days,csv:csvOf(recs),records:recs});
   bkBusy=true;let ok=false,confirmed=false;
   try{
-    try{const r=await fetch(B.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});ok=r.ok;confirmed=r.ok;if(!r.ok)L.err='The receiver answered '+r.status}
+    try{const r=await fetch(B.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});ok=r.ok;confirmed=r.ok;if(!r.ok)L.err='The receiver answered '+r.status;
+      // the receiver answers 200 even when it refuses a send (a wrong key, say), so read what it said
+      else{let j=null;try{j=await r.json()}catch(_){}if(j&&j.ok===false){ok=confirmed=false;L.err='The receiver refused it: '+String(j.error||'no reason given').slice(0,80)}}}
     // some receivers don't allow the browser to read their answer; the send still goes through, it just can't be confirmed
     catch(e){await fetch(B.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body});ok=true}
   }catch(e){ok=false;L.err='Could not reach the receiver'}
@@ -2933,8 +2936,11 @@ A.exportCsv=d=>{
   const rows=d.v==='all'?state.records:state.records.filter(r=>r.ts>=from&&r.ts<to);
   download(`kitchen-records-${d.v==='day'?ui.recDate:d.v==='all'?'full-history-'+dayKey(Date.now()):'last-30-days'}.csv`,csvOf(rows)).then(ok=>{if(ok!==false){if(d.v==='all'){state.lastBackup=Date.now();save();render()}toast(`Exported ${rows.length} records`)}});
 };
+// a value that starts like a formula (=, +, -, @, tab) would run when the file is opened in Excel or Sheets;
+// a leading apostrophe makes it text. Plain numbers and readings such as -18.0°C are left as they are.
+const csvSafe=s=>{s=String(s??'');return /^[=+\-@\t\r]/.test(s)&&!/^[+-]?\d+(\.\d+)?(°C)?$/.test(s)?"'"+s:s};
 function csvOf(rows){
-  const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+  const q=s=>`"${csvSafe(s).replace(/"/g,'""')}"`;
   return '﻿'+['Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal',...rows.map(r=>{const [k,dd,v]=describe(r);return [dayKey(r.ts),fmtTime(r.ts),r.user,k,dd,v,r.void?'Voided':(RES[r.result]||r.result),r.void?'VOIDED by '+r.void.by+': '+r.void.reason:noteOf(r),r.h||''].map(q).join(',')})].join('\r\n');
 }
 // storage: browsers give a site roughly 5 MB; localStorage keeps text as UTF-16 (2 bytes a character)
