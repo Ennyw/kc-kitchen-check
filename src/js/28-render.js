@@ -46,6 +46,7 @@ document.addEventListener('click',e=>{
 },true);
 window.addEventListener('popstate',()=>{route=location.hash.slice(1)||'today';render()});
 function render(){if(!state)return;
+  applyLang();
   const [view,arg]=route.split('/');
   const fn=view==='settings'&&settingsLocked()?V.locked:V[view]||V.today;
   const y=window.scrollY;

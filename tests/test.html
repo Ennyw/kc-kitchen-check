@@ -196,6 +196,27 @@ const tests = [
     eq(errors, [], 'errors with photos');
   }],
 
+  ['Staff languages: each person sees their own, and records stay in English', async () => {
+    const me = E('state.user');
+    E(`state.settings.staffLang={[${JSON.stringify(me)}]:'pl'};render()`); w.location.hash = '#checks/closing'; await wait(120);
+    const txt = E('document.querySelector("main").innerText');
+    ok(txt.includes('Kontrole na zamknięcie'), 'checklist title not in Polish');
+    ok(E('document.querySelector("#nav").innerText').includes('Dziś'), 'navigation not in Polish');
+    eq(E('document.documentElement.lang'), 'pl', 'page language');
+    eq(E(`tr('AM fridge & freezer temps')`), 'AM temperatury lodówek i zamrażarek', 'pattern');
+    eq(E(`tr('Overdue: Probe calibration (weekly)')`), 'Spóźnione: Kalibracja sondy (co tydzień)', 'pattern with a known phrase inside');
+    eq(E(`tr('Something nobody translated')`), 'Something nobody translated', 'unknown text left alone');
+    // a record made in Polish is stored in English, and the inspector pack is English
+    const id = E(`addRec({kind:'checklist',list:'closing',items:CHECKLISTS.closing.items.map(i=>({t:i.t,ok:true})),fails:0}).id`);
+    ok(E(`state.records.find(r=>r.id===${JSON.stringify(id)}).items[0].t`).startsWith('Food past use-by'), 'record not in English');
+    ok(E('packHtml(7)').includes('Daily diary'), 'inspector pack not in English');
+    // back to English for everyone else
+    E('state.settings.staffLang={};render()'); await wait(80);
+    ok(E('document.querySelector("#nav").innerText').includes('Today'), 'navigation did not switch back');
+    ok(E('document.querySelector("main").innerText').includes('Closing checks'), 'page did not switch back');
+    eq(errors, [], 'errors while switching language');
+  }],
+
   ['Set-up file round trip, and unsafe values are refused', async () => {
     const j = JSON.parse(E('setupFile()'));
     eq(j.kc, 'kitchen-setup', 'file type');
