@@ -1,0 +1,50 @@
+/* ================= calm + quick: colour only where it means something; instant feedback ================= */
+html{-webkit-tap-highlight-color:transparent}
+button,a,.qt,.unit,.pt,.oi,.tr,.opt,.cli,.toggle,.seg button,.kp button{touch-action:manipulation}
+/* the logo: plain ink, no colour */
+.brand .logo,.tb-site .logo{background:var(--ink);box-shadow:none}
+.logo svg path{stroke:var(--bg)}
+/* readings: ink when fine, coloured only when wrong */
+.unit.pass .unit-temp{color:var(--ink)}
+.chip.pass{background:transparent;color:var(--muted);padding-left:0;padding-right:0}
+.chip.pass::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--pass)}
+.slots span{background:transparent;padding:2px 0;color:var(--faint);font-weight:550}
+.slots span.ok{background:transparent;color:var(--ink2)}
+.slots{gap:12px}
+.utype{font-size:10.5px;letter-spacing:.08em;font-weight:600}
+.spark path,.spark polyline{stroke-width:1.5}
+/* quick actions: quiet tiles, the urgent one in the accent */
+.qt svg,.quick>:nth-child(n) svg{--t:var(--ink);background:var(--soft);color:var(--ink2);box-shadow:none}
+.qt.hot svg{background:var(--brand-soft);color:var(--brand)}
+.avatar{background:var(--soft2);color:var(--ink2);box-shadow:none}
+.kpi .ki{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+/* feedback you can feel: pressed states, no sticky hover on touch screens */
+.btn,.qt,.unit,.pt,.oi-n,.tr,.opt,.cli,.seg button,.picks button,.ocats button,nav a,.rbtn,.tell-btn,.who,.kp button,.step button,.yn button,.staff button,.task{transition:transform .12s cubic-bezier(.2,.8,.2,1),background-color .15s,box-shadow .15s,border-color .15s,color .15s}
+.btn:active,.qt:active,.unit:active,.pt:active,.tr:active,.opt:active,.seg button:active,.picks button:active,.ocats button:active,nav a:active,.rbtn:active,.tell-btn:active,.kp button:active,.yn button:active,.staff button:active,.task:active{transform:scale(.97)}
+@media (hover:none){.qt:hover,.unit:hover,.pt:hover,.btn:hover,nav a:hover,.tell-btn:hover{box-shadow:var(--sh);transform:none;filter:none}nav a .nl{display:none}}
+@media (hover:none) and (max-width:820px){nav a .nl{display:block}}
+/* page changes cross-fade where the browser can */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
+#view{animation:viewin .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewin{from{opacity:0;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
+/* fluid layout: every grid reflows by the space it has, not just at fixed widths */
+.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.units{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+.olist{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.today-grid{grid-template-columns:minmax(0,1fr) clamp(280px,28vw,360px)}
+@media (max-width:1150px){.today-grid{grid-template-columns:1fr}}
+@media (min-width:1700px){#view{max-width:1480px}}
+@media (max-width:820px){.logo svg path{stroke:var(--bg)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:380px){.kpis{grid-template-columns:1fr}}
+@media (max-width:820px){
+  .topbar{gap:10px}
+  .tell-btn{flex:1 1 auto;min-width:0;width:auto;padding:0 14px;justify-content:flex-start}
+  .tell-btn span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .clock{display:none}
+  .tb-right{gap:8px}
+  .kpi small{padding-right:34px;font-size:12px}.kpi .ki{width:28px;height:28px;top:12px;right:12px}
+  .next .btn{width:100%}
+}
+html,body{max-width:100%;overflow-x:clip}
+@media (max-width:560px){.units{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.unit{padding:12px 13px}.unit-temp{font-size:24px}.unit-name{font-size:13px}.next-ico{display:none}.next{padding:18px}}

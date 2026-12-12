@@ -11,26 +11,36 @@ Open an issue and say:
 Please don't attach exported records from a real site. They contain staff names.
 
 ## Working on the code
-KC is one file: `index.html`. There's no build step and no dependencies.
+The app ships as one file, `index.html`, with no dependencies: it runs from GitHub Pages, from a USB stick, or inside the Windows app. That file is **built** from the source in `src/`, so edit the source, never `index.html` directly.
 
-1. Fork the repo and open `index.html` in Chrome or Edge. Add `?demo` to the address for an example kitchen with a week of records.
-2. Make your change. The code is plain JavaScript:
-   - `todayTasks()` builds the day's jobs and `pickNext()` chooses the next one.
-   - Views live in `V.*` and actions in `A.*`, wired up through `data-act` attributes.
-   - `seal()` and `verifyChain()` handle sealed records. Never change how a saved record is fingerprinted without a migration.
-3. Run the tests (below) and check the browser console shows no errors on every page, on a desktop and at tablet width.
-4. Open a pull request describing what changed and how you tested it.
+```
+src/index.html      the page, with <!-- @css --> and <!-- @js --> where the files below go
+src/css/*.css       the styles, in name order
+src/js/*.js         the app, in name order, all sharing one script (a name declared in one file is visible in the later ones)
+scripts/build.mjs   joins them into index.html; nothing is renamed, wrapped or minified
+```
+
+1. Install Node 20 or newer, then `npm ci` once. On a new machine also run `npx playwright install chromium`.
+2. Edit files in `src/`, then `npm run build`. Open `index.html` in Chrome or Edge. Add `?demo` to the address for an example kitchen with a week of records.
+3. Where things are:
+   - `src/js/03-rules.js` holds the food-safety limits. `13-checks.js` has `todayTasks()`, which builds the day's jobs, and `pickNext()`, which chooses the next one.
+   - Views live in `V.*` (`15-views.js` and others) and actions in `A.*`, wired up through `data-act` attributes (`26-events.js`).
+   - `05-seals.js` holds `seal()` and `verifyChain()`, and `08-storage.js` saves to IndexedDB. Never change how a saved record is fingerprinted without a migration.
+4. Run `npm test` (below). Check the browser console shows no errors on every page, on a desktop and at tablet width.
+5. Commit `src/` and the rebuilt `index.html` together; CI fails if they don't match. Open a pull request describing what changed and how you tested it.
 
 ## Tests
-`tests/test.html` runs the real app in a frame and checks it: storage across a restart, seals and tampering, the temperature rules, every page, all seven kinds of kitchen with every mix of features, set-up files and links (including doctored ones), site readiness, the daily summary, Food safety, Bluetooth decoding, a year of records, and the company receiver script (`docs/email-backup.gs`, run against a stand-in for Google Sheets in `tests/gs-mock.js`).
+`npm test` runs everything that CI runs on Linux:
 
-The app runs with `?test`, which uses its own database and sends no backups, so the tests never touch a kitchen's real records.
+- **Build check:** `index.html` is exactly what `src/` builds.
+- **Lint** (`npm run lint`): ESLint over the joined script, so a name used in one file and declared in another is checked. Problems are reported against the source file and line.
+- **Unit tests** (`npm run test:unit`, `tests/unit/`): the temperature limits at every boundary, the built-in SHA-256 against Node's, seals, escaping, record ids, set-up cleaning and the receiver's formula and key checks, run on the real source files in Node.
+- **App tests** (`npm run test:app`, `tests/test.html`): run the real app in a frame in headless Chromium and check it. They cover storage across a restart, seals and tampering, two windows saving at once, full backup and restore, the temperature rules, and every page. They also cover all seven kinds of kitchen with every mix of features, set-up files and links (including doctored ones), site readiness, the daily summary, Food safety, Bluetooth decoding, a year of records, and the company receiver script (`docs/email-backup.gs`, run against a stand-in for Google Sheets in `tests/gs-mock.js`).
+- **Windows app** (`python -m unittest discover -s tests -p "test_*.py"`): the local page server only serves the app's files, versions compare correctly, and an update is only kept when it matches GitHub's checksum.
 
-- **From a terminal (Windows):** `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1`. It starts a small local server, runs the page in headless Edge or Chrome, prints each result and exits with 0 when everything passes.
-- **In a browser:** serve the repo folder on localhost (any static server) and open `/tests/test.html`. The page refuses to run anywhere but localhost.
-- **On GitHub:** every push and pull request runs the same suite (`.github/workflows/tests.yml`).
+The app runs with `?test`, which uses its own database and sends no backups, so the tests never touch a kitchen's real records. The app tests also run in a browser: serve the repo folder on localhost and open `/tests/test.html`. On Windows without Node, `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1` runs them in Edge. CI runs the app tests in both Chromium (Linux) and Edge (Windows).
 
-When you add a feature, add a test for it to the `tests` list in `test.html`.
+When you add a feature, add a test for it: a unit test for logic, and an entry in the `tests` list in `test.html` for anything on screen.
 
 ## Food safety
 The built-in limits follow UK FSA guidance. Please don't loosen a limit in a pull request. If your site needs different limits, make them a setting.

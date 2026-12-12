@@ -1,0 +1,24 @@
+{
+  "name": "kc-kitchen-check",
+  "private": true,
+  "description": "KC – Kitchen Check. The app is index.html, built from src/ by scripts/build.mjs; these are only the tools used to build and check it.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check-build": "node scripts/build.mjs --check",
+    "lint": "node scripts/build.mjs --check && node scripts/lint.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:app": "node tests/run-tests.mjs",
+    "test": "npm run lint && npm run test:unit && npm run test:app"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "globals": "17.15.0",
+    "playwright": "1.63.0"
+  }
+}

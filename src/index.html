@@ -1,0 +1,27 @@
+<!-- source: this is the source of the page, not the app. Edit the files in src/css and src/js, run "node scripts/build.mjs", and open index.html in the repository root. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f1">
+<script>document.documentElement.lang="en-GB";try{const p=localStorage.getItem("kc-theme")||"auto";document.documentElement.dataset.theme=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}catch(e){}</script>
+<title>KC – Kitchen Check</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%231d1b24%27/%3E%3Cpath d=%27M45.3 20.2A17 17 0 1 0 47.5 40%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M24.5 32.5l7 7L50 21%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+<!-- @css -->
+</style>
+<aside>
+  <div class="brand"><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#1b6a4d"/><path d="M45.3 20.2A17 17 0 1 0 47.5 40" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M24.5 32.5l7 7L50 21" fill="none" stroke="#8fe3b4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><b>KC</b><small>Kitchen Check</small></div></div>
+  <nav id="nav"></nav>
+  <div class="app-upd" id="appUpd"></div>
+  <div class="side-foot"><button class="tour-link sf-t" data-act="tour">Show me around</button><span class="sf-t">Data stays on this device</span><button class="rbtn rail-t" data-act="railToggle" aria-label="Show page names" title="Show page names"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
+</aside>
+<main>
+  <div class="topbar"><div class="tb-site"><span class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#1b6a4d"/><path d="M45.3 20.2A17 17 0 1 0 47.5 40" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M24.5 32.5l7 7L50 21" fill="none" stroke="#8fe3b4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="siteName"></span></div><button class="tell-btn" data-act="tell" aria-label="Tell KC by voice or text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg><span>Tell KC what happened…</span></button><div class="tb-right"><span class="clock" id="clock"></span><button class="rbtn" id="themeBtn" data-act="themeToggle" aria-label="Switch to dark mode" title="Dark mode"></button><button class="who" data-act="switchUser" aria-label="Switch user"><span class="avatar" id="whoAv">?</span><span class="who-t"><b id="whoName">Sign in</b><small>Switch</small></span></button></div></div>
+  <div id="view"></div>
+</main>
+<div id="modal"></div>
+<div id="toasts"></div>
+
+<script>
+<!-- @js -->
+</script>
