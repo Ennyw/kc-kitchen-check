@@ -3,7 +3,7 @@
 KC keeps its records on the tablet. With a company backup set up, every time the tablet is on Wi-Fi KC sends the new records to a small receiver that **your company owns**. The receiver:
 - keeps **one Google Sheet for every site**, always up to date:
   - **Days:** each site's daily diary, with fridge rounds done (`7/7`), opening, cleaning and closing checks, probes, deliveries, failures, failures still waiting for a corrective action (listed), wastage in £, and anything missed;
-  - **Sites:** when each site last sent, so a tablet that's switched off or offline gets noticed;
+  - **Sites:** when each site last sent, so a tablet that's switched off or offline gets noticed, plus every device key the site has signed records with and its newest signed seal. A new key appears when a tablet is replaced or restored; one nobody expected is worth a question;
   - **Records:** every record from every site, filterable by site, date, type or result;
 - emails each send to your records address as a CSV that opens in Excel;
 - keeps a copy of every file in Google Drive;

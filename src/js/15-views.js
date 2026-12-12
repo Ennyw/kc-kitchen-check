@@ -99,7 +99,7 @@ V.today=()=>{
       ${kpi('Checks done today',`${doneT.length}<small> / ${tasks.length}</small>`,over?'fail':'','checks',`<em class="${pct===100?'up':''}">${pct}% of today’s checks</em>`)}
       ${kpi('Temps in range',tIn==null?'—':`${tIn}<small>%</small>`,tIn!=null&&tIn<90?'warn':'','temps',tIn==null?'<em>No readings this week</em>':trend(tIn,tPrev,{pct:true}))}
       ${kpi('Wastage, last 7 days',money(wCost(thisW)).replace(/\.00$/,''),'','waste',trend(wCost(thisW),lastW.some(r=>r.kind==='waste')?wCost(lastW):null,{lowerIsBetter:true,fmt:v=>money(v).replace(/\.00$/,'')}))}
-      ${kpi('Records today',todayRecs().length,seals.ok?'':'fail','seal',seals.ok?'<em class="up">All sealed</em>':'<em class="down">A seal is broken</em>')}
+      ${kpi('Records today',todayRecs().length,seals.ok&&!signLine()?.bad?'':'fail','seal',seals.ok&&!signLine()?.bad?'<em class="up">All sealed</em>':'<em class="down">A seal is broken</em>')}
     </section>`;
   const chart=`<section class="card"><div class="card-h"><div><h2>Records logged</h2><small>Last 14 days · ${sum(perDay)} in all</small></div><a href="#records" class="link">Records</a></div>
       ${areaChart(perDay.map((v,i)=>{const t=d0+i*DAY;return {v,label:new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),tip:fmtDate(t)}}),'')}</section>`;

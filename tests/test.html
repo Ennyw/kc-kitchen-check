@@ -392,6 +392,37 @@ const tests = [
     w.location.hash = '#today'; await wait(50);
   }],
 
+  ['Signed checkpoints catch records re-sealed outside KC', async () => {
+    const signedHead = () => E(`(()=>{const c=checkpoints().at(-1),r=state.records.filter(r=>r.h).at(-1);return !!(c&&r&&c.id===r.id&&c.h===r.h)})()`);
+    E(`addRec({kind:'temp',unitId:'u1',unitName:'Signed fridge',slot:'AM',temp:4,result:'pass'})`);
+    for (let i = 0; i < 60 && !signedHead(); i++) await wait(50);
+    ok(signedHead(), 'the newest seal was not signed');
+    ok(E('deviceKeys().length>=1 && typeof deviceKeys()[0].pub.x==="string" && !("d" in deviceKeys()[0].pub)'), 'public key not kept, or private part leaked');
+    ok(E('!SIGN.key.privateKey.extractable'), 'the device key can be read out');
+    let v = await E('verifyCheckpoints()');
+    ok(v.good >= 1 && v.bad.length === 0, 'checkpoints did not verify: ' + JSON.stringify(v));
+    eq(JSON.parse(E('JSON.stringify(anchorOut())')).h, E('state.records.filter(r=>r.h).at(-1).h'), 'the company backup does not carry the signed head');
+    // someone edits a reading and recomputes every seal, as anyone with the database could: the chain looks fine, the signature doesn't
+    E(`window.__st=JSON.parse(JSON.stringify({...state,user:null}));(()=>{const r=__st.records.filter(r=>r.temp!=null).at(-1);r.temp=99;sealAll(__st)})()`);
+    ok(E(`(()=>{let p=__st.chainAnchor||'';return __st.records.every(r=>!r.h||(r.h===sha256(p+canon(r))&&(p=r.h)))})()`), 'the re-sealed chain should look whole on its own');
+    v = await E('verifyCheckpoints(__st)');
+    ok(v.bad.length >= 1, 'a re-sealed chain was not caught');
+    // the same edit in a backup file is caught before it is restored
+    const fromFile = await E(`verifyCheckpoints(readBackup(JSON.stringify({kc:'kitchen-backup',v:1,state:__st})).s)`);
+    ok(fromFile.bad.length >= 1, 'an edited backup file was not caught');
+    E(`SIGN.res=null`); await E(`verifyCheckpoints(__st).then(r=>{SIGN.res=r})`);
+    w.location.hash = '#records'; await wait(80); E('render()');
+    ok(/no longer match/.test(E('document.querySelector(".seal").textContent')), 'the Records page did not say so');
+    await E('checkSignatures()');
+    eq(E('SIGN.res.bad.length'), 0, 'checkpoints on the real records');
+    // the head-office sheet keeps each device key a site signs with
+    if (!window.gsTest) eval(await (await fetch('gs-mock.js')).text());
+    const a = JSON.parse(E('JSON.stringify(anchorOut())'));
+    const g = await gsTest([{ kc: 'records-backup', v: 2, site: 'Signed', key: 'k', label: 'send', count: 0, csv: '', records: [], days: [], anchor: a },
+      { kc: 'records-backup', v: 2, site: 'Signed', key: 'k', label: 'send', count: 0, csv: '', records: [], days: [], anchor: { ...a, kid: 'abcdef0123456789' } }]);
+    eq(g.siteKeys[0][0], a.kid + ' abcdef0123456789', 'device keys on the Sites tab');
+  }],
+
   ['The security policy stops injected script, and dialogs keep focus', async () => {
     ok(E('!!document.querySelector(\'meta[http-equiv="Content-Security-Policy"]\')'), 'no Content-Security-Policy');
     E(`window.__cspx=0;document.querySelector('main').insertAdjacentHTML('beforeend','<img id="cspx" src="x:" onerror="window.__cspx=1">')`);

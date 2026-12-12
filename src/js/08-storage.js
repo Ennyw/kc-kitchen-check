@@ -46,7 +46,7 @@ async function flush(){
       if(changed){kv.put(meta,'state');kv.put({n:DB.maxN},'head');put.forEach(([r,,n])=>rs.put({id:r.id,n,r}));del.forEach(id=>rs.delete(id))}
       await done;
       if(changed){put.forEach(([r,s])=>DB.sigs.set(r.id,s));del.forEach(id=>{DB.sigs.delete(id);DB.ns.delete(id)});DB.metaStr=ms;
-        try{DB.bc?.postMessage('saved')}catch(e){}}
+        try{DB.bc?.postMessage('saved')}catch(e){}scheduleSign()}
       if(Date.now()-DB.estAt>30000){DB.estAt=Date.now();navigator.storage?.estimate?.().then(e=>DB.est=e).catch(()=>{})}
     }catch(e){ok=false;DB.lastErr=String(e&&e.message||e);logError('save',e);if(!DB.warned){DB.warned=true;toast('This tablet would not save the last change. Check the device has free space, then try again.','fail')}}
     DB.busy=null;if(DB.again){DB.again=false;return flush()}return ok})();

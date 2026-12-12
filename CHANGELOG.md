@@ -1,6 +1,7 @@
 # What's new
 
 ## December 2026
+- **Signed records.** A moment after each save, KC signs the newest seal with a key made on the tablet that can't be read out or copied. Records edited and re-sealed outside KC, or in a backup file, now show as changed even though their fingerprints were rebuilt. Head office sees each site's signing keys and newest signed seal on the Sites tab (paste the updated `docs/email-backup.gs` and deploy a new version to get the new columns). How records are fingerprinted is unchanged.
 - **Easier to use with a screen reader or keyboard.** Every field has a label, text and status colours now meet WCAG AA contrast in light and dark, and pop-up dialogs are announced as dialogs, keep keyboard focus inside them, and give it back when they close. An automated check (axe) finds no problems on any page.
 - **Standards mode.** The page now declares itself as HTML5, so browsers lay it out the standard way. The food safety plan table scrolls on phones instead of being cut off.
 - **Blocks injected scripts.** The hosted app sets a Content-Security-Policy, so even if a harmful name or note got onto the page, its script wouldn't run.
