@@ -45,6 +45,17 @@ def exe_dir():
     return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else app_root()
 
 
+def packaged():
+    """Installed from the Microsoft Store (MSIX). The Store keeps it up to date, so KC's own updater stays off."""
+    if os.name != "nt":
+        return False
+    try:
+        n = ctypes.c_uint32(0)
+        return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(n), None) != 15700  # APPMODEL_ERROR_NO_PACKAGE
+    except (AttributeError, OSError):
+        return False
+
+
 def portable():
     """The zip version: runs from any folder the user can write to, and never installs anything."""
     return getattr(sys, "frozen", False) and (exe_dir() / PORTABLE_MARK).exists()
@@ -171,6 +182,8 @@ class Updates:
         self.release, self.ready_path, self.status, self.busy = None, None, "", False
 
     def enabled(self):
+        if packaged():
+            return False
         return getattr(sys, "frozen", False) or bool(os.environ.get("KC_FORCE_UPDATE_CHECK"))
 
     def loop(self):
@@ -311,6 +324,8 @@ def selftest():
         r = c.getresponse()
         body = r.read()
         ok = r.status == 200 and b"Kitchen Check" in body and data_dir().is_dir()
+        if ok and os.environ.get("KC_EXPECT_PACKAGED") and not packaged():
+            return 4
         return 0 if ok else 3
     finally:
         server.shutdown()

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+PackageIdentifier: Ennyw.KCKitchenCheck
+PackageVersion: "@@VERSION@@"
+PackageLocale: en-GB
+Publisher: KC Kitchen Check
+PublisherUrl: https://github.com/Ennyw/kc-kitchen-check
+PublisherSupportUrl: https://github.com/Ennyw/kc-kitchen-check/issues
+PackageName: KC Kitchen Check
+PackageUrl: https://github.com/Ennyw/kc-kitchen-check
+License: MIT
+LicenseUrl: https://github.com/Ennyw/kc-kitchen-check/blob/main/LICENSE
+ShortDescription: Food safety records for kitchens, kept on the device and working offline.
+Description: Temperatures, checks, deliveries, wastage and allergens for restaurant and pub kitchens, with sealed and signed records, a food safety plan and an inspector pack.
+Moniker: kc-kitchen-check
+Tags:
+  - food-safety
+  - haccp
+  - kitchen
+  - restaurant
+ReleaseNotesUrl: https://github.com/Ennyw/kc-kitchen-check/blob/main/CHANGELOG.md
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

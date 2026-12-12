@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MSIX package for the Microsoft Store. The Store signs it, so no certificate is needed here.
+     @@NAME@@, @@PUBLISHER@@, @@PUBLISHER_NAME@@ and @@VERSION@@ are filled in by .github/workflows/release.yml
+     from the repository variables MSIX_IDENTITY_NAME, MSIX_PUBLISHER and MSIX_PUBLISHER_DISPLAY_NAME
+     (Partner Center › the app › Product identity) and the release tag. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap3 desktop rescap">
+  <Identity Name="@@NAME@@" Publisher="@@PUBLISHER@@" Version="@@VERSION@@" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>KC Kitchen Check</DisplayName>
+    <PublisherDisplayName>@@PUBLISHER_NAME@@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Food safety records for kitchens: temperatures, checks, deliveries, wastage and allergens, kept on this PC and working offline.</Description>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-GB" />
+  </Resources>
+  <Applications>
+    <Application Id="KC" Executable="KC.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="KC Kitchen Check" Description="Food safety records for kitchens"
+                          BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
+                          Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- lets the build test the installed package from a command line: kc-kitchen-check.exe --selftest -->
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="KC.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="kc-kitchen-check.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

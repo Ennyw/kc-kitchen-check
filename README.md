@@ -91,6 +91,8 @@ Paper diaries get filled in at the end of the shift, from memory. Most kitchen a
 
 **On a work computer that blocks the download?** Windows warns about apps that aren't code-signed yet. If you see "Windows protected your PC", choose **More info › Run anyway**. If there's no Run anyway button, or the download is blocked outright, your organisation only allows approved apps: try the portable zip, or use KC in Edge, which needs nothing installed. If the zip complains, make sure you extracted it (opening `KC.exe` from inside the zip can't work, and KC now says so). If KC says it can't open its window, the PC is missing Microsoft Edge WebView2: ask IT for it, or use KC in Edge.
 
+Windows downloads are built and tested by GitHub Actions from this repository: see the [code signing policy](docs/code-signing.md) and [how KC reaches Windows users](docs/distribution.md).
+
 Records stay on the device in every case, and updates never touch them. Add `?demo` to the address to open an example kitchen with a week of records.
 
 ## Set up for any kitchen

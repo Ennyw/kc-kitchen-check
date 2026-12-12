@@ -4,6 +4,9 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+#ifndef NumVersion
+  #define NumVersion "0.0.0.0"
+#endif
 
 [Setup]
 AppId={{B4E2A6C1-7F3D-4C59-8E21-3A9D6F0C5B72}
@@ -27,6 +30,9 @@ DisableProgramGroupPage=yes
 ; installs for this user only: never asks for admin, which a work PC usually refuses
 UsedUserAreasWarning=no
 VersionInfoProductName=KC Kitchen Check
+VersionInfoVersion={#NumVersion}
+VersionInfoProductVersion={#NumVersion}
+VersionInfoDescription=KC Kitchen Check setup
 
 [Files]
 Source: "..\dist\KC\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
