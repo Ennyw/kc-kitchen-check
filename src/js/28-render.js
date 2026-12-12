@@ -47,7 +47,7 @@ document.addEventListener('click',e=>{
 window.addEventListener('popstate',()=>{route=location.hash.slice(1)||'today';render()});
 function render(){if(!state)return;
   const [view,arg]=route.split('/');
-  const fn=V[view]||V.today;
+  const fn=view==='settings'&&settingsLocked()?V.locked:V[view]||V.today;
   const y=window.scrollY;
   $('#view').innerHTML=fn(arg);
   renderNav(view==='labels'?'checks':V[view]?view:'today');
@@ -82,7 +82,7 @@ if(link){route='today';try{history.replaceState(null,'',location.pathname+locati
 navigator.storage?.persisted?.().then(v=>{persisted=v;if(curView()==='settings'&&!modalOpen())render()}).catch(()=>{});
 render();tick();setInterval(tick,1000);
 setInterval(()=>{const v=curView();if(['today','deliveries'].includes(v)&&!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render()},60000);
-if(link)setupFromLink(link);else if(firstRun)setupWizard();else if(!state.user)chooseUser();
+if(link)setupFromLink(link);else if(firstRun)setupWizard();else if(!state.user||pinsOn())chooseUser();
 // check the seals in a quiet moment after opening, so the first screen isn't held up
 (window.requestIdleCallback||setTimeout)(()=>verifyChain(),{timeout:4000});
 navigator.storage?.estimate?.().then(e=>DB.est=e).catch(()=>{});

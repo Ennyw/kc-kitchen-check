@@ -49,3 +49,14 @@
 .brand .logo,.tb-site .logo{background:var(--ink)}
 .logo svg path{stroke:var(--bg)}
 .seg button.on,.kp .primary{color:var(--brand-ink)}
+/* sign-in PINs */
+.pin-dots{display:flex;justify-content:center;gap:14px;margin:6px 0 4px}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--faint,#9b9a94);transition:background .1s}
+.pin-dots i.on{background:var(--ink,#111);border-color:var(--ink,#111)}
+.pin-msg{text-align:center;min-height:1.4em;margin:0 0 8px;font-size:14px}
+.pin-kp{grid-template-columns:repeat(3,1fr)}
+.pin-code{font:700 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;margin:10px 0}
+table.pins{width:100%;border-collapse:collapse;font-size:14px}
+table.pins th{text-align:left;font-weight:600;color:var(--muted,#6b6a65);padding:6px 4px;border-bottom:1px solid var(--line,#e5e5e5)}
+table.pins td{padding:6px 4px;border-bottom:1px solid var(--line,#eee);vertical-align:middle}
+table.pins .pin-mgr{width:22px;height:22px;accent-color:var(--brand);margin:0 0 0 18px}

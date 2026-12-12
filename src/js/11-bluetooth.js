@@ -116,8 +116,11 @@ function chooseUser(idle=false,then=null){
     <div class="staff">${st.filter(s=>!(idle&&s===cur)).map(s=>`<button data-u="${esc(s)}" class="${s===cur?'cur':''}"><span class="avatar">${esc(initials(s))}</span>${esc(s)}</button>`).join('')}</div>
     <p class="muted" style="font-size:13px;margin:14px 0 0">Add or remove staff in Settings.</p>`,el=>{
     el.addEventListener('click',e=>{
-      const b=e.target.closest('[data-u]');if(b){state.user=b.dataset.u;save();closeModal();render();toast(`Signed in as ${first(state.user)}`);if(then)setTimeout(then,300);return}
-      if(e.target.closest('[data-k=cancel]'))closeModal();
+      const b=e.target.closest('[data-u]');
+      if(b){const u=b.dataset.u;(async()=>{if(!await verifySignIn(u)){chooseUser(idle,then);return}
+        state.user=u;save();closeModal();render();toast(`Signed in as ${first(state.user)}`);if(then)setTimeout(then,300)})();return}
+      // with PINs on, carrying on after a quiet spell needs the PIN too: the tablet may have changed hands
+      if(e.target.closest('[data-k=cancel]')){if(idle&&cur&&pinsOn()){(async()=>{if(await verifySignIn(cur)){closeModal();render()}else chooseUser(idle,then)})();return}closeModal()}
     });
   });
 }

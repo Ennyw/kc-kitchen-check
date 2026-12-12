@@ -6,7 +6,7 @@ function storeInfo(){const recs=state.records,oldest=recs.length?recs[0].ts:Infi
   if(!siCache||siCache.v!==recVer)siCache={v:recVer,used:JSON.stringify(state).length*2};
   return{used:siCache.used,limit:STORE_LIMIT,pct:Math.min(100,Math.round(siCache.used/STORE_LIMIT*100)),count:recs.length,oldest,db:false}}
 const mb=b=>(b/1024/1024).toFixed(b<1024*1024?2:1)+' MB';
-A.archiveOld=async()=>{
+A.archiveOld=async()=>{if(!await managerOk())return;
   // archive the oldest run of records, so the sealed chain on the tablet still starts cleanly after them
   const cut=sod()-90*DAY;let n=0;while(n<state.records.length&&state.records[n].ts<cut)n++;const old=state.records.slice(0,n);
   if(!old.length){toast('Nothing older than 90 days to archive');return}

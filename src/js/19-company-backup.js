@@ -71,5 +71,5 @@ A.exportCsv=d=>{
 const csvSafe=s=>{s=String(s??'');return /^[=+\-@\t\r]/.test(s)&&!/^[+-]?\d+(\.\d+)?(°C)?$/.test(s)?"'"+s:s};
 function csvOf(rows){
   const q=s=>`"${csvSafe(s).replace(/"/g,'""')}"`;
-  return '\uFEFF'+['Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal',...rows.map(r=>{const [k,dd,v]=describe(r);return [dayKey(r.ts),fmtTime(r.ts),r.user,k,dd,v,r.void?'Voided':(RES[r.result]||r.result),r.void?'VOIDED by '+r.void.by+': '+r.void.reason:noteOf(r),r.h||''].map(q).join(',')})].join('\r\n');
+  return '\uFEFF'+['Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal',...rows.map(r=>{const [k,dd,v]=describe(r);return [dayKey(r.ts),fmtTime(r.ts),r.user+(r.pin?' (PIN)':''),k,dd,v,r.void?'Voided':(RES[r.result]||r.result),r.void?'VOIDED by '+r.void.by+': '+r.void.reason:noteOf(r),r.h||''].map(q).join(',')})].join('\r\n');
 }

@@ -1,6 +1,10 @@
 # What's new
 
 ## December 2026
+- **Staff PINs (optional).** Settings › Sign-in PINs: everyone signs in with their own 4-digit PIN (chosen the first time they sign in), records made after a PIN sign-in are marked "(PIN)", and Settings, archiving and restoring need a manager's PIN. A recovery code, shown once, opens Settings if every manager forgets theirs.
+- **Clock changes.** Check times and use-by dates are now right on the two days a year the clocks change.
+- **Orders when offline.** An order tapped with no connection now says it wasn't sent, instead of "sent, not confirmed".
+- **Tidier source.** The app is now built from small files in `src/` into the same single `index.html`, with lint, unit tests and Linux CI. See CONTRIBUTING.md.
 - **Full backup and restore.** Settings › Storage and records › **Save a full backup** keeps the whole kitchen (set-up, staff, suppliers, stock and every sealed record) in one file. **Restore from a backup** loads it on any tablet and re-checks every seal, and set-up offers it on a new tablet. KC saves a copy of what's on the tablet before restoring, and Archive now saves a full backup before it removes anything. The weekly reminder asks for a full backup; a CSV is for Excel and can't be restored.
 - **Two tabs no longer cause a false "changed outside KC".** When KC is open twice and both save, the second one now takes in the first one's records and seals its own on top, so the chain stays whole.
 - **The company receiver needs a key.** The receiver script refuses sends until a key is set, and can give each site its own key (`SITE_KEYS`), which also fixes the site's name so no tablet can send as another. Keys no longer travel in set-up links or files; Site readiness asks for the site's key. See [docs/email-backup.md](docs/email-backup.md) before updating the script.

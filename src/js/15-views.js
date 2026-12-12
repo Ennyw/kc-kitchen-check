@@ -305,7 +305,7 @@ V.checks=(list)=>{
 
 V.labels=()=>{
   const L=ui.label,pr=LABEL_PRESETS[L.preset],now=Date.now();
-  const ub=new Date(sod(now)+pr.d*DAY+23*HOUR+59*MIN),dot=DOTS[ub.getDay()];
+  const ub=new Date(dayEnd(pr.d,now)),dot=DOTS[ub.getDay()];
   return `<header class="page-h"><div><h1>Checks</h1><p class="muted">Prep labels with use-by date, day dot and allergens</p></div></header>${checkTabs('labels')}
   <div class="grid2"><section class="card">
     <label class="fld"><span>Item</span><input class="inp" data-bind="label.item" data-live="1" value="${esc(L.item)}" placeholder="e.g. Coleslaw"></label>

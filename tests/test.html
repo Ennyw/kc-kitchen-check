@@ -359,6 +359,39 @@ const tests = [
     E(`localStorage.removeItem(ERR_KEY)`);
   }],
 
+  ['With PINs on, a signature means that person and Settings needs a manager', async () => {
+    const tap = async keys => { for (const k of keys) { E(`document.querySelector('#modal [data-k="${k}"]').click()`); await wait(10); } };
+    const [boss, cook] = E('state.settings.staff.slice(0,2)');
+    E(`state.settings.managers=[${JSON.stringify(boss)}];state.settings.pins={[${JSON.stringify(boss)}]:pinHash('1234')};state.settings.pinRecovery=pinHash('11223344');state.settings.pinsOn=true;mgrUntil=0;userAuth=null;state.user=null;save()`);
+    // the cook signs in for the first time and chooses a PIN
+    E('chooseUser()'); await wait(30);
+    E(`document.querySelector('#modal [data-u="${cook}"]').click()`); await wait(30);
+    ok(E('!!document.querySelector("#modal .pin-dots")'), 'no PIN keypad');
+    await tap(['5', '6', '7', '8']); await wait(30); await tap(['5', '6', '7', '9']); await wait(30);
+    ok(E('document.querySelector("#modal .pin-msg").textContent').includes('isn'), 'a mismatched PIN was accepted');
+    await tap(['5', '6', '7', '8']); await wait(60);
+    eq([E('state.user'), E('userAuth'), E(`pinOk(${JSON.stringify(cook)},'5678')`)], [cook, 'pin', true], 'signed in with a new PIN');
+    const r = E(`addRec({kind:'temp',unitId:'u1',unitName:'PIN fridge',slot:'AM',temp:3,result:'pass'})`);
+    ok(r.pin === 1 && E('csvOf([state.records.at(-1)])').includes('(PIN)'), 'record not marked as signed with a PIN');
+    ok(E('verifyChain().ok'), 'seals');
+    // a cook can't open Settings, archive or restore without a manager's PIN
+    w.location.hash = '#settings'; await wait(80);
+    ok(E('document.querySelector("#view").textContent').includes('manager'), 'Settings open to a cook');
+    E('A.unlockSettings()'); await wait(30);
+    await tap(['0', '0', '0', '0']); await wait(30);
+    ok(E('settingsLocked()'), 'a wrong manager PIN unlocked Settings');
+    await tap(['1', '2', '3', '4']); await wait(80);
+    ok(!E('settingsLocked()') && E('!!document.querySelector("#sec-pins")'), 'the manager PIN did not open Settings');
+    // the recovery code opens it too
+    E('mgrUntil=0'); E('A.unlockSettings()'); await wait(30);
+    await tap(['recover']); await wait(30); await tap('11223344'.split('')); await wait(60);
+    ok(!E('settingsLocked()'), 'the recovery code did not open Settings');
+    // a reading saved under someone else's name after a quiet spell is not marked as PIN-signed
+    E(`userAuth=null`); ok(!E(`addRec({kind:'temp',unitId:'u1',unitName:'x',slot:'AM',temp:3,result:'pass'})`).pin, 'marked without a PIN');
+    E(`state.settings.pinsOn=false;state.settings.pins={};state.settings.managers=[];state.user=${JSON.stringify(boss)};userAuth=null;closeModal();save()`);
+    w.location.hash = '#today'; await wait(50);
+  }],
+
   ['No errors anywhere', async () => { eq(errors, [], 'errors') }],
 ];
 
