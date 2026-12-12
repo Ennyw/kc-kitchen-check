@@ -1,6 +1,8 @@
 # What's new
 
 ## December 2026
+- **4-weekly review.** Food safety › 4-weekly review fills in the last four weeks from KC's own records (missed checks, out-of-range readings without an action, deliveries, voids, calibrations, wastage) and flags what needs attention. The manager answers the four Safer Food, Better Business questions, notes what was found and signs it off. Today reminds when it's due.
+- **Equipment and contractors.** Food safety › Equipment records faults until someone marks them fixed, and contractor visits and certificates (pest control, gas safety, extraction cleaning, fridge servicing, fire extinguishers, PAT testing, or your own) with when each is next due. Open faults and anything overdue show on Today.
 - **Overdue checks raise the alarm.** When a fridge round, checklist, delivery or re-check goes overdue, KC chimes and shows a banner, then reminds every 15 minutes until it's done, and the window title shows how many are overdue. Settings › Site can also show a system notification when KC is behind another window. Spits and cooling keep their own alerts.
 - **Numbered data migrations.** Changes to how data is saved now run as numbered steps, each once and each with a test. A tablet whose data was saved by a newer KC says so instead of quietly losing what it can't read.
 - **Windows app: the local port is KC's alone.** Another program can no longer bind the same port on top of KC, and the page server answers only to this computer's own address.

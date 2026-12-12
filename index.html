@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f5f1">
 <script>try{const p=localStorage.getItem("kc-theme")||"auto";document.documentElement.dataset.theme=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}catch(e){}
-/* Content-Security-Policy, set before the app's script runs: only that exact script may run (the build puts its hash here), so HTML slipped into a record or a set-up can never run code. Applied where KC is served as itself (GitHub Pages and local testing), not inside the Windows app or another page that hosts it. */(function(){var h=location.hostname;if(!(/\.github\.io$/.test(h)||h==="localhost")||window.claude)return;var m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";m.content="default-src 'self'; script-src 'self' 'sha256-xTQOYS8upBHzVGCHAdSZsBLcaMk1giCanydntf25Yy4='"+(/[?&]test(&|=|$)/.test(location.search)?" 'unsafe-eval'":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.appendChild(m)})();</script>
+/* Content-Security-Policy, set before the app's script runs: only that exact script may run (the build puts its hash here), so HTML slipped into a record or a set-up can never run code. Applied where KC is served as itself (GitHub Pages and local testing), not inside the Windows app or another page that hosts it. */(function(){var h=location.hostname;if(!(/\.github\.io$/.test(h)||h==="localhost")||window.claude)return;var m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";m.content="default-src 'self'; script-src 'self' 'sha256-oQNxa7cNFdl9X9ERnJDbKSosjXpWfihaIf4P8XoGz28='"+(/[?&]test(&|=|$)/.test(location.search)?" 'unsafe-eval'":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.appendChild(m)})();</script>
 <title>KC – Kitchen Check</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%231d1b24%27/%3E%3Cpath d=%27M45.3 20.2A17 17 0 1 0 47.5 40%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M24.5 32.5l7 7L50 21%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1758,6 +1758,12 @@ function seed(st=defaults()){
     tr(C.l2,200+i*170);tr(C.ind,300+i*60);if(i!==3)tr(C.alg,i===1?375:40+i*70)});
   st.settings.haccp={owner:staff[0]};
   R.push({id:uid(),ts:sod(now)-40*DAY+15*HOUR,user:staff[0],kind:'review',what:'haccp',planKey:planKeyOf(st),owner:staff[0],result:'info'});
+  // contractor visits and certificates (one running out soon), a fault fixed, and a 4-weekly review three weeks ago
+  [['pest','Pest control visit',45,2,'Pestguard Ltd'],['gas','Gas safety check (Gas Safe engineer)',200,12,'Northside Gas'],['extract','Extraction and ductwork deep clean',170,6,'DuctClean UK'],['fridge','Fridge and freezer service',300,12,'CoolServ']].forEach(([typeId,name,ago,m,contractor])=>{
+    const done=sod(now)-ago*DAY+11*HOUR,d=new Date(done);d.setMonth(d.getMonth()+m);
+    R.push({id:uid(),ts:done+HOUR,user:staff[0],kind:'upkeep',typeId,name,done,nextDue:d.getTime(),contractor,ref:'',outcome:'ok',result:'info'})});
+  R.push({id:uid(),ts:sod(now)-5*DAY+9*HOUR,user:staff[1]||staff[0],kind:'fault',item:'Walk-in fridge',problem:'Door seal split at the bottom',result:'info',action:'Engineer replaced the seal',actionBy:staff[0],actionTs:sod(now)-3*DAY+14*HOUR});
+  R.push({id:uid(),ts:sod(now)-21*DAY+16*HOUR,user:staff[0],kind:'fourweek',from:sod(now)-49*DAY,answers:[],notes:'Two warm readings on the walk-in: seal reported. New fish supplier added to the plan.',flags:[],stats:{},result:'info'});
   st.records=R.sort((a,b)=>a.ts-b.ts);sealAll(st);
   return st;
 }
@@ -1943,7 +1949,7 @@ async function download(name,text,type='text/csv'){
 /* ================= record description ================= */
 const EV={load:'Loaded',cook:'Core temp (cooked)',hold:'Hold check',reheat:'Reheated',sold:'Sold out',discard:'Discarded'};
 const OUT={accepted:'Accepted',issues:'Accepted with issues',rejected:'Rejected',missed:'Did not arrive'};
-const KIND={temp:'Fridge/freezer',salad:'Salad bar',probe:'Food probe',rotis:'Rotisserie',checklist:'Checklist',goodsin:'Goods in',label:'Label',calibration:'Calibration',order:'Order',waste:'Wastage',training:'Training',allergen:'Allergens',review:'Plan review'};
+const KIND={temp:'Fridge/freezer',salad:'Salad bar',probe:'Food probe',rotis:'Rotisserie',checklist:'Checklist',goodsin:'Goods in',label:'Label',calibration:'Calibration',order:'Order',waste:'Wastage',training:'Training',allergen:'Allergens',review:'Plan review',fourweek:'4-weekly review',upkeep:'Visit or certificate',fault:'Equipment fault'};
 function describe(r){const d=describeKind(r);if(r.via)d[1]+=' · Bluetooth probe';return d}
 function describeKind(r){
   switch(r.kind){
@@ -1959,6 +1965,9 @@ function describeKind(r){
     case 'training':return [KIND.training,`${r.person} · ${r.courseName}`,r.expires?'to '+fmtDate(r.expires):'done '+fmtDate(r.done)];
     case 'allergen':return [KIND.allergen,`${r.dish} · ${r.removed?'removed from the menu':r.allergens.length?r.allergens.join(', '):'no allergens'}`,''];
     case 'review':return [KIND.review,`Food safety plan reviewed · responsible: ${r.owner||'—'}`,''];
+    case 'fourweek':return [KIND.fourweek,`4-weekly review signed off${r.notes?' · '+r.notes:''}`,r.flags?.length?`${r.flags.length} flagged`:''];
+    case 'upkeep':return [KIND.upkeep,`${r.name}${r.contractor?' · '+r.contractor:''}${r.ref?' · '+r.ref:''} · next due ${fmtDateY(r.nextDue)}`,r.outcome==='issues'?'Issues found':'All fine'];
+    case 'fault':return [KIND.fault,`${r.item}: ${r.problem}`,r.action?'Fixed':'Open'];
     case 'waste':return [`${r.area==='bar'?'Bar':'Food'} wastage`,`${r.qty} × ${r.item} · ${r.reason}`,'£'+(+r.cost||0).toFixed(2)];
   }
   return [r.kind,'',''];
@@ -1993,6 +2002,11 @@ function todayTasks(){
     T.push({rank:0,title:`Delivery check · ${s.name}`,due:delBy,done:g||null,sub:g?(g.outcome==='missed'?'Marked as not arrived':`${OUT[g.outcome]} by ${first(g.user)}`):'Delivery day · probe it and sign it in',go:'#deliveries/in'})});
   exp.forEach(({o,g})=>T.push({rank:0,title:`Delivery check · ${o.supplier}`,due:delBy,done:g||null,sub:g?(g.outcome==='missed'?'Marked as not arrived':`${OUT[g.outcome]} by ${first(g.user)}`):`${o.lines.length} lines on order`,go:'#deliveries/in'}));
   // training running out, and a food safety plan that needs checking, sit at the bottom of the day
+  // the 4-weekly review, equipment faults not yet fixed, and contractor visits or certificates that have run out
+  {const fw=fwLast();if(fw&&fw.ts>=s0)T.push({rank:7,title:'4-weekly review',due:hm(S.closeBy),done:fw,sub:`Signed off by ${first(fw.user)}`,go:'#safety/review'});
+    else if(state.records.length&&now>=fwDue(now))T.push({rank:7,title:'4-weekly review',due:hm(S.closeBy),done:null,sub:fw?`Last done ${fmtDate(fw.ts)} · KC has filled in the figures`:'KC has filled in the figures · answer four questions and sign',go:'#safety/review'})}
+  {const F=openFaults();if(F.length)T.push({rank:6,title:F.length===1?`Equipment fault · ${F[0].item}`:`${F.length} equipment faults to fix`,due:hm(S.closeBy),done:null,sub:F.slice(0,3).map(r=>`${r.item}: ${r.problem}`).join(' · '),go:'#safety/upkeep'})}
+  {const U=upkeepStatus(now).filter(u=>u.s==='overdue');if(U.length)T.push({rank:7,title:'Contractor visits or certificates overdue',due:hm(S.closeBy),done:null,sub:U.slice(0,3).map(u=>u.t.name).join(' · ')+(U.length>3?` · and ${U.length-3} more`:''),go:'#safety/upkeep'})}
   {const due=trainDue();if(due.length)T.push({rank:7,title:'Staff training running out',due:hm(S.closeBy),done:null,sub:due.slice(0,3).map(x=>`${first(x.p)}: ${x.c.name}`).join(' · ')+(due.length>3?` · and ${due.length-3} more`:''),go:'#safety/training'})}
   {const rev=lastOf(r=>r.kind==='review');if(!rev||now-rev.ts>365*DAY||rev.planKey!==planKey())T.push({rank:7,title:rev?'Review the food safety plan':'Check and sign off the food safety plan',due:hm(S.closeBy),done:null,sub:!rev?'KC has written it from your set-up · read it through once':rev.planKey!==planKey()?'The kitchen set-up has changed since it was last reviewed':'Last reviewed over a year ago',go:'#safety/haccp'})}
   // the records live only on this tablet: a weekly reminder to take a copy off it
@@ -2491,10 +2505,10 @@ function pinsCard(){const S=state.settings,on=pinsOn();
       <td>${hasPin(n)?`Set <button class="btn sm" data-act="pinReset" data-v="${esc(n)}">Clear</button>`:`<span class="muted">Not set</span> ${n===state.user?`<button class="btn sm" data-act="pinSet" data-v="${esc(n)}">Choose</button>`:''}`}</td></tr>`).join('')}</tbody></table>
     <div class="row" style="margin-top:10px"><button class="btn ${on?'':'primary'}" data-act="pinsToggle">${on?'Switch PINs off':'Switch PINs on'}</button></div></section>`}
 /* ================= food safety: HACCP plan, allergen matrix, training ================= */
-const safetyTabs=cur=>`<div class="tabs">${[['haccp','HACCP plan'],['allergens','Allergens'],['training','Training']].map(([k,n])=>`<a href="#safety/${k}" class="${k===cur?'on':''}">${n}</a>`).join('')}</div>`;
-V.safety=tab=>{tab=['haccp','allergens','training'].includes(tab)?tab:'haccp';
-  const sub={haccp:'Your food safety plan, written from how this kitchen is set up in KC',allergens:'Which dishes contain which of the 14 allergens',training:'Who is trained, and when it runs out'}[tab];
-  return `<header class="page-h"><div><h1>Food safety</h1><p class="muted">${sub}</p></div></header>${safetyTabs(tab)}${tab==='allergens'?algView():tab==='training'?trainView():haccpView()}`};
+const safetyTabs=cur=>`<div class="tabs">${[['haccp','HACCP plan'],['review','4-weekly review'],['allergens','Allergens'],['training','Training'],['upkeep','Equipment']].map(([k,n])=>`<a href="#safety/${k}" class="${k===cur?'on':''}">${n}</a>`).join('')}</div>`;
+V.safety=tab=>{tab=['haccp','review','allergens','training','upkeep'].includes(tab)?tab:'haccp';
+  const sub={haccp:'Your food safety plan, written from how this kitchen is set up in KC',allergens:'Which dishes contain which of the 14 allergens',training:'Who is trained, and when it runs out',review:'Every four weeks: what went wrong, what changed, and whether the safe methods still match',upkeep:'Faults, contractor visits and certificates, with when each is next due'}[tab];
+  return `<header class="page-h"><div><h1>Food safety</h1><p class="muted">${sub}</p></div></header>${safetyTabs(tab)}${tab==='allergens'?algView():tab==='training'?trainView():tab==='review'?fwView():tab==='upkeep'?upkeepView():haccpView()}`};
 
 /* ---- allergen matrix ---- */
 const ALG_SHORT={Celery:'Cel',Gluten:'Glu',Crustaceans:'Cru',Eggs:'Egg',Fish:'Fish',Lupin:'Lup',Milk:'Milk',Molluscs:'Mol',Mustard:'Mus','Tree nuts':'Nuts',Peanuts:'Pnut',Sesame:'Ses',Soya:'Soya',Sulphites:'Sul'};
@@ -2789,6 +2803,145 @@ V.settings=()=>{
   </div></div>`;
 };
 
+/* ================= food safety: the 4-weekly review, and equipment & contractors =================
+   Safer Food, Better Business asks for a signed review every four weeks: what went wrong, what changed, and whether
+   the safe methods still match. KC fills in the figures from its own records, the manager answers four questions,
+   and the signed review is sealed like any other record.
+   Equipment & contractors keeps the visits and certificates an inspector asks about (pest control, gas safety,
+   extraction cleaning and so on), each with its next due date, and faults reported until they are fixed. */
+const FW_DAYS=28;
+const FW_Q=[
+  ['problems','Were there any food safety problems in these four weeks?'],
+  ['changes','Has anything changed: menu or recipes, suppliers, equipment, or staff?'],
+  ['updated','Do the food safety plan and the allergen matrix still match how the kitchen works?'],
+  ['staff','Do all staff know the safe methods, and is their training in date?']];
+const fmtDateY=ts=>new Date(ts).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+function fwLast(){return lastOf(r=>r.kind==='fourweek')}
+// when the next review is due: four weeks after the last one, or four weeks after the first record
+function fwDue(now=Date.now()){
+  const last=fwLast();if(last)return last.ts+FW_DAYS*DAY;
+  const first=state.records[0];return first?first.ts+FW_DAYS*DAY:now+FW_DAYS*DAY;
+}
+function fwStats(from,to=Date.now()){
+  const rs=since(from).filter(r=>r.ts<to),live=rs.filter(r=>!r.void);
+  const fails=live.filter(r=>r.result==='fail'||r.result==='warn');
+  // a day with no records at all is taken as closed (or before KC was in use), not as a day of missed checks
+  const days=[];let empty=0;for(let d=sod(from);d<sod(to);d+=DAY){if(live.some(r=>r.ts>=d&&r.ts<d+DAY))days.push(daySummary(d));else empty++}
+  const rev=lastOf(r=>r.kind==='review');
+  return{from,to,days:days.length,empty,missedDays:days.filter(d=>d.missed.length).length,
+    fails:fails.length,failsNoAction:fails.filter(r=>!noteOf(r)).length,
+    deliveryIssues:live.filter(r=>r.kind==='goodsin'&&['issues','rejected'].includes(r.outcome)).length,
+    voids:state.records.filter(r=>r.void&&r.void.ts>=from&&r.void.ts<to).length,
+    calibrations:live.filter(r=>r.kind==='calibration').length,
+    wastage:Math.round(live.filter(r=>r.kind==='waste').reduce((a,r)=>a+(+r.cost||0),0)*100)/100,
+    training:trainDue().length,planChanged:!rev||rev.planKey!==planKey(),
+    faults:openFaults().length,upkeepDue:upkeepStatus().filter(u=>u.s==='overdue').length}
+}
+function fwFlags(s){return[
+  s.missedDays&&`Checks missed on ${s.missedDays} of ${s.days} days`,
+  s.empty&&`${s.empty} day${s.empty>1?'s':''} with nothing recorded: closed, or not using KC?`,
+  s.failsNoAction&&`${s.failsNoAction} out-of-range reading${s.failsNoAction>1?'s':''} with no corrective action`,
+  s.calibrations<Math.floor(s.days/7)&&`Probe calibrated ${s.calibrations} time${s.calibrations===1?'':'s'} (expected weekly)`,
+  s.training&&`${s.training} training certificate${s.training>1?'s':''} expired or running out`,
+  s.planChanged&&'The food safety plan needs reviewing',
+  s.faults&&`${s.faults} equipment fault${s.faults>1?'s':''} not yet fixed`,
+  s.upkeepDue&&`${s.upkeepDue} contractor visit${s.upkeepDue>1?'s or certificates':' or certificate'} overdue`].filter(Boolean)}
+function fwView(){
+  const last=fwLast(),now=Date.now(),from=last?last.ts:Math.max(state.records[0]?.ts||now,now-FW_DAYS*DAY),s=fwStats(from,now),flags=fwFlags(s),due=fwDue(now);
+  const f=ui.fw||(ui.fw={a:{},notes:''});
+  const stat=(n,l,bad)=>kpi(l,String(n),bad?'fail':'');
+  const recent=lastOf(r=>r.kind==='fourweek',6).reverse();
+  return `${now>=due?`<div class="done-banner warn">The 4-weekly review is due${last?`: the last one was on ${fmtDateY(last.ts)}`:''}.</div>`:last?`<div class="done-banner">Reviewed on ${fmtDateY(last.ts)} by ${esc(last.user)}. Next due ${fmtDateY(due)}.</div>`:''}
+  <section class="card"><div class="card-h"><h2>Since ${fmtDateY(from)}</h2><span class="muted">${s.days} day${s.days===1?'':'s'} with records</span></div>
+    <div class="kpis">${stat(s.missedDays,'days with missed checks',s.missedDays)}${stat(s.fails,'out-of-range readings')}${stat(s.failsNoAction,'with no action',s.failsNoAction)}${stat(s.deliveryIssues,'deliveries not right')}${stat(s.voids,'records voided')}${stat(s.calibrations,'probe calibrations',s.calibrations<Math.floor(s.days/7))}${stat('£'+s.wastage.toFixed(2),'wastage')}</div>
+    ${flags.length?`<ul>${flags.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="muted">Nothing for KC to flag. Check anything it can\'t see, such as complaints or pest sightings.</p>'}</section>
+  <section class="card"><div class="card-h"><h2>The review</h2></div>
+    ${FW_Q.map(([k,q])=>`<div class="fld"><span>${esc(q)}</span><div class="seg">${[['yes','Yes'],['no','No']].map(([v,n])=>`<button type="button" class="${f.a[k]===v?'on':''}" data-act="fwAns" data-q="${k}" data-v="${v}" aria-pressed="${f.a[k]===v}">${n}</button>`).join('')}</div></div>`).join('')}
+    <label class="fld"><span>What was found, and what will be done about it</span><textarea class="inp" rows="4" data-bind="fw.notes" placeholder="e.g. Walk-in ran warm twice: engineer booked. New supplier for fish from Monday: added to the plan.">${esc(f.notes)}</textarea></label>
+    <div class="h-actions"><button class="btn primary" data-act="fwSign">Sign off the review</button></div></section>
+  ${recent.length?`<section class="card"><div class="card-h"><h2>Past reviews</h2></div><div class="feed">${recent.map(r=>`<div class="fi"><time>${fmtDateY(r.ts)}</time><div class="fd"><b>${esc(r.notes||'No notes')}</b><small>${esc(first(r.user))}${r.flags?.length?` · ${esc(r.flags.join(' · '))}`:''}</small></div></div>`).join('')}</div></section>`:''}`;
+}
+A.fwAns=d=>{const f=ui.fw||(ui.fw={a:{},notes:''});f.a[d.q]=d.v;render()};
+A.fwSign=async()=>{if(!state.user){chooseUser();return}
+  const f=ui.fw||(ui.fw={a:{},notes:''});
+  if(FW_Q.some(([k])=>!f.a[k])){toast('Answer all four questions first','warn');return}
+  const worry=f.a.problems==='yes'||f.a.changes==='yes'||f.a.updated==='no'||f.a.staff==='no';
+  if(worry&&!(f.notes||'').trim()){toast('Say what was found and what will be done','warn');return}
+  if(!await askConfirm('Sign off the 4-weekly review?',`Saved to the records as reviewed by ${first(state.user)}.`,'Sign off'))return;
+  const last=fwLast(),now=Date.now(),from=last?last.ts:Math.max(state.records[0]?.ts||now,now-FW_DAYS*DAY),s=fwStats(from,now);
+  addRec({kind:'fourweek',from,answers:FW_Q.map(([k,q])=>({q,a:f.a[k]})),notes:(f.notes||'').trim(),flags:fwFlags(s),
+    stats:{days:s.days,missedDays:s.missedDays,fails:s.fails,failsNoAction:s.failsNoAction,voids:s.voids},result:'info'});
+  ui.fw={a:{},notes:''};render();toast('4-weekly review signed off')};
+
+/* ---- equipment & contractors ---- */
+const UPKEEP_DEFAULT=[
+  {id:'pest',name:'Pest control visit',months:2},
+  {id:'gas',name:'Gas safety check (Gas Safe engineer)',months:12},
+  {id:'extract',name:'Extraction and ductwork deep clean',months:6},
+  {id:'fridge',name:'Fridge and freezer service',months:12},
+  {id:'fire',name:'Fire extinguishers serviced',months:12},
+  {id:'pat',name:'Electrical safety (PAT) testing',months:12}];
+const upkeepTypes=()=>state.settings.upkeep||(state.settings.upkeep=UPKEEP_DEFAULT.map(x=>({...x})));
+const addMonths=(ts,m)=>{const d=new Date(ts);d.setMonth(d.getMonth()+m);return d.getTime()};
+function upkeepStatus(now=Date.now()){
+  return upkeepTypes().map(t=>{const r=lastOf(x=>x.kind==='upkeep'&&x.typeId===t.id);
+    const due=r?(r.nextDue||addMonths(r.done||r.ts,t.months)):null;
+    return{t,r,due,s:!r?'never':now>due?'overdue':due-now<30*DAY?'soon':'ok'}})
+}
+function openFaults(){return state.records.filter(r=>r.kind==='fault'&&!r.void&&!r.action)}
+function upkeepView(){
+  const st=upkeepStatus(),F=openFaults(),fixed=lastOf(r=>r.kind==='fault'&&!!r.action,5).reverse();
+  const pill={never:['','Not recorded'],overdue:['overdue','Overdue'],soon:['soon','Due soon'],ok:['done','In date']};
+  return `<section class="card"><div class="card-h"><h2>Faults</h2><button class="btn sm primary" data-act="faultAdd">Report a fault</button></div>
+    ${F.length?`<div class="feed">${F.map(r=>`<div class="fi"><time>${fmtDate(r.ts)}</time><div class="fd"><b>${esc(r.item)}: ${esc(r.problem)}</b><small>Reported by ${esc(first(r.user))}</small></div><button class="btn sm" data-act="faultFix" data-id="${esc(r.id)}">Mark fixed</button></div>`).join('')}</div>`:'<p class="muted">No open faults.</p>'}
+    ${fixed.length?`<p class="muted" style="margin-top:10px">Recently fixed: ${fixed.map(r=>`${esc(r.item)} (${esc(r.action)})`).join(' · ')}</p>`:''}</section>
+  <section class="card"><div class="card-h"><h2>Visits and certificates</h2><button class="btn sm" data-act="upkeepType">Add a kind</button></div>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>What</th><th>Every</th><th>Last done</th><th>Next due</th><th></th></tr></thead><tbody>
+    ${st.map(u=>`<tr><td><b>${esc(u.t.name)}</b>${u.r?.contractor?`<br><small class="muted">${esc(u.r.contractor)}${u.r.ref?' · '+esc(u.r.ref):''}</small>`:''}</td><td>${u.t.months} month${u.t.months===1?'':'s'}</td>
+      <td>${u.r?fmtDateY(u.r.done||u.r.ts)+(u.r.outcome==='issues'?' · <span class="pill overdue">Issues</span>':''):'—'}</td>
+      <td><span class="pill ${pill[u.s][0]}">${u.due?fmtDateY(u.due):pill[u.s][1]}</span></td>
+      <td style="white-space:nowrap"><button class="btn sm" data-act="upkeepLog" data-id="${esc(u.t.id)}">Log a visit</button> <button class="btn sm ghost" data-act="upkeepDel" data-id="${esc(u.t.id)}" aria-label="Remove ${esc(u.t.name)}">×</button></td></tr>`).join('')}
+    </tbody></table></div><p class="muted">Today shows anything overdue. Past visits stay in the records when a kind is removed.</p></section>`;
+}
+// a small form in a pop-up; resolves with the values, or null if cancelled
+function formModal(title,sub,fields,ok){
+  return new Promise(res=>{
+    modal(`${mh(title,sub)}${fields.map(f=>f.type==='select'?`<label class="fld"><span>${esc(f.label)}</span><select class="inp" name="${f.name}">${f.options.map(o=>`<option${o===f.value?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`
+      :`<label class="fld"><span>${esc(f.label)}</span><input class="inp" name="${f.name}" type="${f.type||'text'}" value="${esc(f.value??'')}"${f.min!=null?` min="${f.min}"`:''}${f.max!=null?` max="${f.max}"`:''} placeholder="${esc(f.ph||'')}"></label>`).join('')}
+      <div class="mf"><button class="btn" data-k="cancel">Cancel</button><button class="btn primary" data-k="ok">${esc(ok)}</button></div>`,el=>{
+      const read=()=>Object.fromEntries(fields.map(f=>[f.name,el.querySelector(`[name="${f.name}"]`).value.trim()]));
+      el.addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
+        if(k==='ok'){const v=read();const miss=fields.find(f=>f.required&&!v[f.name]);if(miss){toast(`Fill in: ${miss.label}`,'warn');return}closeModal();res(v)}else{closeModal();res(null)}});
+      keyHandler=e=>{if(e.key==='Escape'){closeModal();res(null)}};
+    });
+  });
+}
+A.faultAdd=async()=>{if(!state.user){chooseUser();return}
+  const v=await formModal('Report a fault','It stays on Today until someone marks it fixed.',[
+    {name:'item',label:'Equipment',type:'select',options:[...state.settings.units.map(u=>u.name),'Oven or grill','Dishwasher','Probe thermometer','Hand-wash sink','Extraction','Other']},
+    {name:'problem',label:'What is wrong',required:true,ph:'e.g. Door seal split, not closing'}],'Report');
+  if(!v)return;addRec({kind:'fault',item:v.item,problem:v.problem,result:'info'});render();toast('Fault reported')};
+A.faultFix=async d=>{const r=state.records.find(x=>x.id===d.id);if(!r)return;if(!state.user){chooseUser();return}
+  const v=await formModal(`Fixed: ${r.item}`,r.problem,[{name:'what',label:'What was done',required:true,ph:'e.g. Engineer replaced the seal'}],'Mark fixed');
+  if(!v)return;r.action=v.what;r.actionBy=state.user;r.actionTs=Date.now();save();render();toast('Marked fixed')};
+A.upkeepLog=async d=>{const t=upkeepTypes().find(x=>x.id===d.id);if(!t)return;if(!state.user){chooseUser();return}
+  const today=dayKey(Date.now());
+  const v=await formModal(t.name,`Next due ${t.months} month${t.months===1?'':'s'} after the visit, unless you set a date.`,[
+    {name:'done',label:'Date of the visit',type:'date',value:today,max:today,required:true},
+    {name:'contractor',label:'Contractor or engineer',ph:'Company name'},
+    {name:'outcome',label:'Result',type:'select',options:['All fine','Issues found']},
+    {name:'ref',label:'Certificate or report number (optional)'},
+    {name:'next',label:'Next due (optional)',type:'date'}],'Save');
+  if(!v)return;const done=new Date(v.done+'T12:00').getTime();if(!isFinite(done)){toast('Check the date','warn');return}
+  const next=v.next?new Date(v.next+'T12:00').getTime():null;
+  addRec({kind:'upkeep',typeId:t.id,name:t.name,done,nextDue:isFinite(next)&&next>done?next:addMonths(done,t.months),contractor:v.contractor,ref:v.ref,outcome:v.outcome==='Issues found'?'issues':'ok',result:'info'});
+  render();toast('Visit recorded')};
+A.upkeepType=async()=>{
+  const v=await formModal('Add a kind of visit or certificate','For example a legionella risk assessment or a deep clean.',[
+    {name:'name',label:'Name',required:true},{name:'months',label:'Every how many months',type:'number',value:12,min:1,max:120}],'Add');
+  if(!v)return;upkeepTypes().push({id:'k'+uid(),name:v.name.slice(0,80),months:Math.max(1,Math.min(120,Math.round(+v.months||12)))});save();render()};
+A.upkeepDel=async d=>{const T=upkeepTypes(),t=T.find(x=>x.id===d.id);if(!t)return;
+  if(await askConfirm(`Remove "${t.name}"?`,'Past visits stay in the records.','Remove',true)){state.settings.upkeep=T.filter(x=>x!==t);save();render()}};
 /* ================= actions ================= */
 A.switchUser=()=>chooseUser();
 A.themeToggle=()=>{setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');if(curView()==='settings')render()};

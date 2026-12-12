@@ -1,7 +1,7 @@
 /* ================= record description ================= */
 const EV={load:'Loaded',cook:'Core temp (cooked)',hold:'Hold check',reheat:'Reheated',sold:'Sold out',discard:'Discarded'};
 const OUT={accepted:'Accepted',issues:'Accepted with issues',rejected:'Rejected',missed:'Did not arrive'};
-const KIND={temp:'Fridge/freezer',salad:'Salad bar',probe:'Food probe',rotis:'Rotisserie',checklist:'Checklist',goodsin:'Goods in',label:'Label',calibration:'Calibration',order:'Order',waste:'Wastage',training:'Training',allergen:'Allergens',review:'Plan review'};
+const KIND={temp:'Fridge/freezer',salad:'Salad bar',probe:'Food probe',rotis:'Rotisserie',checklist:'Checklist',goodsin:'Goods in',label:'Label',calibration:'Calibration',order:'Order',waste:'Wastage',training:'Training',allergen:'Allergens',review:'Plan review',fourweek:'4-weekly review',upkeep:'Visit or certificate',fault:'Equipment fault'};
 function describe(r){const d=describeKind(r);if(r.via)d[1]+=' · Bluetooth probe';return d}
 function describeKind(r){
   switch(r.kind){
@@ -17,6 +17,9 @@ function describeKind(r){
     case 'training':return [KIND.training,`${r.person} · ${r.courseName}`,r.expires?'to '+fmtDate(r.expires):'done '+fmtDate(r.done)];
     case 'allergen':return [KIND.allergen,`${r.dish} · ${r.removed?'removed from the menu':r.allergens.length?r.allergens.join(', '):'no allergens'}`,''];
     case 'review':return [KIND.review,`Food safety plan reviewed · responsible: ${r.owner||'—'}`,''];
+    case 'fourweek':return [KIND.fourweek,`4-weekly review signed off${r.notes?' · '+r.notes:''}`,r.flags?.length?`${r.flags.length} flagged`:''];
+    case 'upkeep':return [KIND.upkeep,`${r.name}${r.contractor?' · '+r.contractor:''}${r.ref?' · '+r.ref:''} · next due ${fmtDateY(r.nextDue)}`,r.outcome==='issues'?'Issues found':'All fine'];
+    case 'fault':return [KIND.fault,`${r.item}: ${r.problem}`,r.action?'Fixed':'Open'];
     case 'waste':return [`${r.area==='bar'?'Bar':'Food'} wastage`,`${r.qty} × ${r.item} · ${r.reason}`,'£'+(+r.cost||0).toFixed(2)];
   }
   return [r.kind,'',''];
