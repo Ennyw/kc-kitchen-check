@@ -30,7 +30,7 @@
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
       <Extensions>
-        <!-- lets the build test the installed package from a command line: kc-kitchen-check.exe --selftest -->
+        <!-- lets the build test the installed package from a command line (kc-kitchen-check.exe with the selftest switch) -->
         <uap3:Extension Category="windows.appExecutionAlias" Executable="KC.exe" EntryPoint="Windows.FullTrustApplication">
           <uap3:AppExecutionAlias>
             <desktop:ExecutionAlias Alias="kc-kitchen-check.exe" />
