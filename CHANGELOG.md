@@ -1,6 +1,10 @@
 # What's new
 
 ## December 2026
+- **Easier to use with a screen reader or keyboard.** Every field has a label, text and status colours now meet WCAG AA contrast in light and dark, and pop-up dialogs are announced as dialogs, keep keyboard focus inside them, and give it back when they close. An automated check (axe) finds no problems on any page.
+- **Standards mode.** The page now declares itself as HTML5, so browsers lay it out the standard way. The food safety plan table scrolls on phones instead of being cut off.
+- **Blocks injected scripts.** The hosted app sets a Content-Security-Policy, so even if a harmful name or note got onto the page, its script wouldn't run.
+- Added SECURITY.md (how to report a problem privately) and issue forms.
 - **Staff PINs (optional).** Settings › Sign-in PINs: everyone signs in with their own 4-digit PIN (chosen the first time they sign in), records made after a PIN sign-in are marked "(PIN)", and Settings, archiving and restoring need a manager's PIN. A recovery code, shown once, opens Settings if every manager forgets theirs.
 - **Clock changes.** Check times and use-by dates are now right on the two days a year the clocks change.
 - **Orders when offline.** An order tapped with no connection now says it wasn't sent, instead of "sent, not confirmed".
