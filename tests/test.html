@@ -105,6 +105,24 @@ const tests = [
     ok(/to do today|All done/.test(E('document.querySelector("main").innerText')), 'Today page did not draw');
   }],
 
+  ['An overdue check raises an alarm once, then reminds every 15 minutes', async () => {
+    E('state.settings.overdueAlarm=true;alertedOver=new Set();lastNag=0');
+    const n = E('todayTasks().filter(alarmTask).length');
+    const first = E('overdueAlerts(Date.now())');
+    if (n) {
+      ok(first && /overdue/i.test(first), 'no alarm for overdue checks');
+      ok(E('document.title').startsWith(`(${n} overdue)`), 'window title has no overdue count');
+      eq(E('overdueAlerts(Date.now()+60000)'), null, 'the same overdue checks alarmed twice in a minute');
+      ok(/still overdue/i.test(E('overdueAlerts(Date.now()+16*60000)') || ''), 'no 15-minute reminder');
+    }
+    E('state.settings.overdueAlarm=false;alertedOver=new Set()');
+    eq(E('overdueAlerts(Date.now())'), null, 'alarm sounded while switched off');
+    E('state.settings.overdueAlarm=true');
+    // spits, cooling and end-of-day admin jobs never use this alarm
+    ok(!E(`alarmTask({state:'overdue',act:'coolCheck'})`) && !E(`alarmTask({state:'overdue',go:'#rotis'})`) && !E(`alarmTask({state:'overdue',rank:7})`), 'alarm covers jobs that have their own alert');
+    ok(E(`alarmTask({state:'overdue',rank:0})`), 'AM temps would not alarm');
+  }],
+
   ['Set-up file round trip, and unsafe values are refused', async () => {
     const j = JSON.parse(E('setupFile()'));
     eq(j.kc, 'kitchen-setup', 'file type');
