@@ -10,6 +10,7 @@
 // declared at the top of one file can be used by the files after it.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,7 +35,10 @@ export function build() {
     return text.slice(0, -1);           // the marker's own line break follows
   }).join('\n');
   const js = parts.js.map(f => readFileSync(join(src, f), 'utf8')).join('');
-  return { html: out, js, map };
+  // the Content-Security-Policy lets only the app's own script run, named by the SHA-256 of its exact text
+  const body = out.slice(out.lastIndexOf('<script>') + 8, out.lastIndexOf('</script>'));
+  const hash = createHash('sha256').update(body, 'utf8').digest('base64');
+  return { html: out.replace('@@APP_SCRIPT_HASH@@', hash), js, map };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
