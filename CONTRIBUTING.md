@@ -26,6 +26,8 @@ scripts/build.mjs   joins them into index.html; nothing is renamed, wrapped or m
    - `src/js/03-rules.js` holds the food-safety limits. `13-checks.js` has `todayTasks()`, which builds the day's jobs, and `pickNext()`, which chooses the next one.
    - Views live in `V.*` (`15-views.js` and others) and actions in `A.*`, wired up through `data-act` attributes (`26-events.js`).
    - `05-seals.js` holds `seal()` and `verifyChain()`, and `08-storage.js` saves to IndexedDB. Never change how a saved record is fingerprinted without a migration.
+   - `06a-migrations.js` holds the numbered migrations. To change the shape of saved data, add the next number with a unit test in `tests/unit/migrations.test.mjs` that starts from data as the last release saved it. Never edit a migration that has shipped.
+   - `08a-signing.js` signs the newest seal with the device key. Checkpoints sit beside the records, so it never changes a fingerprint.
 4. Run `npm test` (below). Check the browser console shows no errors on every page, on a desktop and at tablet width.
 5. Commit `src/` and the rebuilt `index.html` together; CI fails if they don't match. Open a pull request describing what changed and how you tested it.
 

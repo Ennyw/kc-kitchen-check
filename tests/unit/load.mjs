@@ -6,10 +6,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const dir = fileURLToPath(new URL('../../src/js/', import.meta.url));
-const PURE = ['prelude', 'helpers', 'rules', 'kitchens', 'seals', 'cooling'];
+const PURE = ['prelude', 'helpers', 'rules', 'kitchens', 'seals', 'cooling', 'migrations'];
 
 export function loadApp(names = []) {
-  const files = readdirSync(dir).filter(f => PURE.includes(f.replace(/^\d+-|\.js$/g, '')));
+  const files = readdirSync(dir).filter(f => PURE.includes(f.replace(/^\d+[a-z]?-|\.js$/g, '')));
   const store = {};
   const ctx = {
     location: { search: '?test', protocol: 'https:', hostname: 'kc.test', origin: 'https://kc.test', pathname: '/' },

@@ -14,7 +14,7 @@ async function gsTest(payloads, opt = { key: 'k' }) {
       setFontWeight() { return this }, setNumberFormat() { return this }
     });
     return { name, data, getRange(a, b, c, d) { return typeof a === 'string' ? range(1, 1, 0, 0) : range(a, b, c || 1, d || 1) },
-      getLastRow() { return data.length }, setFrozenRows() {},
+      getLastRow() { return data.length }, setFrozenRows() {}, setName(n) { this.name = n },
       getDataRange() { const w = Math.max(0, ...data.map(r => r.length)); return range(1, 1, data.length, w) } };
   };
   const mkBook = () => { const sheets = [mkSheet('Sheet1')]; const b = { sheets, id: 'B' + books.length,
@@ -39,7 +39,8 @@ async function gsTest(payloads, opt = { key: 'k' }) {
   let src = await (await fetch('/docs/email-backup.gs')).text();
   // the script's settings, as a company would fill them in
   src = src.replace(/^const KEY = '';/m, `const KEY = ${JSON.stringify(opt.key || '')};`)
-    .replace(/^const SITE_KEYS = \{[^}]*\};/m, `const SITE_KEYS = ${JSON.stringify(opt.siteKeys || {})};`);
+    .replace(/^const SITE_KEYS = \{[^}]*\};/m, `const SITE_KEYS = ${JSON.stringify(opt.siteKeys || {})};`)
+    .replace(/^const ROLL_AT = \d+;/m, `const ROLL_AT = ${opt.rollAt || 200000};`);
   const api = new Function(...Object.keys(env), src + '\nreturn {doPost, morningSummary};')(...Object.values(env));
   const replies = payloads.map(p => JSON.parse(api.doPost({ postData: { contents: JSON.stringify(p) } }).t));
   api.morningSummary();
