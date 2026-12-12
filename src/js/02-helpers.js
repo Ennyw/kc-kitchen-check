@@ -21,7 +21,11 @@ const longDate=ts=>new Date(ts).toLocaleDateString('en-GB',{weekday:'long',day:'
 const fmtT=t=>t==null||t===''?'':Number(t).toFixed(1)+'°C';
 const sod=(ts=Date.now())=>{const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()};
 const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const hm=(s,base=Date.now())=>{const [h,m]=String(s).split(':').map(Number);return sod(base)+(h*60+(m||0))*MIN};
+// a clock time on the day of base. Set on the calendar, not as midnight plus minutes, which is an hour out on
+// the two days the clocks change
+const hm=(s,base=Date.now())=>{const [h,m]=String(s).split(':').map(Number),d=new Date(base);d.setHours(h,m||0,0,0);return d.getTime()};
+// 23:59 on the day d days after base: a use-by time, which must land on the right date whatever the clocks do
+const dayEnd=(days,base=Date.now())=>{const d=new Date(base);d.setDate(d.getDate()+days);d.setHours(23,59,0,0);return d.getTime()};
 const fmtDur=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${m}:${String(ss).padStart(2,'0')}`};
 const fmtLeft=ms=>{const m=Math.round(Math.abs(ms)/MIN);const t=m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`;return t};
 const curSlot=()=>new Date().getHours()<14?'AM':'PM';

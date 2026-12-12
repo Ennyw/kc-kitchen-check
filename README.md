@@ -47,7 +47,7 @@ Paper diaries get filled in at the end of the shift, from memory. Most kitchen a
 | **The next job, in kitchen order** | Fridge temps and deliveries first, then opening checks and the rest of the day. Rotisserie spits join once they're cooked and holding. |
 | **Built around your hours** | Tell KC when the kitchen opens and closes, and it lays out the day's check times. |
 | **Fast with wet hands** | A big keypad, one tap per reading. Say *"walk-in 3 degrees, binned 2 burgers dropped"* and it logs both. Or connect a Bluetooth probe. |
-| **Records you can prove** | Every record is fingerprinted with the one before it. Edit or delete one outside KC and the Records page shows which. |
+| **Records you can prove** | Every record is fingerprinted with the one before it, so an edit or deletion made outside KC shows on the Records page. With the company backup on, every fingerprint is also kept off the tablet, where it can't be rewritten. Optional staff PINs mean a signature is that person's. |
 | **The paperwork too** | A HACCP plan written from your set-up, the 14-allergen matrix with a guest finder, staff training with expiry reminders. |
 | **Yours, on your device** | No account and no server. Runs in a browser or as a Windows app, and works offline. |
 
@@ -121,7 +121,7 @@ On first open KC asks for the site name, the kind of kitchen, the main supplier 
 | **Order** | A suggested order against par for each delivery day. Load product codes by pasting the supplier's list, then send it to the company's purchasing system or EDI provider, or download a file. [More](docs/ordering.md) |
 | **Wastage** | Food and bar waste with reasons and costs. |
 | **Tell KC** | Say or type what happened, and KC turns it into records. |
-| **Records** | Signed, timed and sealed. Mistakes are voided with a reason, never deleted. CSV export. |
+| **Records** | Signed, timed and sealed. Mistakes are voided with a reason, never deleted. Full backup and restore, and CSV export. |
 | **Inspector pack** | A printable 7, 30 or 90-day summary: daily diary, out-of-range readings and actions, fridge ranges, deliveries, calibration, voids and seal status. |
 | **HACCP plan** | Written from the set-up, signed off by a named owner, reviewed yearly or when the set-up changes. |
 | **Allergens & training** | The 14 UK allergens per dish with a printable matrix; certificates with renewal reminders. |
@@ -130,14 +130,18 @@ On first open KC asks for the site name, the kind of kitchen, the main supplier 
 ## Never lose a record
 
 - **Company backup and head-office sheet.** When the tablet is online, KC sends new records to a receiver your company owns: one Google Sheet for every site, emailed records, and a morning summary such as *"2 of 12 sites need attention"*. Free, about 5 minutes to set up: [docs/email-backup.md](docs/email-backup.md).
-- **Share in two taps.** Settings › Share full history opens the device's share sheet.
+- **Full backup and restore.** Settings › Save a full backup keeps the whole kitchen, every sealed record included, in one file. Restore it on any tablet, and KC re-checks every seal. A new tablet offers it during set-up.
+- **Share in two taps.** Settings › Share full backup opens the device's share sheet.
 - **Weekly reminder** on Today if nothing has been backed up for a week.
+
+### What the seals do and don't prove
+A seal is a SHA-256 fingerprint of a record and the seal before it. Editing a record, or removing one, outside KC breaks the chain, and the Records page, the inspector pack and the head-office summary say so. Someone with the know-how could rebuild every seal on the tablet itself, because the fingerprints use no secret. What they can't rewrite is a copy that has already left the tablet: the company backup files each record's seal at head office as it is sent, so a rebuilt chain no longer matches. For records you can stand behind, turn on the company backup, and turn on staff PINs so each signature is the person who typed it.
 
 ## Built to run every day for years
 
 - **Storage.** Records live in the browser's database (IndexedDB), with room for many years: a busy site makes about 6 MB a year.
 - **Speed.** Tested with a year of a busy kitchen's records (22,000+): every screen opens in under 20 ms and a reading saves in about 3 ms.
-- **Tested on every change.** An automated suite runs the real app in Edge: storage across restarts, seals and tampering, all seven kinds of kitchen, set-up links, ordering and deliveries, a year of records and the head-office receiver. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Tested on every change.** Lint and unit tests on the source, and the real app in Chromium and Edge: storage across restarts, seals and tampering, two windows at once, backup and restore, PINs, all seven kinds of kitchen, set-up links, ordering and deliveries, a year of records and the head-office receiver. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <details>
 <summary><b>How the Windows app is built</b></summary>

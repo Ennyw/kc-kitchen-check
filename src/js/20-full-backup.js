@@ -17,7 +17,7 @@ function pickFile(accept){return new Promise(res=>{const i=document.createElemen
 A.copyProblems=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'KC',ua:navigator.userAgent,problems:errorLog()},null,1));toast('Copied. Paste it into an email or issue.')}catch(e){toast('Could not copy here','warn')}};
 A.clearProblems=()=>{try{localStorage.removeItem(ERR_KEY)}catch(e){}render()};
 A.downloadBackup=async()=>{if(await download(backupName(),fullBackup(),'application/json')!==false){state.lastBackup=Date.now();save();render();toast('Full backup saved. Keep it somewhere off this tablet.')}};
-A.restoreBackup=async(d={})=>{const text=await pickFile('.json,application/json');if(text==null)return;
+A.restoreBackup=async(d={})=>{if(!d.fresh&&!await managerOk())return;const text=await pickFile('.json,application/json');if(text==null)return;
   let b;try{b=readBackup(text)}catch(e){toast(e.message,'warn');if(d.fresh)setupWizard();return}
   const {j,s,bad}=b,url=s.settings.backup?.url;
   if(!await askConfirm(`Restore ${s.records.length.toLocaleString()} records from ${j.site||'this backup'}?`,

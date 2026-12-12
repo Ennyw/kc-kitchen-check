@@ -75,7 +75,7 @@ A.clSign=d=>{
 A.labelAlg=d=>{const a=ui.label.allergens;const i=a.indexOf(d.v);i<0?a.push(d.v):a.splice(i,1);render()};
 A.labelPrint=()=>{
   const L=ui.label,item=L.item.trim();if(!item)return toast('Enter the item name first','warn');
-  const pr=LABEL_PRESETS[L.preset],useBy=sod()+pr.d*DAY+23*HOUR+59*MIN;
+  const pr=LABEL_PRESETS[L.preset],useBy=dayEnd(pr.d);
   addRec({kind:'label',item,type:pr.n,useBy,allergens:[...L.allergens],result:'info'});
   const el=$('#labelPrev');if(EMBED)toast(`Label logged: ${item}`);else printEl(el);setTimeout(()=>{ui.label={item:'',preset:L.preset,allergens:[]};render()},400);
 };

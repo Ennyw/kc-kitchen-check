@@ -110,3 +110,18 @@ test('the receiver keeps formula-like text as text and compares keys fully', () 
   assert.ok(!sameKey('abc', 'abd'));
   assert.ok(!sameKey('abc', 'abcd'));
 });
+
+test('check and use-by times land right on the days the clocks change (UK)', () => {
+  process.env.TZ = 'Europe/London';
+  const { hm, dayEnd } = loadApp(['hm', 'dayEnd']);
+  const spring = new Date(2026, 2, 29, 12).getTime(), autumn = new Date(2026, 9, 25, 12).getTime();   // clocks forward / back
+  for (const day of [spring, autumn]) {
+    for (const t of ['07:00', '09:30', '23:30']) {
+      const d = new Date(hm(t, day));
+      assert.equal(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, t, `${t} on ${new Date(day).toDateString()}`);
+    }
+  }
+  // a 3-day use-by made the Friday before the clocks go back ends on Monday at 23:59, not Tuesday 00:59
+  const ub = new Date(dayEnd(3, new Date(2026, 9, 23, 10).getTime()));
+  assert.deepEqual([ub.getDate(), ub.getHours(), ub.getMinutes()], [26, 23, 59]);
+});

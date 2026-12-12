@@ -1117,6 +1117,17 @@ html,body{max-width:100%;overflow-x:clip}
 .brand .logo,.tb-site .logo{background:var(--ink)}
 .logo svg path{stroke:var(--bg)}
 .seg button.on,.kp .primary{color:var(--brand-ink)}
+/* sign-in PINs */
+.pin-dots{display:flex;justify-content:center;gap:14px;margin:6px 0 4px}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--faint,#9b9a94);transition:background .1s}
+.pin-dots i.on{background:var(--ink,#111);border-color:var(--ink,#111)}
+.pin-msg{text-align:center;min-height:1.4em;margin:0 0 8px;font-size:14px}
+.pin-kp{grid-template-columns:repeat(3,1fr)}
+.pin-code{font:700 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;margin:10px 0}
+table.pins{width:100%;border-collapse:collapse;font-size:14px}
+table.pins th{text-align:left;font-weight:600;color:var(--muted,#6b6a65);padding:6px 4px;border-bottom:1px solid var(--line,#e5e5e5)}
+table.pins td{padding:6px 4px;border-bottom:1px solid var(--line,#eee);vertical-align:middle}
+table.pins .pin-mgr{width:22px;height:22px;accent-color:var(--brand);margin:0 0 0 18px}
 </style>
 <aside>
   <div class="brand"><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#1b6a4d"/><path d="M45.3 20.2A17 17 0 1 0 47.5 40" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M24.5 32.5l7 7L50 21" fill="none" stroke="#8fe3b4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><b>KC</b><small>Kitchen Check</small></div></div>
@@ -1156,7 +1167,11 @@ const longDate=ts=>new Date(ts).toLocaleDateString('en-GB',{weekday:'long',day:'
 const fmtT=t=>t==null||t===''?'':Number(t).toFixed(1)+'°C';
 const sod=(ts=Date.now())=>{const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()};
 const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const hm=(s,base=Date.now())=>{const [h,m]=String(s).split(':').map(Number);return sod(base)+(h*60+(m||0))*MIN};
+// a clock time on the day of base. Set on the calendar, not as midnight plus minutes, which is an hour out on
+// the two days the clocks change
+const hm=(s,base=Date.now())=>{const [h,m]=String(s).split(':').map(Number),d=new Date(base);d.setHours(h,m||0,0,0);return d.getTime()};
+// 23:59 on the day d days after base: a use-by time, which must land on the right date whatever the clocks do
+const dayEnd=(days,base=Date.now())=>{const d=new Date(base);d.setDate(d.getDate()+days);d.setHours(23,59,0,0);return d.getTime()};
 const fmtDur=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${m}:${String(ss).padStart(2,'0')}`};
 const fmtLeft=ms=>{const m=Math.round(Math.abs(ms)/MIN);const t=m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`;return t};
 const curSlot=()=>new Date().getHours()<14?'AM':'PM';
@@ -1550,6 +1565,7 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&
 addEventListener('pagehide',()=>{if(DB.db&&!practice)flush()});
 let persistAsked=false;
 function addRec(o){const r={id:uid(),ts:Date.now(),user:state.user||'Unknown',...o};
+  if(pinsOn()&&userAuth==='pin'&&r.user===state.user)r.pin=1; // signed in with their own PIN: part of the sealed record
   if(BT.src&&r.temp!=null&&!r.via)r.via=BT.src;BT.src=null; // the reading came from a Bluetooth probe
   state.records.push(r);seal(r);save();
   // ask once that the browser never clears KC's data to free space
@@ -1786,8 +1802,11 @@ function chooseUser(idle=false,then=null){
     <div class="staff">${st.filter(s=>!(idle&&s===cur)).map(s=>`<button data-u="${esc(s)}" class="${s===cur?'cur':''}"><span class="avatar">${esc(initials(s))}</span>${esc(s)}</button>`).join('')}</div>
     <p class="muted" style="font-size:13px;margin:14px 0 0">Add or remove staff in Settings.</p>`,el=>{
     el.addEventListener('click',e=>{
-      const b=e.target.closest('[data-u]');if(b){state.user=b.dataset.u;save();closeModal();render();toast(`Signed in as ${first(state.user)}`);if(then)setTimeout(then,300);return}
-      if(e.target.closest('[data-k=cancel]'))closeModal();
+      const b=e.target.closest('[data-u]');
+      if(b){const u=b.dataset.u;(async()=>{if(!await verifySignIn(u)){chooseUser(idle,then);return}
+        state.user=u;save();closeModal();render();toast(`Signed in as ${first(state.user)}`);if(then)setTimeout(then,300)})();return}
+      // with PINs on, carrying on after a quiet spell needs the PIN too: the tablet may have changed hands
+      if(e.target.closest('[data-k=cancel]')){if(idle&&cur&&pinsOn()){(async()=>{if(await verifySignIn(cur)){closeModal();render()}else chooseUser(idle,then)})();return}closeModal()}
     });
   });
 }
@@ -2244,7 +2263,7 @@ V.checks=(list)=>{
 
 V.labels=()=>{
   const L=ui.label,pr=LABEL_PRESETS[L.preset],now=Date.now();
-  const ub=new Date(sod(now)+pr.d*DAY+23*HOUR+59*MIN),dot=DOTS[ub.getDay()];
+  const ub=new Date(dayEnd(pr.d,now)),dot=DOTS[ub.getDay()];
   return `<header class="page-h"><div><h1>Checks</h1><p class="muted">Prep labels with use-by date, day dot and allergens</p></div></header>${checkTabs('labels')}
   <div class="grid2"><section class="card">
     <label class="fld"><span>Item</span><input class="inp" data-bind="label.item" data-live="1" value="${esc(L.item)}" placeholder="e.g. Coleslaw"></label>
@@ -2260,6 +2279,96 @@ V.labels=()=>{
   <section class="card"><div class="card-h"><h2>Labels printed today</h2></div>${feed(todayRecs().filter(r=>r.kind==='label').reverse())}</section>`;
 };
 
+/* ================= sign-in PINs: optional, so "signed by" means that person, and Settings needs a manager =================
+   A 4-digit PIN is about who signed, not secrecy: someone who copies the tablet's data could try all 10,000.
+   PINs are kept salted and hashed, so they can't simply be read off a backup file. The first time someone signs
+   in after PINs are switched on, they choose their own. A manager can clear anyone's PIN in Settings, and the
+   recovery code shown when PINs are switched on unlocks Settings if every manager forgets theirs. */
+let userAuth=null,mgrUntil=0,pinFails=0,pinWaitUntil=0; // userAuth is 'pin' once the person signed in with it (this window only)
+const pinsOn=()=>!!state.settings.pinsOn;
+const hasPin=n=>!!state.settings.pins?.[n];
+const isManager=n=>!!n&&(state.settings.managers||[]).includes(n);
+const pinManagers=()=>(state.settings.managers||[]).filter(n=>state.settings.staff.includes(n)&&hasPin(n));
+const pinHash=(pin,salt=uid())=>salt+':'+sha256(salt+':'+pin);
+const pinMatch=(h,pin)=>!!h&&pinHash(pin,h.split(':')[0])===h;
+const pinOk=(n,pin)=>pinMatch(state.settings.pins?.[n],pin);
+// Settings is locked when PINs are on, until a manager signs in or unlocks it (for 10 minutes)
+const settingsLocked=()=>pinsOn()&&pinManagers().length>0&&Date.now()>=mgrUntil&&!(isManager(state.user)&&userAuth==='pin');
+
+// a keypad for a PIN: resolves with the PIN, or null if cancelled; check(pin) false means "wrong, try again"
+function askPin({title,sub,check,len=4,extra=''}){
+  return new Promise(res=>{let v='';
+    modal(`${mh(title,sub)}<div class="pin-dots" aria-hidden="true">${'<i></i>'.repeat(len)}</div><p class="pin-msg muted" role="status" aria-live="polite"></p>
+      <div class="kp pin-kp">${['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?`<button data-k="${k}"${k==='del'?' aria-label="Delete"':''}>${k==='del'?'⌫':k}</button>`:'<span></span>').join('')}</div>${extra}`,el=>{
+      const dots=$$('.pin-dots i',el),msg=$('.pin-msg',el);
+      const upd=()=>dots.forEach((d,i)=>d.classList.toggle('on',i<v.length));
+      const press=k=>{
+        if(k==='cancel'){closeModal();res(null);return}
+        if(k==='del'){v=v.slice(0,-1);upd();return}
+        if(k==='recover'){closeModal();res('recover');return}
+        if(!/^\d$/.test(k)||v.length>=len)return;
+        if(Date.now()<pinWaitUntil){msg.textContent=`Too many wrong tries. Wait ${Math.ceil((pinWaitUntil-Date.now())/1000)} seconds.`;return}
+        v+=k;upd();if(v.length<len)return;
+        if(!check||check(v)){pinFails=0;closeModal();res(v);return}
+        if(++pinFails>=5){pinFails=0;pinWaitUntil=Date.now()+30000}
+        msg.textContent='That isn’t right. Try again.';v='';setTimeout(upd,150);try{navigator.vibrate?.(80)}catch(e){}};
+      el.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)});
+      keyHandler=e=>{if(e.key==='Escape')press('cancel');else if(e.key==='Backspace')press('del');else if(/^\d$/.test(e.key))press(e.key)};
+      $('.pin-kp button',el)?.focus();
+    },'pin');
+  });
+}
+async function newPin(name){
+  const a=await askPin({title:`Choose a PIN for ${first(name)}`,sub:'Four numbers only you know. You type it each time you sign in.'});if(!a)return false;
+  const b=await askPin({title:'Type it again',sub:'To check it.',check:p=>p===a});if(!b)return false;
+  (state.settings.pins||(state.settings.pins={}))[name]=pinHash(a);save();toast(`PIN saved for ${first(name)}`);return true}
+// signing in: with PINs on, the person's PIN, or a new one the first time
+async function verifySignIn(name){
+  userAuth=null;if(!pinsOn())return true;
+  if(!hasPin(name)){if(!await newPin(name))return false}
+  else if(!await askPin({title:`${first(name)}, your PIN`,sub:'Checks are signed in your name.',check:p=>pinOk(name,p)}))return false;
+  userAuth='pin';return true}
+// a manager's PIN, for Settings, archiving and restoring
+async function managerOk(){
+  if(!settingsLocked()){if(pinsOn())mgrUntil=Math.max(mgrUntil,Date.now()+10*MIN);return true}
+  const M=pinManagers();
+  const who=M.length===1?M[0]:await new Promise(res=>modal(`${mh('A manager’s PIN is needed','Settings, archiving and restoring need a manager.')}
+    <div class="staff">${M.map(n=>`<button data-u="${esc(n)}"><span class="avatar">${esc(initials(n))}</span>${esc(n)}</button>`).join('')}</div>`,el=>{
+      el.addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b){closeModal();res(b.dataset.u)}else if(e.target.closest('[data-k=cancel]')){closeModal();res(null)}});
+      keyHandler=e=>{if(e.key==='Escape'){closeModal();res(null)}}}));
+  if(!who)return false;
+  const recovery=state.settings.pinRecovery?'<p class="muted" style="text-align:center;margin:10px 0 0"><button class="tour-link" data-k="recover">Every manager forgot their PIN?</button></p>':'';
+  let p=await askPin({title:`${first(who)}, your PIN`,sub:'To open Settings for the next 10 minutes.',check:x=>pinOk(who,x),extra:recovery});
+  if(p==='recover')p=await askPin({title:'Recovery code',sub:'The 8-digit code shown when PINs were switched on.',len:8,check:x=>pinMatch(state.settings.pinRecovery,x)});
+  if(!p)return false;mgrUntil=Date.now()+10*MIN;return true}
+
+V.locked=()=>`<header class="page-h"><div><h1>Settings</h1><p class="muted">Sign-in PINs are on, so Settings needs a manager.</p></div></header>
+  <section class="card"><p>Settings change how checks are judged and who signs them, so a manager’s PIN is needed to open them.</p><button class="btn primary" data-act="unlockSettings">Open with a manager’s PIN</button></section>`;
+A.unlockSettings=async()=>{if(await managerOk())render()};
+A.pinsToggle=async()=>{const S=state.settings;
+  if(S.pinsOn){if(!await askConfirm('Switch sign-in PINs off?','Anyone will be able to sign in as anyone, and open Settings. PINs already chosen are kept for next time.','Switch off',true))return;S.pinsOn=false;save();render();return}
+  const M=(S.managers||[]).filter(n=>S.staff.includes(n));
+  if(!M.length){toast('Tick at least one manager first','warn');return}
+  if(!M.some(hasPin)){const who=M.includes(state.user)?state.user:M[0];if(!await askConfirm(`${first(who)} needs a PIN first`,'A manager’s PIN is what opens Settings once PINs are on.','Choose the PIN'))return;if(!await newPin(who))return}
+  const code=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b%10).join('');
+  S.pinRecovery=pinHash(code);S.pinsOn=true;mgrUntil=Date.now()+10*MIN;if(isManager(state.user)&&hasPin(state.user))userAuth='pin';save();render();
+  modal(`${mh('PINs are on','Write this recovery code down and keep it in the office, away from the tablet.')}<p class="pin-code">${code.slice(0,4)} ${code.slice(4)}</p>
+    <p class="muted">If every manager forgets their PIN, this code opens Settings. It is shown only now.</p><div class="mf"><button class="btn primary" data-k="cancel">I’ve written it down</button></div>`,el=>{
+    el.addEventListener('click',e=>{if(e.target.closest('[data-k]'))closeModal()})})};
+A.pinManager=d=>{const S=state.settings,n=d.v,m=new Set(S.managers||[]);
+  if(m.has(n)){m.delete(n);if(S.pinsOn&&![...m].some(x=>S.staff.includes(x)&&hasPin(x))){toast('Keep at least one manager with a PIN while PINs are on','warn');render();return}}else m.add(n);
+  S.managers=[...m];save();render()};
+A.pinReset=async d=>{const n=d.v;if(!await askConfirm(`Clear ${first(n)}’s PIN?`,'They choose a new one the next time they sign in.','Clear PIN',true))return;
+  if(pinsOn()&&isManager(n)&&pinManagers().length===1){toast('This is the only manager with a PIN. Make someone else a manager first.','warn');return}
+  delete state.settings.pins[n];save();render();toast('PIN cleared')};
+A.pinSet=async d=>{if(await newPin(d.v))render()};
+function pinsCard(){const S=state.settings,on=pinsOn();
+  return `<section class="card" id="sec-pins"><div class="card-h"><h2>Sign-in PINs</h2><span class="pill ${on?'done':''}">${on?'On':'Off'}</span></div>
+    <p class="muted" style="margin:-4px 0 12px;font-size:13.5px">With PINs on, everyone signs in with their own 4-digit PIN, so a signature on a check means that person, and records made after a PIN sign-in are marked as such. Settings, archiving and restoring need a manager. The first time someone signs in, they choose their PIN.</p>
+    <table class="pins"><thead><tr><th>Staff</th><th>Manager</th><th>PIN</th></tr></thead><tbody>${S.staff.map(n=>`<tr><td>${esc(n)}</td>
+      <td><input type="checkbox" class="pin-mgr" data-act="pinManager" data-v="${esc(n)}" ${isManager(n)?'checked':''} aria-label="${esc(n)} is a manager"></td>
+      <td>${hasPin(n)?`Set <button class="btn sm" data-act="pinReset" data-v="${esc(n)}">Clear</button>`:`<span class="muted">Not set</span> ${n===state.user?`<button class="btn sm" data-act="pinSet" data-v="${esc(n)}">Choose</button>`:''}`}</td></tr>`).join('')}</tbody></table>
+    <div class="row" style="margin-top:10px"><button class="btn ${on?'':'primary'}" data-act="pinsToggle">${on?'Switch PINs off':'Switch PINs on'}</button></div></section>`}
 /* ================= food safety: HACCP plan, allergen matrix, training ================= */
 const safetyTabs=cur=>`<div class="tabs">${[['haccp','HACCP plan'],['allergens','Allergens'],['training','Training']].map(([k,n])=>`<a href="#safety/${k}" class="${k===cur?'on':''}">${n}</a>`).join('')}</div>`;
 V.safety=tab=>{tab=['haccp','allergens','training'].includes(tab)?tab:'haccp';
@@ -2500,6 +2609,7 @@ V.settings=()=>{
       <label class="toggle"><input type="checkbox" data-set="sound" ${S.sound?'checked':''}>Play a chime when a rotisserie check is due</label>
       <label class="toggle"><input type="checkbox" data-set="keepAwake" ${(S.keepAwake??true)?'checked':''}>Keep the screen on while the app is open</label>
       <label class="fld" style="margin-top:6px"><span>Ask who is using the tablet after this many quiet minutes (0 = never)</span><input class="inp" type="number" min="0" max="240" data-set="idleMins" value="${S.idleMins??20}" style="max-width:120px"></label></section>
+    ${pinsCard()}
     <section class="card"><div class="card-h"><h2>Check cycle times</h2><button class="btn sm" data-act="replan">Plan from opening time</button></div><div class="row">
       ${time('schedule.openAt','Kitchen opens for work',S.schedule.openAt||'07:00')}${time('schedule.closeAt','Kitchen closes',S.schedule.closeAt||'23:00')}</div><div class="row">
       ${time('schedule.amBy','AM fridge temps by',S.schedule.amBy)}${time('schedule.deliveryBy','Deliveries checked by',S.schedule.deliveryBy||'10:30')}${time('schedule.openBy','Opening checks by',S.schedule.openBy)}${time('schedule.cleanBy','Daily cleaning by',S.schedule.cleanBy)}</div><div class="row">
@@ -2803,6 +2913,8 @@ function orderCsv(lines,s,forTs){const q=v=>`"${String(v??'').replace(/"/g,'""')
   return '\uFEFF'+['Product code,Description,Pack,Quantity,Unit price,Account,Delivery date',...lines.map(l=>[l.code,l.name,l.unit,l.qty,l.price??'',s.account||'',dayKey(forTs)].map(q).join(','))].join('\r\n')}
 // the order goes to an address the company owns (its purchasing system, an EDI provider or a Power Automate flow), which passes it to the supplier
 async function postOrder({ref,supplier:s,deliveryTs,lines}){const O=state.settings.orders||{};
+  // with no connection the order certainly didn't go: say so, rather than 'sent, not confirmed'
+  if(navigator.onLine===false)return{ok:false,err:'this tablet is offline'};
   const body=JSON.stringify({kc:'order',v:1,orderRef:ref,site:state.settings.site,key:O.key||'',supplier:s.name,account:s.account||'',orderDate:dayKey(Date.now()),deliveryDate:dayKey(deliveryTs),sentBy:state.user||'',
     lines:lines.map(l=>({code:l.code,name:l.name,pack:l.unit,qty:l.qty,price:l.price??null})),total:orderTotal(lines)||null});
   // sent once only: a second try could make a second order, so an unclear answer is reported, not retried
@@ -2888,7 +3000,7 @@ A.clSign=d=>{
 A.labelAlg=d=>{const a=ui.label.allergens;const i=a.indexOf(d.v);i<0?a.push(d.v):a.splice(i,1);render()};
 A.labelPrint=()=>{
   const L=ui.label,item=L.item.trim();if(!item)return toast('Enter the item name first','warn');
-  const pr=LABEL_PRESETS[L.preset],useBy=sod()+pr.d*DAY+23*HOUR+59*MIN;
+  const pr=LABEL_PRESETS[L.preset],useBy=dayEnd(pr.d);
   addRec({kind:'label',item,type:pr.n,useBy,allergens:[...L.allergens],result:'info'});
   const el=$('#labelPrev');if(EMBED)toast(`Label logged: ${item}`);else printEl(el);setTimeout(()=>{ui.label={item:'',preset:L.preset,allergens:[]};render()},400);
 };
@@ -2967,7 +3079,7 @@ A.exportCsv=d=>{
 const csvSafe=s=>{s=String(s??'');return /^[=+\-@\t\r]/.test(s)&&!/^[+-]?\d+(\.\d+)?(°C)?$/.test(s)?"'"+s:s};
 function csvOf(rows){
   const q=s=>`"${csvSafe(s).replace(/"/g,'""')}"`;
-  return '\uFEFF'+['Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal',...rows.map(r=>{const [k,dd,v]=describe(r);return [dayKey(r.ts),fmtTime(r.ts),r.user,k,dd,v,r.void?'Voided':(RES[r.result]||r.result),r.void?'VOIDED by '+r.void.by+': '+r.void.reason:noteOf(r),r.h||''].map(q).join(',')})].join('\r\n');
+  return '\uFEFF'+['Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal',...rows.map(r=>{const [k,dd,v]=describe(r);return [dayKey(r.ts),fmtTime(r.ts),r.user+(r.pin?' (PIN)':''),k,dd,v,r.void?'Voided':(RES[r.result]||r.result),r.void?'VOIDED by '+r.void.by+': '+r.void.reason:noteOf(r),r.h||''].map(q).join(',')})].join('\r\n');
 }
 /* ================= full backup and restore =================
    A CSV is for people to read; it can't be loaded back. The full backup is the whole kitchen (set-up, staff,
@@ -2988,7 +3100,7 @@ function pickFile(accept){return new Promise(res=>{const i=document.createElemen
 A.copyProblems=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'KC',ua:navigator.userAgent,problems:errorLog()},null,1));toast('Copied. Paste it into an email or issue.')}catch(e){toast('Could not copy here','warn')}};
 A.clearProblems=()=>{try{localStorage.removeItem(ERR_KEY)}catch(e){}render()};
 A.downloadBackup=async()=>{if(await download(backupName(),fullBackup(),'application/json')!==false){state.lastBackup=Date.now();save();render();toast('Full backup saved. Keep it somewhere off this tablet.')}};
-A.restoreBackup=async(d={})=>{const text=await pickFile('.json,application/json');if(text==null)return;
+A.restoreBackup=async(d={})=>{if(!d.fresh&&!await managerOk())return;const text=await pickFile('.json,application/json');if(text==null)return;
   let b;try{b=readBackup(text)}catch(e){toast(e.message,'warn');if(d.fresh)setupWizard();return}
   const {j,s,bad}=b,url=s.settings.backup?.url;
   if(!await askConfirm(`Restore ${s.records.length.toLocaleString()} records from ${j.site||'this backup'}?`,
@@ -3007,7 +3119,7 @@ function storeInfo(){const recs=state.records,oldest=recs.length?recs[0].ts:Infi
   if(!siCache||siCache.v!==recVer)siCache={v:recVer,used:JSON.stringify(state).length*2};
   return{used:siCache.used,limit:STORE_LIMIT,pct:Math.min(100,Math.round(siCache.used/STORE_LIMIT*100)),count:recs.length,oldest,db:false}}
 const mb=b=>(b/1024/1024).toFixed(b<1024*1024?2:1)+' MB';
-A.archiveOld=async()=>{
+A.archiveOld=async()=>{if(!await managerOk())return;
   // archive the oldest run of records, so the sealed chain on the tablet still starts cleanly after them
   const cut=sod()-90*DAY;let n=0;while(n<state.records.length&&state.records[n].ts<cut)n++;const old=state.records.slice(0,n);
   if(!old.length){toast('Nothing older than 90 days to archive');return}
@@ -3627,7 +3739,7 @@ document.addEventListener('click',e=>{
 window.addEventListener('popstate',()=>{route=location.hash.slice(1)||'today';render()});
 function render(){if(!state)return;
   const [view,arg]=route.split('/');
-  const fn=V[view]||V.today;
+  const fn=view==='settings'&&settingsLocked()?V.locked:V[view]||V.today;
   const y=window.scrollY;
   $('#view').innerHTML=fn(arg);
   renderNav(view==='labels'?'checks':V[view]?view:'today');
@@ -3662,7 +3774,7 @@ if(link){route='today';try{history.replaceState(null,'',location.pathname+locati
 navigator.storage?.persisted?.().then(v=>{persisted=v;if(curView()==='settings'&&!modalOpen())render()}).catch(()=>{});
 render();tick();setInterval(tick,1000);
 setInterval(()=>{const v=curView();if(['today','deliveries'].includes(v)&&!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render()},60000);
-if(link)setupFromLink(link);else if(firstRun)setupWizard();else if(!state.user)chooseUser();
+if(link)setupFromLink(link);else if(firstRun)setupWizard();else if(!state.user||pinsOn())chooseUser();
 // check the seals in a quiet moment after opening, so the first screen isn't held up
 (window.requestIdleCallback||setTimeout)(()=>verifyChain(),{timeout:4000});
 navigator.storage?.estimate?.().then(e=>DB.est=e).catch(()=>{});

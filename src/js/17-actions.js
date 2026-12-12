@@ -245,6 +245,8 @@ function orderCsv(lines,s,forTs){const q=v=>`"${String(v??'').replace(/"/g,'""')
   return '\uFEFF'+['Product code,Description,Pack,Quantity,Unit price,Account,Delivery date',...lines.map(l=>[l.code,l.name,l.unit,l.qty,l.price??'',s.account||'',dayKey(forTs)].map(q).join(','))].join('\r\n')}
 // the order goes to an address the company owns (its purchasing system, an EDI provider or a Power Automate flow), which passes it to the supplier
 async function postOrder({ref,supplier:s,deliveryTs,lines}){const O=state.settings.orders||{};
+  // with no connection the order certainly didn't go: say so, rather than 'sent, not confirmed'
+  if(navigator.onLine===false)return{ok:false,err:'this tablet is offline'};
   const body=JSON.stringify({kc:'order',v:1,orderRef:ref,site:state.settings.site,key:O.key||'',supplier:s.name,account:s.account||'',orderDate:dayKey(Date.now()),deliveryDate:dayKey(deliveryTs),sentBy:state.user||'',
     lines:lines.map(l=>({code:l.code,name:l.name,pack:l.unit,qty:l.qty,price:l.price??null})),total:orderTotal(lines)||null});
   // sent once only: a second try could make a second order, so an unclear answer is reported, not retried
