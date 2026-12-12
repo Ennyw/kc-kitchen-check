@@ -37,6 +37,8 @@ document.addEventListener('change',e=>{
   if(p==='site')S.site=t.value.trim()||'Your Restaurant';
   else if(p==='staff')S.staff=t.value.split('\n').map(x=>x.trim()).filter(Boolean);
   else if(p==='sound')S.sound=t.checked;
+  else if(p==='overdueAlarm')S.overdueAlarm=t.checked;
+  else if(p==='notify'){S.notify=t.checked;askNotify(t.checked)}
   else if(p==='keepAwake'){S.keepAwake=t.checked;if(!t.checked&&wakeLock){wakeLock.release();wakeLock=null}}
   else if(p==='idleMins')S.idleMins=Math.max(0,Math.min(240,+t.value||0));
   else if(p==='salad')S.saladItems=t.value.split('\n').map(x=>x.trim()).filter(Boolean);

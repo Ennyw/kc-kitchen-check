@@ -236,7 +236,9 @@ V.settings=()=>{
     <section class="card" id="sec-site"><div class="card-h"><h2>Site</h2></div>
       <label class="fld"><span>Site name (shown on reports)</span><input class="inp" data-set="site" value="${esc(S.site)}"></label>
       <label class="fld"><span>Staff (one per line)</span><textarea class="inp" rows="6" data-set="staff">${esc(S.staff.join('\n'))}</textarea></label>
-      <label class="toggle"><input type="checkbox" data-set="sound" ${S.sound?'checked':''}>Play a chime when a rotisserie check is due</label>
+      <label class="toggle"><input type="checkbox" data-set="sound" ${S.sound?'checked':''}>Play a chime when something needs doing (overdue checks, spits, cooling)</label>
+      <label class="toggle"><input type="checkbox" data-set="overdueAlarm" ${S.overdueAlarm!==false?'checked':''}>Warn when a check goes overdue, and again every 15 minutes until it is done</label>
+      <label class="toggle"><input type="checkbox" data-set="notify" ${S.notify?'checked':''}>Also show a notification when KC is behind another window</label>
       <label class="toggle"><input type="checkbox" data-set="keepAwake" ${(S.keepAwake??true)?'checked':''}>Keep the screen on while the app is open</label>
       <label class="fld" style="margin-top:6px"><span>Ask who is using the tablet after this many quiet minutes (0 = never)</span><input class="inp" type="number" min="0" max="240" data-set="idleMins" value="${S.idleMins??20}" style="max-width:120px"></label></section>
     ${pinsCard()}
