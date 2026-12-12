@@ -1,6 +1,9 @@
 # What's new
 
 ## December 2026
+- **Safer company backup.** A send the receiver refuses (a wrong receiver key, say) now shows as failed on Settings and site readiness, and is retried, instead of counting as sent.
+- **Exports can't run formulas.** A name or note that starts like a spreadsheet formula (`=`, `+`, `-`, `@`) is kept as text in CSV exports and in the head-office sheet. To protect the head-office sheet, paste the updated `docs/email-backup.gs` into your Apps Script project and deploy a new version.
+- Record ids now come from the browser's secure random generator.
 - **A new look, light and dark.** Warm neutrals with one soft orange accent, a slim icon rail (open it for page names), Tell KC as a search bar, and today's figures against last week with a 14-day chart. Colour now only appears where something needs attention. Dark mode follows the device, or pick Light or Dark in Settings or from the top bar.
 - **A Windows app that updates itself.** [KC-Setup.exe](https://github.com/Ennyw/kc-kitchen-check/releases/latest/download/KC-Setup.exe) installs KC in its own window, without admin rights. It checks for new releases every few hours, downloads and verifies them in the background, and installs when KC closes. Records are never touched.
 - **Works offline on tablets.** Added to the home screen from the website, KC now opens with no signal and picks up new versions when online.

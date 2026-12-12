@@ -102,6 +102,14 @@ function sheet(ss, name, headers) {
   return sh;
 }
 
+// A cell that starts with =, +, - or @ is read by Sheets as a formula, so a staff name or note such as
+// =IMPORTXML(...) could run, and leak the sheet, when head office opens it. A leading apostrophe keeps it as
+// text (Sheets hides the apostrophe). Plain numbers and readings like -18.0°C are left alone.
+function cellSafe(v) {
+  if (typeof v !== 'string') return v;
+  return /^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?(°C)?$/.test(v) ? "'" + v : v;
+}
+
 function addRecords(ss, site, csvText) {
   const sh = sheet(ss, 'Records', REC_H);
   const rows = Utilities.parseCsv(csvText.replace(/^﻿/, '')).slice(1).filter(function (r) { return r.length >= 9; });
@@ -113,7 +121,7 @@ function addRecords(ss, site, csvText) {
   keys.forEach(function (k, i) { if (k[9]) at.set(k[0] + '|' + k[9], i + 2); });
   const fresh = [];
   rows.forEach(function (r) {
-    const row = [site].concat(r.slice(0, 9));
+    const row = [site].concat(r.slice(0, 9)).map(cellSafe);
     const key = site + '|' + r[8];
     if (r[8] && at.has(key)) sh.getRange(at.get(key), 1, 1, row.length).setValues([row]);
     else fresh.push(row);
@@ -126,7 +134,7 @@ function upsertDay(ss, site, d) {
   const sh = sheet(ss, 'Days', DAY_H);
   const row = [site, String(d.day), String(d.amTemps), String(d.pmTemps) + (d.partial ? ' (so far)' : ''),
     d.opening, d.cleaning, d.closing, d.probes, d.deliveries, d.fails, d.failsNoAction, d.wastage,
-    (d.missed || []).join(', '), (d.noAction || []).join('\n'), d.sealOk ? 'Yes' : 'NO', new Date()];
+    (d.missed || []).join(', '), (d.noAction || []).join('\n'), d.sealOk ? 'Yes' : 'NO', new Date()].map(cellSafe);
   const last = sh.getLastRow();
   const keys = last > 1 ? sh.getRange(2, 1, last - 1, 2).getDisplayValues() : [];
   const i = keys.findIndex(function (k) { return k[0] === site && k[1] === String(d.day); });
@@ -140,7 +148,7 @@ function touchSite(ss, site, p, label, added) {
   const names = last > 1 ? sh.getRange(2, 1, last - 1, 3).getValues() : [];
   const i = names.findIndex(function (r) { return r[0] === site; });
   const total = (i >= 0 ? Number(names[i][2]) || 0 : 0) + (added || 0); // re-sent records aren't counted twice
-  const row = [site, new Date(), total, label, String(p.sealHead || '')];
+  const row = [site, new Date(), total, label, String(p.sealHead || '')].map(cellSafe);
   if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
   else sh.getRange(last + 1, 1, 1, row.length).setValues([row]);
 }

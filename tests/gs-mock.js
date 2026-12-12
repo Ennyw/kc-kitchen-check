@@ -6,7 +6,8 @@ async function gsTest(payloads) {
     const data = [];
     const cell = (r, c) => { while (data.length < r) data.push([]); return data[r - 1]; };
     const range = (r, c, nr, nc) => ({
-      setValues(v) { v.forEach((row, i) => row.forEach((x, j) => { cell(r + i, 0)[c - 1 + j] = x })); return this },
+      // like Sheets: a leading apostrophe stores the rest as text; any other value starting with = + - @ becomes a formula
+      setValues(v) { v.forEach((row, i) => row.forEach((x, j) => { cell(r + i, 0)[c - 1 + j] = typeof x !== 'string' ? x : x[0] === "'" ? x.slice(1) : /^[=+@]|^-(?!\d)/.test(x) ? { formula: x } : x })); return this },
       getDisplayValues() { return Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => { const x = (data[r - 1 + i] || [])[c - 1 + j]; return x == null ? '' : x instanceof Date ? x.toISOString() : String(x) })) },
       getValues() { return Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => (data[r - 1 + i] || [])[c - 1 + j] ?? '')) },
       setFontWeight() { return this }, setNumberFormat() { return this }
@@ -41,5 +42,6 @@ async function gsTest(payloads) {
   const ss = books[0];
   const tab = n => ss.getSheetByName(n).data;
   return { replies, sheets: ss.sheets.map(s => s.name), records: tab('Records').length - 1, days: tab('Days').slice(1).map(r => r.slice(0, 4).concat([r[10], r[12]])),
-    sites: tab('Sites').slice(1).map(r => [r[0], r[2], r[3]]), mails: mails.map(m => m.subject), summary: mails.at(-1).body, files: files.length };
+    sites: tab('Sites').slice(1).map(r => [r[0], r[2], r[3]]), mails: mails.map(m => m.subject), summary: mails.at(-1).body, files: files.length,
+    formulas: ss.sheets.flatMap(s => s.data.flat()).filter(x => x && x.formula).length };
 }

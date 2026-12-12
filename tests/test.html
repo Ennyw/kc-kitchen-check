@@ -278,6 +278,31 @@ const tests = [
     ok(/1 of 2 site\(s\) need attention/.test(r.mails.at(-1)) && r.summary.includes('Harbour Road: nothing received'), 'morning summary');
   }],
 
+  ['A backup the receiver refuses is not marked as sent', async () => {
+    const r = await E(`(async()=>{const real=window.fetch,B=state.settings.backup,L0=JSON.stringify(state.backupLog||{});state.settings.backup={url:'https://example.com/r',key:'typo',every:'day'};state.backupLog={};
+      window.fetch=async()=>new Response('{"ok":false,"error":"wrong key"}',{status:200});
+      const refused=await sendBackup('new'),log={...state.backupLog};
+      window.fetch=async()=>new Response('{"ok":true,"count":1}',{status:200});
+      const accepted=await sendBackup('new'),log2={...state.backupLog};
+      window.fetch=real;state.settings.backup=B;state.backupLog=JSON.parse(L0);return {refused,log,accepted,log2}})()`);
+    eq(r.refused, false, 'a refused send counted as sent');
+    ok(!r.log.lastOk && !r.log.upTo && /wrong key/.test(r.log.err || ''), 'a refused send moved the backup on, or said nothing: ' + JSON.stringify(r.log));
+    ok(r.accepted === true && r.log2.lastOk && !r.log2.err, 'an accepted send was not recorded');
+  }],
+
+  ['Exports and the head-office sheet never run a formula from a record', async () => {
+    const csv = E(`csvOf([{id:'x',ts:Date.now(),user:'=HYPERLINK("http://x","y")',kind:'temp',unitName:'@SUM(1)',slot:'AM',temp:-18,result:'pass',action:'+cmd|calc'},{id:'y',ts:Date.now(),user:'-2+3',kind:'temp',unitName:'Walk-in',slot:'AM',temp:3,result:'pass'}])`);
+    ok(csv.includes(`"'=HYPERLINK`) && csv.includes(`"'@SUM(1)`) && csv.includes(`"'+cmd|calc"`) && csv.includes(`"'-2+3"`), 'a formula-like value was not made text');
+    ok(csv.includes('"-18.0°C"') && csv.includes('"Walk-in'), 'a plain reading or name was changed');
+    ok(E('uid()').length === 20 && E('new Set(Array.from({length:5000},uid)).size') === 5000, 'record ids are not unique');
+    if (!window.gsTest) eval(await (await fetch('gs-mock.js')).text());
+    // an older KC that doesn't neutralise its CSV, and a site name that is itself a formula
+    const raw = 'Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal\r\n"2026-12-01","09:00","=IMPORTXML(""http://x"",""//a"")","Fridge/freezer","Walk-in · AM check","-18.0°C","Pass","@x","abc123"';
+    const r = await gsTest([{ kc: 'records-backup', v: 2, site: '=1+1', label: 'send', count: 1, csv: raw, records: [], days: [{ day: '2026-12-01', amTemps: '1/1', pmTemps: '1/1', missed: ['-cleaning'], noAction: ['=x'] }] }]);
+    eq(r.formulas, 0, 'cells that Sheets would run as formulas');
+    eq(r.records, 1, 'records in the sheet');
+  }],
+
   ['No errors anywhere', async () => { eq(errors, [], 'errors') }],
 ];
 
