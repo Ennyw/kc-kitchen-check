@@ -28,15 +28,25 @@ th{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#555;fon
 <h2>Deliveries</h2>${tbl(['When','Supplier','Chilled','Frozen','Outcome','Notes','Checked by'],gi.map(r=>`<tr><td>${when(r)}</td><td>${e(r.supplier||'')}</td><td>${r.chilled!=null?fmtT(r.chilled):'—'}</td><td>${r.frozen!=null?fmtT(r.frozen):'—'}</td><td>${e(OUT[r.outcome]||r.outcome||'')}</td><td>${e(noteOf(r))}</td><td>${e(first(r.user))}</td></tr>`),'No deliveries checked in this period.')}
 <h2>Probe calibration</h2>${tbl(['When','Probe','Iced water','Boiling water','Result','By'],cal.map(r=>`<tr><td>${when(r)}</td><td>${e(r.probe||'')}</td><td>${r.ice!=null?fmtT(r.ice):'—'}</td><td>${r.boil!=null?fmtT(r.boil):'—'}</td><td>${e(RES[r.result]||'')}</td><td>${e(first(r.user))}</td></tr>`),'No calibration recorded in this period.')}
 <h2>Voided records</h2>${tbl(['Recorded','Detail','Voided by','Reason'],voids.map(r=>`<tr><td>${when(r)}</td><td>${e(describe(r)[1])} ${e(describe(r)[2])}</td><td>${e(r.void.by)} · ${fmtDate(r.void.ts)} ${fmtTime(r.void.ts)}</td><td>${e(r.void.reason)}</td></tr>`),'No records were voided.')}
-<h2>Staff who signed records</h2><p>${who.map(e).join(', ')||'—'}</p>
+<!--PHOTOS--><h2>Staff who signed records</h2><p>${who.map(e).join(', ')||'—'}</p>
 </body></html>`;
 }
+// the pack with its photos: each one shown beside the record it belongs to, and checked against its seal
+async function packWithPhotos(days){const html=packHtml(days),from=sod()-(days-1)*DAY;
+  const P=since(from).filter(r=>r.kind==='photo'&&!r.void);if(!P.length)return html.replace('<!--PHOTOS-->','');
+  const imgs=await phGetMany(P.map(p=>p.id));
+  const fig=p=>{const u=imgs[p.id],o=state.records.find(x=>x.id===p.of),d=o?describe(o):['','A record no longer on this tablet',''];
+    return `<figure style="display:inline-block;width:240px;margin:0 12px 12px 0;vertical-align:top">${u?`<img src="${u}" alt="" style="width:240px;height:auto;border:1px solid #ccc">`:'<div style="height:120px;border:1px dashed #999;display:grid;place-items:center">Not on this tablet</div>'}
+      <figcaption style="font-size:11px;color:#444">${fmtDate(p.ts)} ${fmtTime(p.ts)} · ${esc(first(p.user))}<br>${esc(d[1])} ${esc(d[2])}<br>${!u?'':sha256(u)===p.ph?'Matches its seal':'<b class="no">Does not match its seal</b>'}</figcaption></figure>`};
+  return html.replace('<!--PHOTOS-->',`<h2>Photos</h2><div>${P.map(fig).join('')}</div>`)}
 A.inspectorPack=()=>{
   modal(`${mh('Inspector pack','A summary for an EHO visit or an audit: the daily diary, every out-of-range reading and what was done, fridge ranges, deliveries, calibration and voided records.')}
     <div class="opts">${[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days']].map(([d,l])=>`<button class="opt" data-days="${d}"><span class="box"></span>${l}</button>`).join('')}</div>
     <p class="muted" style="font-size:13.5px;margin:0">${EMBED?'It downloads as a web page you can open and print, or email.':'It opens ready to print. You can also save it as a PDF from the print window.'}</p>`,el=>{
-    el.addEventListener('click',async e=>{const b=e.target.closest('[data-days]');if(b){const html=packHtml(+b.dataset.days);closeModal();
-        if(!EMBED){const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();setTimeout(()=>{try{w.print()}catch(_){}},400);return}}
+    el.addEventListener('click',async e=>{const b=e.target.closest('[data-days]');if(b){closeModal();
+        // open the window while the tap still counts (pop-up blockers), then fill it once the photos are read
+        const w=!EMBED?window.open('','_blank'):null,html=await packWithPhotos(+b.dataset.days);
+        if(w){w.document.write(html);w.document.close();setTimeout(()=>{try{w.print()}catch(_){}},400);return}
         download(`inspector-pack-${dayKey(Date.now())}.html`,html,'text/html').then(ok=>{if(ok!==false)toast('Inspector pack saved')});return}
       if(e.target.closest('[data-k=cancel]'))closeModal()});
   });

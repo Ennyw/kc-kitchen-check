@@ -166,6 +166,57 @@ const tests = [
     eq(errors, [], 'errors on the equipment page');
   }],
 
+  ['Photo evidence: shrunk, sealed, shown, backed up and restored', async () => {
+    const id = E(`addRec({kind:'temp',unit:'u1',unitName:'Photo fridge',slot:'PM',temp:12,result:'fail'}).id`);
+    ok(E(`photoable(state.records.find(r=>r.id===${JSON.stringify(id)}))`), 'a failed reading should take a photo');
+    ok(!E(`photoable({kind:'temp',result:'pass'})`), 'a passing reading should not offer a photo');
+    // a big photo, as a tablet camera makes, comes down to the size limit
+    await E(`(async()=>{const c=document.createElement('canvas');c.width=4000;c.height=3000;const x=c.getContext('2d');
+      for(let i=0;i<400;i++){x.fillStyle='hsl('+(i*37%360)+',70%,50%)';x.fillRect(Math.random()*4000,Math.random()*3000,300,300)}
+      const b=await new Promise(r=>c.toBlob(r,'image/png'));window._photo=await addPhoto(${JSON.stringify(id)},new File([b],'p.png',{type:'image/png'}))})()`);
+    const p = E('_photo');
+    ok(p.kind === 'photo' && p.of === id && p.h && p.ph, 'photo record not sealed with its fingerprint');
+    ok(Math.max(...p.size) <= 1280 && p.bytes <= 350 * 1024, 'photo not shrunk: ' + p.size + ' ' + p.bytes);
+    const url = await E(`phGet(${JSON.stringify(p.id)})`);
+    ok(url.startsWith('data:image/jpeg') && E(`sha256(${JSON.stringify(url)})`) === p.ph, 'stored photo does not match its seal');
+    E('render()'); w.location.hash = '#records'; await wait(80);
+    await E(`A.photoView({id:${JSON.stringify(id)}})`); await wait(80);
+    ok(/matches its seal/.test(E('document.querySelector("#modal").innerText')), 'photo viewer does not confirm the seal');
+    E('closeModal()');
+    // in the inspector pack and the full backup; a backup's photo that isn't KC's JPEG is dropped
+    ok((await E('packWithPhotos(7)')).includes('<h2>Photos</h2>'), 'no photos in the inspector pack');
+    const file = await E('fullBackup()');
+    eq(Object.keys(JSON.parse(file).photos), [p.id], 'photo missing from the full backup');
+    const j = JSON.parse(file); j.photos.bogus = 'javascript:alert(1)'; j.photos[p.id + 'x'] = url;
+    eq(Object.keys(E(`readBackup(${JSON.stringify(JSON.stringify(j))}).j.photos`)), [p.id], 'unsafe photo data kept');
+    await E('phClear()'); eq(await E(`phGet(${JSON.stringify(p.id)})`), undefined, 'photos not cleared');
+    await E(`restorePhotos(readBackup(${JSON.stringify(file)}).j.photos)`);
+    eq(await E(`phGet(${JSON.stringify(p.id)})`), url, 'photo not restored');
+    ok(E('verifyChain().ok'), 'seal chain broken by photos');
+    eq(errors, [], 'errors with photos');
+  }],
+
+  ['Staff languages: each person sees their own, and records stay in English', async () => {
+    const me = E('state.user');
+    E(`state.settings.staffLang={[${JSON.stringify(me)}]:'pl'};render()`); w.location.hash = '#checks/closing'; await wait(120);
+    const txt = E('document.querySelector("main").innerText');
+    ok(txt.includes('Kontrole na zamknięcie'), 'checklist title not in Polish');
+    ok(E('document.querySelector("#nav").innerText').includes('Dziś'), 'navigation not in Polish');
+    eq(E('document.documentElement.lang'), 'pl', 'page language');
+    eq(E(`tr('AM fridge & freezer temps')`), 'AM temperatury lodówek i zamrażarek', 'pattern');
+    eq(E(`tr('Overdue: Probe calibration (weekly)')`), 'Spóźnione: Kalibracja sondy (co tydzień)', 'pattern with a known phrase inside');
+    eq(E(`tr('Something nobody translated')`), 'Something nobody translated', 'unknown text left alone');
+    // a record made in Polish is stored in English, and the inspector pack is English
+    const id = E(`addRec({kind:'checklist',list:'closing',items:CHECKLISTS.closing.items.map(i=>({t:i.t,ok:true})),fails:0}).id`);
+    ok(E(`state.records.find(r=>r.id===${JSON.stringify(id)}).items[0].t`).startsWith('Food past use-by'), 'record not in English');
+    ok(E('packHtml(7)').includes('Daily diary'), 'inspector pack not in English');
+    // back to English for everyone else
+    E('state.settings.staffLang={};render()'); await wait(80);
+    ok(E('document.querySelector("#nav").innerText').includes('Today'), 'navigation did not switch back');
+    ok(E('document.querySelector("main").innerText').includes('Closing checks'), 'page did not switch back');
+    eq(errors, [], 'errors while switching language');
+  }],
+
   ['Set-up file round trip, and unsafe values are refused', async () => {
     const j = JSON.parse(E('setupFile()'));
     eq(j.kc, 'kitchen-setup', 'file type');
@@ -371,7 +422,7 @@ const tests = [
 
   ['A full backup restores every record, seals and all', async () => {
     const before = E('({n:state.records.length,head:verifyChain().head,site:state.settings.site})');
-    const file = E('fullBackup()');
+    const file = await E('fullBackup()');
     // a good file, a doctored one, and something that isn't a backup
     eq(E(`readBackup(${JSON.stringify(file)}).bad`), 0, 'seals in a fresh backup');
     const doctored = JSON.parse(file); doctored.state.records[5].temp = 99; doctored.state.settings.backup = { url: 'http://evil.example', key: '', every: 'day' };
@@ -420,7 +471,7 @@ const tests = [
     w.location.hash = '#settings'; await wait(80);
     ok(E('document.querySelector(".problems summary").textContent').includes('(1)'), 'problem count in Settings');
     ok(E('document.querySelector(".problems li").textContent').includes('Disk said no <b>'), 'problem text');
-    eq(JSON.parse(E('fullBackup()')).problems.length, 1, 'problems in the full backup');
+    eq(JSON.parse(await E('fullBackup()')).problems.length, 1, 'problems in the full backup');
     E(`localStorage.removeItem(ERR_KEY)`);
   }],
 

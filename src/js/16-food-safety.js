@@ -213,7 +213,7 @@ V.records=()=>{
   <section class="card" id="report"><div class="card-h"><h2>${esc(state.settings.site)} · ${longDate(day)}</h2><small>${shown.length} records</small></div>
   ${shown.length?`<div class="tblwrap"><table class="tbl"><thead><tr><th>Time</th><th>Type</th><th>Detail</th><th>Reading</th><th>Result</th><th>By</th><th>Corrective action / notes</th><th class="noprint"></th></tr></thead><tbody>
     ${shown.map(r=>{const [k,d,v]=describe(r);return `<tr class="${r.void?'voided':''}"><td class="num">${fmtTime(r.ts)}</td><td>${esc(k)}</td><td>${esc(d)}</td><td class="num">${esc(v)}</td><td>${r.void?'<span class="chip">Voided</span>':chip(r.result)}</td><td>${esc(first(r.user))}</td><td><small>${r.void?`Voided by ${esc(first(r.void.by))} at ${fmtTime(r.void.ts)}: ${esc(r.void.reason)}`:esc(noteOf(r))}</small></td>
-      <td class="noprint">${!r.void&&VOIDABLE.includes(r.kind)?`<button class="btn sm" data-act="voidRec" data-id="${r.id}">Void</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No records for this day.</p>'}</section>`;
+      <td class="noprint" style="white-space:nowrap">${photoBtns(r)}${!r.void&&VOIDABLE.includes(r.kind)?`<button class="btn sm" data-act="voidRec" data-id="${r.id}">Void</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No records for this day.</p>'}</section>`;
 };
 
 V.settings=()=>{
@@ -242,6 +242,7 @@ V.settings=()=>{
       <label class="toggle"><input type="checkbox" data-set="keepAwake" ${(S.keepAwake??true)?'checked':''}>Keep the screen on while the app is open</label>
       <label class="fld" style="margin-top:6px"><span>Ask who is using the tablet after this many quiet minutes (0 = never)</span><input class="inp" type="number" min="0" max="240" data-set="idleMins" value="${S.idleMins??20}" style="max-width:120px"></label></section>
     ${pinsCard()}
+    ${langCard()}
     <section class="card"><div class="card-h"><h2>Check cycle times</h2><button class="btn sm" data-act="replan">Plan from opening time</button></div><div class="row">
       ${time('schedule.openAt','Kitchen opens for work',S.schedule.openAt||'07:00')}${time('schedule.closeAt','Kitchen closes',S.schedule.closeAt||'23:00')}</div><div class="row">
       ${time('schedule.amBy','AM fridge temps by',S.schedule.amBy)}${time('schedule.deliveryBy','Deliveries checked by',S.schedule.deliveryBy||'10:30')}${time('schedule.openBy','Opening checks by',S.schedule.openBy)}${time('schedule.cleanBy','Daily cleaning by',S.schedule.cleanBy)}</div><div class="row">

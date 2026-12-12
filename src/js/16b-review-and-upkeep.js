@@ -88,7 +88,7 @@ function upkeepView(){
   const st=upkeepStatus(),F=openFaults(),fixed=lastOf(r=>r.kind==='fault'&&!!r.action,5).reverse();
   const pill={never:['','Not recorded'],overdue:['overdue','Overdue'],soon:['soon','Due soon'],ok:['done','In date']};
   return `<section class="card"><div class="card-h"><h2>Faults</h2><button class="btn sm primary" data-act="faultAdd">Report a fault</button></div>
-    ${F.length?`<div class="feed">${F.map(r=>`<div class="fi"><time>${fmtDate(r.ts)}</time><div class="fd"><b>${esc(r.item)}: ${esc(r.problem)}</b><small>Reported by ${esc(first(r.user))}</small></div><button class="btn sm" data-act="faultFix" data-id="${esc(r.id)}">Mark fixed</button></div>`).join('')}</div>`:'<p class="muted">No open faults.</p>'}
+    ${F.length?`<div class="feed">${F.map(r=>`<div class="fi"><time>${fmtDate(r.ts)}</time><div class="fd"><b>${esc(r.item)}: ${esc(r.problem)}</b><small>Reported by ${esc(first(r.user))}</small></div>${photoBtns(r)}<button class="btn sm" data-act="faultFix" data-id="${esc(r.id)}">Mark fixed</button></div>`).join('')}</div>`:'<p class="muted">No open faults.</p>'}
     ${fixed.length?`<p class="muted" style="margin-top:10px">Recently fixed: ${fixed.map(r=>`${esc(r.item)} (${esc(r.action)})`).join(' · ')}</p>`:''}</section>
   <section class="card"><div class="card-h"><h2>Visits and certificates</h2><button class="btn sm" data-act="upkeepType">Add a kind</button></div>
     <div class="tblwrap"><table class="tbl"><thead><tr><th>What</th><th>Every</th><th>Last done</th><th>Next due</th><th></th></tr></thead><tbody>

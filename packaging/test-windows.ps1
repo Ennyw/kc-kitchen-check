@@ -11,8 +11,13 @@ $data = Join-Path $env:LOCALAPPDATA 'KC Kitchen Check'
 $fails = 0
 function Check($ok, $what) { if ($ok) { Write-Host "  PASS  $what" } else { Write-Host "  FAIL  $what"; $script:fails++ } }
 # a stuck program (an error dialog nobody can click) fails the check instead of hanging the build
+# Started directly (not through the shell), so Windows' "downloaded from the internet" prompt for the
+# portable copy can't wait for a click: what's tested is that every file still loads with the mark on it.
 function Run($exe, [string[]]$argv, [int]$secs = 120) {
-  $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru
+  $si = New-Object System.Diagnostics.ProcessStartInfo $exe
+  $si.UseShellExecute = $false
+  foreach ($a in $argv) { $si.ArgumentList.Add($a) }
+  $p = [System.Diagnostics.Process]::Start($si)
   if (-not $p.WaitForExit($secs * 1000)) { Write-Host "  timed out: $exe $argv"; Stop-Process -Id $p.Id -Force; return -1 }
   $p.ExitCode
 }

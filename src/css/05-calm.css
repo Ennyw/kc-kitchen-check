@@ -48,3 +48,11 @@ button,a,.qt,.unit,.pt,.oi,.tr,.opt,.cli,.toggle,.seg button,.kp button{touch-ac
 }
 html,body{max-width:100%;overflow-x:clip}
 @media (max-width:560px){.units{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.unit{padding:12px 13px}.unit-temp{font-size:24px}.unit-name{font-size:13px}.next-ico{display:none}.next{padding:18px}}
+/* photo evidence */
+.photos{display:grid;gap:14px;max-height:65vh;overflow:auto}
+.photos figure{margin:0}
+.photos img{display:block;width:100%;height:auto;border-radius:10px;background:var(--line,#ddd)}
+.photos figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.photos .bad{color:var(--fail)}
+.ph-missing{padding:40px 12px;text-align:center;border:1px dashed var(--line,#ccc);border-radius:10px;color:var(--muted)}
+.fi .btn.sm.ghost,td .btn.sm.ghost{display:inline-flex;gap:4px;align-items:center;padding:4px 8px;min-height:0}
