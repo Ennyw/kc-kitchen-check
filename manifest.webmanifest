@@ -1,10 +1,26 @@
 {
+  "id": "./",
   "name": "KC – Kitchen Check",
   "short_name": "KC",
+  "description": "Food safety records for kitchens: temperatures, checks, deliveries, wastage and allergens, kept on the device and working offline.",
+  "lang": "en-GB",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#f6f5f1",
   "theme_color": "#f6f5f1",
-  "icons": [{ "src": "kc-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+  "categories": ["business", "food", "productivity"],
+  "icons": [
+    { "src": "kc-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Log a temperature", "short_name": "Temps", "url": "./#temps", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Today's checks", "short_name": "Checks", "url": "./#checks", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Records", "short_name": "Records", "url": "./#records", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
 }

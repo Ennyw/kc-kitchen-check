@@ -223,6 +223,7 @@ V.settings=()=>{
   return `<header class="page-h"><div><h1>Settings</h1><p class="muted">Changes save automatically on this device</p></div></header>
   <div class="grid2"><div>
     ${readyCard()}
+    ${installCard()}
     <section class="card" id="sec-kitchen"><div class="card-h"><h2>Your kitchen</h2><div class="h-actions"><button class="btn sm" data-act="tour">Show me around</button><button class="btn sm" data-act="setup">Run set-up again</button></div></div>
       <label class="fld"><span>Type of kitchen</span><div class="row" style="align-items:center"><select class="inp" id="tplSel">${Object.entries(TEMPLATES).map(([k,t])=>`<option value="${k}" ${S.type===k?'selected':''}>${esc(t.name)}</option>`).join('')}</select><button class="btn" data-act="applyTemplate" style="flex:0 0 auto">Load its starting set-up</button></div></label>
       <div class="row" style="margin:-4px 0 10px"><button class="btn" data-act="setupLink">Copy a set-up link</button><button class="btn" data-act="exportSetup">Save as a file</button><button class="btn" data-act="importSetup">Import a set-up file</button></div>
