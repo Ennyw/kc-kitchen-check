@@ -84,8 +84,12 @@ Paper diaries get filled in at the end of the shift, from memory. Most kitchen a
 | | How | Updates |
 |---|---|---|
 | **Windows app** | [Download KC-Setup.exe](https://github.com/Ennyw/kc-kitchen-check/releases/latest/download/KC-Setup.exe) and run it. No admin rights needed. | **Automatic.** KC checks this repository's releases every few hours, downloads the new version in the background, verifies its SHA-256 checksum, and installs it when KC closes. |
+| **Windows, no installing** | [Download KC-portable.zip](https://github.com/Ennyw/kc-kitchen-check/releases/latest/download/KC-portable.zip), right-click it, choose **Extract All**, and open `KC.exe` from the folder. Nothing is installed. | KC says when a new version is out. Extract the new zip over the old folder. |
+| **Windows, in Edge** | Open [the web app](https://ennyw.github.io/kc-kitchen-check/) in Microsoft Edge and choose **Install KC** in the address bar. No `.exe` at all. | **Automatic**, like the tablet version. |
 | **Tablet or phone** | Open [the web app](https://ennyw.github.io/kc-kitchen-check/) in Chrome, Edge or Safari and choose **Add to Home Screen**. | **Automatic.** The newest version loads whenever the device is online, and the app still opens with no signal. |
 | **Your own server** | Copy `index.html` anywhere. There is nothing to build. | Replace the file. |
+
+**On a work computer that blocks the download?** Windows warns about apps that aren't code-signed yet. If you see "Windows protected your PC", choose **More info › Run anyway**. If there's no Run anyway button, or the download is blocked outright, your organisation only allows approved apps: try the portable zip, or use KC in Edge, which needs nothing installed. If the zip complains, make sure you extracted it (opening `KC.exe` from inside the zip can't work, and KC now says so). If KC says it can't open its window, the PC is missing Microsoft Edge WebView2: ask IT for it, or use KC in Edge.
 
 Records stay on the device in every case, and updates never touch them. Add `?demo` to the address to open an example kitchen with a week of records.
 
@@ -154,7 +158,7 @@ What it doesn't prove: someone who can run their own code inside KC on the table
 
 `desktop/kc_app.py` opens KC in its own window (pywebview on Microsoft Edge WebView2) and serves the bundled `index.html` from `127.0.0.1` on a fixed port, so the page's origin, and with it the records database, never changes between versions. Window data lives in `%LOCALAPPDATA%\KC Kitchen Check`, which updates and uninstalling leave alone. One copy runs at a time, and the title bar follows light or dark mode.
 
-Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml): PyInstaller builds the app ([`packaging/kc.spec`](packaging/kc.spec)), Inno Setup wraps it in a per-user installer ([`packaging/kc.iss`](packaging/kc.iss)), and the release gets `KC-Setup.exe`. Installed copies find it, check GitHub's published SHA-256 digest, and update themselves.
+Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml): PyInstaller builds the app ([`packaging/kc.spec`](packaging/kc.spec)), Inno Setup wraps it in a per-user installer ([`packaging/kc.iss`](packaging/kc.iss)), and the release gets `KC-Setup.exe` and `KC-portable.zip`. The same workflow runs on any pull request that touches the app or its packaging, and [`packaging/test-windows.ps1`](packaging/test-windows.ps1) installs, runs and uninstalls both on a Windows runner, including a zip carrying the "downloaded from the internet" mark. Installed copies find it, check GitHub's published SHA-256 digest, and update themselves.
 
 </details>
 

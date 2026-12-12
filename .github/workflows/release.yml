@@ -2,9 +2,11 @@ name: windows app
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths: ["desktop/**", "packaging/**", ".github/workflows/release.yml"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: windows-latest
@@ -18,19 +20,43 @@ jobs:
         run: |
           $v = if ("${{ github.ref_name }}" -match '^v(.+)$') { $Matches[1] } else { "0.0.0" }
           Set-Content desktop/kc_version.py "__version__ = `"$v`""
+          "APP_VERSION=$v" >> $env:GITHUB_ENV
       - run: pip install -r packaging/requirements.txt
       - run: pyinstaller --noconfirm --distpath dist --workpath build packaging/kc.spec
-      - name: Build installer
+      - name: Build the installer
         shell: pwsh
         run: |
-          $v = if ("${{ github.ref_name }}" -match '^v(.+)$') { $Matches[1] } else { "0.0.0" }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" packaging\kc.iss
-      - uses: actions/upload-artifact@v4
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$env:APP_VERSION" packaging\kc.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build the portable zip
+        shell: pwsh
+        run: |
+          Copy-Item packaging\KC-portable.txt dist\KC\
+          Compress-Archive -Path dist\KC -DestinationPath dist\KC-portable.zip -Force
+      - name: Test install, portable and uninstall
+        shell: pwsh
+        run: packaging\test-windows.ps1 -Setup dist\KC-Setup.exe -Zip dist\KC-portable.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: KC-Setup
-          path: dist/KC-Setup.exe
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+          name: KC-windows
+          path: |
+            dist/KC-Setup.exe
+            dist/KC-portable.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          files: dist/KC-Setup.exe
+          name: KC-windows
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: |
+            KC-Setup.exe
+            KC-portable.zip

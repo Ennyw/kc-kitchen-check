@@ -7,10 +7,13 @@ A.railToggle=()=>{const o=!document.body.classList.contains('rail-open');try{loc
 const desk={info:null};
 async function deskCheck(){const api=window.pywebview?.api;if(!api)return;
   try{desk.info=await api.info()}catch(e){return}
-  const el=$('#appUpd');if(!el)return;const u=desk.info?.update;
+  const el=$('#appUpd');if(!el)return;const u=desk.info?.update,av=desk.info?.portable&&desk.info.available;
+  // the zip version installs nothing: it says a new version is out and opens the download
+  if(av){el.classList.add('on');el.innerHTML=`<b>Version ${esc(av)} is available</b><small class="muted" style="display:block;margin:-2px 0 6px">Download the new zip and extract it over this folder. Your records stay.</small><button class="btn sm primary" data-act="appDownload">Download</button>`;return}
   el.classList.toggle('on',!!u);el.innerHTML=u?`<b>Version ${esc(u)} is ready</b><small class="muted" style="display:block;margin:-2px 0 6px">Installs when KC closes</small><button class="btn sm primary" data-act="appUpdate">Restart now</button>`:''}
 window.addEventListener('pywebviewready',()=>{deskCheck();setInterval(deskCheck,30*MIN)});
 setTimeout(deskCheck,5000); // the app's check for updates takes a few seconds after the window opens
+A.appDownload=()=>{window.pywebview?.api?.open_download?.()};
 A.appUpdate=async()=>{const api=window.pywebview?.api;if(!api)return;
   if(!await askConfirm('Restart KC to update?','KC closes, updates and opens again in about a minute. Nothing you have saved is lost.','Restart now'))return;
   const r=await api.install_update();if(!r.ok)toast(r.error||'The update could not be installed','fail')};

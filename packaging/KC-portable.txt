@@ -1,0 +1,22 @@
+KC – Kitchen Check, portable version
+====================================
+
+This copy runs from this folder and installs nothing. It doesn't need admin rights.
+
+1. Make sure you extracted the whole zip (right-click the zip > Extract All...).
+   Opening KC.exe from inside the zip doesn't work.
+2. Open KC.exe.
+3. If Windows says "Windows protected your PC", choose More info > Run anyway.
+   If there is no Run anyway button, your organisation blocks apps it hasn't approved:
+   ask IT to allow KC, or use KC in Microsoft Edge instead (see below).
+
+Records are kept in your Windows profile (%LOCALAPPDATA%\KC Kitchen Check), not in this folder,
+so the portable and installed versions share them, and a new version can be extracted over this one.
+
+KC tells you when a new version is out. Download KC-portable.zip again and extract it over this folder.
+
+No .exe allowed at all? Open https://ennyw.github.io/kc-kitchen-check/ in Microsoft Edge and choose
+"Install KC" (the app icon in the address bar, or ... > Apps > Install this site as an app).
+It works offline the same way. The browser version keeps its own records: use one or the other on a PC.
+
+Delete this file and KC behaves as if it was installed (it would try to update itself with the installer).

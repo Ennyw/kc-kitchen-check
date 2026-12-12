@@ -28,6 +28,9 @@ NAME = "KC – Kitchen Check"
 PORT = int(os.environ.get("KC_PORT") or 47815)   # never change: the records belong to this origin
 REPO = "Ennyw/kc-kitchen-check"
 ASSET = "KC-Setup.exe"
+PORTABLE_ASSET = "KC-portable.zip"
+PORTABLE_MARK = "KC-portable.txt"      # shipped in the zip, never by the installer
+WEB_APP = "https://ennyw.github.io/kc-kitchen-check/"
 FILES = {"/": "index.html", "/index.html": "index.html", "/kc-logo.png": "kc-logo.png", "/kc-logo.ico": "kc-logo.ico"}
 
 
@@ -36,6 +39,41 @@ def app_root():
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "app"
     return Path(__file__).resolve().parent.parent
+
+
+def exe_dir():
+    return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else app_root()
+
+
+def portable():
+    """The zip version: runs from any folder the user can write to, and never installs anything."""
+    return getattr(sys, "frozen", False) and (exe_dir() / PORTABLE_MARK).exists()
+
+
+def inside_zip(path):
+    """Opening KC.exe straight from a zip in File Explorer runs it from a temporary copy of that one file,
+    without the rest of the app. Explorer names that copy's folder like Temp1_KC-portable.zip."""
+    import re
+    return bool(re.search(r"[\\/]Temp\d+_[^\\/]*\.zip[\\/]", str(path), re.I))
+
+
+def install_problem():
+    """Why this copy can't start, in words for the person who opened it, or None."""
+    if inside_zip(exe_dir()):
+        return ("KC is still inside the zip file.\n\nRight-click KC-portable.zip, choose Extract All..., "
+                "then open KC.exe from the folder it makes.")
+    missing = [n for n in set(FILES.values()) if not (app_root() / n).exists()]
+    if missing:
+        return ("Some of KC's files are missing (" + ", ".join(sorted(missing)) + ").\n\nExtract the whole zip again, "
+                "or reinstall KC. If your antivirus removed them, ask IT to allow KC.")
+    return None
+
+
+def message(text, error=True):
+    if os.name == "nt":
+        ctypes.windll.user32.MessageBoxW(None, text, NAME, 0x10 if error else 0x40)
+    else:
+        print(text, file=sys.stderr)
 
 
 def data_dir():
@@ -142,7 +180,10 @@ class Updates:
         while True:
             try:
                 self.check()
-                if self.release and not self.ready_path:
+                if self.release and portable():
+                    # nothing is installed: say there's a new version and where to get it
+                    self.status = f"Version {self.release['version']} is available"
+                elif self.release and not self.ready_path:
                     self.status = f"Downloading version {self.release['version']}"
                     self.ready_path = self.download()
                     self.status = f"Version {self.release['version']} installs when KC closes"
@@ -161,7 +202,7 @@ class Updates:
             return
         v = str(d.get("tag_name", "")).lstrip("v")
         for a in d.get("assets", []):
-            if a.get("name") == ASSET and version_tuple(v) > version_tuple(__version__):
+            if a.get("name") == (PORTABLE_ASSET if portable() else ASSET) and version_tuple(v) > version_tuple(__version__):
                 if not self.release or self.release["version"] != v:
                     self.ready_path = None
                 self.release = dict(version=v, url=a["browser_download_url"], size=a.get("size"),
@@ -204,7 +245,13 @@ class Api:
     def info(self):
         u = self._u
         return {"app": "desktop", "version": __version__, "update": u.ready_path and u.release["version"],
-                "status": u.status}
+                "status": u.status, "portable": portable(),
+                "available": u.release["version"] if u.release and portable() else None}
+
+    def open_download(self):
+        import webbrowser
+        webbrowser.open(f"https://github.com/{REPO}/releases/latest/download/{PORTABLE_ASSET}")
+        return {"ok": True}
 
     def install_update(self):
         if not self._u.ready_path or self._u.busy:
@@ -248,22 +295,56 @@ def follow_theme(win, updates):
         time.sleep(1)
 
 
+def selftest():
+    """KC.exe --selftest: checks this copy can serve the app, without opening a window. Exit code 0 means it can.
+    Used by the Windows build to test the installed and the portable copy."""
+    problem = install_problem()
+    if problem:
+        print(problem, file=sys.stderr)
+        return 2
+    import http.client
+    server = start_server()
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
+        c.request("GET", "/")
+        r = c.getresponse()
+        body = r.read()
+        ok = r.status == 200 and b"Kitchen Check" in body and data_dir().is_dir()
+        return 0 if ok else 3
+    finally:
+        server.shutdown()
+
+
 def main():
+    if "--selftest" in sys.argv:
+        os._exit(selftest())
+    problem = install_problem()
+    if problem:
+        message(problem)
+        return
     if already_running():
         return
     try:
         start_server()
     except OSError:
-        ctypes.windll.user32.MessageBoxW(None, f"KC couldn't start: port {PORT} on this computer is in use by another "
-                                               "program. Close it and open KC again.", NAME, 0x10)
+        message(f"KC couldn't start: port {PORT} on this computer is in use by another program. "
+                "Close it and open KC again.")
         return
-    import webview
-    webview.settings["ALLOW_DOWNLOADS"] = True
-    updates = Updates()
-    win = webview.create_window(NAME, f"http://127.0.0.1:{PORT}/", js_api=Api(updates),
-                                width=1360, height=900, min_size=(380, 600), background_color="#F6F5F1")
-    webview.start(partial(follow_theme, win, updates), private_mode=False,
-                  storage_path=str(data_dir() / "WebView"))
+    try:
+        import webview
+        webview.settings["ALLOW_DOWNLOADS"] = True
+        updates = Updates()
+        win = webview.create_window(NAME, f"http://127.0.0.1:{PORT}/", js_api=Api(updates),
+                                    width=1360, height=900, min_size=(380, 600), background_color="#F6F5F1")
+        webview.start(partial(follow_theme, win, updates), private_mode=False,
+                      storage_path=str(data_dir() / "WebView"))
+    except Exception as e:
+        # most often: Microsoft Edge WebView2 is missing or blocked on this PC
+        message("KC couldn't open its window on this computer (" + str(e)[:200] + ").\n\n"
+                "It usually means Microsoft Edge WebView2 is missing or blocked. Ask IT to install the "
+                "WebView2 Runtime, or use KC in Microsoft Edge instead: open " + WEB_APP +
+                " and choose Install KC from the address bar. The browser version keeps its own records.")
+        os._exit(1)
     if updates.ready_path and not updates.busy:         # the window was closed: install the waiting update now
         try:
             updates.install()

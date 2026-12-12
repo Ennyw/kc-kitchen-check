@@ -1,6 +1,7 @@
 # What's new
 
 ## December 2026
+- **Easier on work computers.** A portable zip (`KC-portable.zip`) runs from any folder without installing. KC now explains what to do instead of failing when it's opened from inside the zip, when files are missing, or when the PC lacks Microsoft Edge WebView2. The README explains the Windows warning and the no-install option in Edge. Every build is installed, run and uninstalled on a Windows test machine first.
 - **Numbered data migrations.** Changes to how data is saved now run as numbered steps, each once and each with a test. A tablet whose data was saved by a newer KC says so instead of quietly losing what it can't read.
 - **Windows app: the local port is KC's alone.** Another program can no longer bind the same port on top of KC, and the page server answers only to this computer's own address.
 - **Head-office sheet keeps up for years.** Each send now reads only the two columns it needs to spot re-sent records, and a Records tab that passes 200,000 rows is renamed "Records to <date>" and a new one started, well inside Google's 10-million-cell limit.

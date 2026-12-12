@@ -24,6 +24,9 @@ SolidCompression=yes
 CloseApplications=force
 WizardStyle=modern
 DisableProgramGroupPage=yes
+; installs for this user only: never asks for admin, which a work PC usually refuses
+UsedUserAreasWarning=no
+VersionInfoProductName=KC Kitchen Check
 
 [Files]
 Source: "..\dist\KC\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
@@ -35,7 +38,14 @@ Name: "{autoprograms}\KC Kitchen Check"; Filename: "{app}\KC.exe"
 [Run]
 Filename: "{app}\KC.exe"; Description: "Open KC"; Flags: nowait postinstall skipifsilent
 ; after an update installed from inside KC, open it again
-Filename: "{app}\KC.exe"; Flags: nowait; Check: WizardSilent
+Filename: "{app}\KC.exe"; Flags: nowait; Check: WizardSilent and not NoLaunch
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM KC.exe"; Flags: runhidden; RunOnceId: "StopKC"
+
+[Code]
+// /NOLAUNCH=1: a silent install that doesn't open KC afterwards (used by the Windows build's tests)
+function NoLaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:NOLAUNCH|0}') = '1';
+end;
