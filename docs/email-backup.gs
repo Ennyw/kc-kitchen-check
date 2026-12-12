@@ -7,7 +7,7 @@
  *                corrective action or a void, replaces its row)
  *       Days     each site's daily diary: fridge rounds, checklists, probes, failures,
  *                failures still without a corrective action, wastage £, what was missed
- *       Sites    when each site last sent, so a tablet that has gone quiet is noticed
+ *       Sites    when each site last sent (so a tablet that has gone quiet is noticed) and its device keys
  *   - emails each send to the records address as a CSV (opens in Excel), with a JSON copy
  *   - keeps the files in a Google Drive folder
  *   - emails a morning summary of yesterday across all sites (run setUpMorningSummary once)
@@ -33,7 +33,7 @@ const EMAIL_TESTS = true;                             // email "Send a test" too
 const REC_H = ['Site', 'Date', 'Time', 'Staff', 'Type', 'Detail', 'Reading', 'Result', 'Corrective action / notes', 'Seal'];
 const DAY_H = ['Site', 'Day', 'AM temps', 'PM temps', 'Opening', 'Cleaning', 'Closing', 'Probes', 'Deliveries',
   'Failures', 'Without action', 'Wastage £', 'Missed', 'Needs a corrective action', 'Seals OK', 'Updated'];
-const SITE_H = ['Site', 'Last send', 'Records received', 'Last send covered', 'Latest seal'];
+const SITE_H = ['Site', 'Last send', 'Records received', 'Last send covered', 'Latest seal', 'Device keys', 'Signed checkpoint'];
 
 function doPost(e) {
   let p;
@@ -117,7 +117,7 @@ function sheet(ss, name, headers) {
     if (name === 'Days') sh.getRange('B:G').setNumberFormat('@');
     if (name === 'Days') sh.getRange('M:N').setNumberFormat('@');
     if (name === 'Records') sh.getRange('J:J').setNumberFormat('@');
-    if (name === 'Sites') sh.getRange('D:E').setNumberFormat('@');
+    if (name === 'Sites') sh.getRange('D:G').setNumberFormat('@');
   }
   return sh;
 }
@@ -165,10 +165,19 @@ function upsertDay(ss, site, d) {
 function touchSite(ss, site, p, label, added) {
   const sh = sheet(ss, 'Sites', SITE_H);
   const last = sh.getLastRow();
-  const names = last > 1 ? sh.getRange(2, 1, last - 1, 3).getValues() : [];
+  if (sh.getRange(1, 6).getValue() !== SITE_H[5]) sh.getRange(1, 1, 1, SITE_H.length).setValues([SITE_H]).setFontWeight('bold'); // sheets made before device keys
+  const names = last > 1 ? sh.getRange(2, 1, last - 1, 7).getValues() : [];
   const i = names.findIndex(function (r) { return r[0] === site; });
   const total = (i >= 0 ? Number(names[i][2]) || 0 : 0) + (added || 0); // re-sent records aren't counted twice
-  const row = [site, new Date(), total, label, String(p.sealHead || '')].map(cellSafe);
+  // every device key a site has signed with, in the order first seen: a new one appears when a tablet is
+  // replaced or restored, and is worth a look if nobody expected it. The newest signed checkpoint is kept too.
+  const a = p.anchor && typeof p.anchor === 'object' ? p.anchor : null;
+  const kid = a && /^[0-9a-f]{16}$/.test(String(a.kid)) ? String(a.kid) : '';
+  const known = i >= 0 ? String(names[i][5] || '').split(/\s+/).filter(String) : [];
+  if (kid && known.indexOf(kid) < 0) known.push(kid);
+  const signed = kid ? [kid, String(a.id || '').slice(0, 40), String(a.h || '').slice(0, 64), new Date(Number(a.ts) || 0).toISOString(), String(a.sig || '').slice(0, 120)].join(' ')
+    : (i >= 0 ? String(names[i][6] || '') : '');
+  const row = [site, new Date(), total, label, String(p.sealHead || ''), known.join(' '), signed].map(cellSafe);
   if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
   else sh.getRange(last + 1, 1, 1, row.length).setValues([row]);
 }

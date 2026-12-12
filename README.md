@@ -135,7 +135,11 @@ On first open KC asks for the site name, the kind of kitchen, the main supplier 
 - **Weekly reminder** on Today if nothing has been backed up for a week.
 
 ### What the seals do and don't prove
-A seal is a SHA-256 fingerprint of a record and the seal before it. Editing a record, or removing one, outside KC breaks the chain, and the Records page, the inspector pack and the head-office summary say so. Someone with the know-how could rebuild every seal on the tablet itself, because the fingerprints use no secret. What they can't rewrite is a copy that has already left the tablet: the company backup files each record's seal at head office as it is sent, so a rebuilt chain no longer matches. For records you can stand behind, turn on the company backup, and turn on staff PINs so each signature is the person who typed it.
+A seal is a SHA-256 fingerprint of a record and the seal before it. Editing a record, or removing one, outside KC breaks the chain, and the Records page, the inspector pack and the head-office summary say so.
+
+The fingerprints use no secret, so someone with the know-how could rebuild every seal. To catch that, a moment after each save KC signs the newest seal with a **device key**: an ECDSA P-256 key made on the tablet and held by the browser so that it can't be read out or copied. A signature covers that record and, through the chain, every record before it. A chain rebuilt on the tablet, or in a backup file edited on another computer, no longer matches its signatures, and the Records page and the restore screen say so. The public half of the key travels in full backups, and each company backup sends the newest signed seal and the key's id to head office, where the Sites tab lists every key a site has signed with.
+
+What it doesn't prove: someone who can run their own code inside KC on the tablet itself can ask the key to sign whatever they like. The copy that has already left the tablet is the record nobody can take back, so turn on the company backup, and a new device key on the Sites tab that nobody expected (a tablet replaced or restored) is worth a question. Turn on staff PINs so each name on a record is the person who typed it.
 
 ## Built to run every day for years
 

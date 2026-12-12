@@ -31,7 +31,7 @@ async function sendBackup(mode='new'){
   const label=mode==='test'?'test':mode==='all'?'full history to '+dayKey(to):(from?fmtDate(from)+' '+fmtTime(from)+' to ':'all records to ')+fmtDate(to)+' '+fmtTime(to);
   // the diary for each day this send covers (up to a week), so head office sees missed checks, not just records
   const days=[];if(mode!=='test')for(let d=Math.max(sod(from||to),sod()-6*DAY);d<=sod();d+=DAY)days.push(daySummary(d));
-  const body=JSON.stringify({kc:'records-backup',v:2,site:state.settings.site,label,key:B.key||'',count:recs.length,from,to,sealHead:verifyChain().head,days,csv:csvOf(recs),records:recs,problems:errorLog().filter(e=>e.ts>from).slice(-20)});
+  const body=JSON.stringify({kc:'records-backup',v:2,site:state.settings.site,label,key:B.key||'',count:recs.length,from,to,sealHead:verifyChain().head,anchor:anchorOut(),days,csv:csvOf(recs),records:recs,problems:errorLog().filter(e=>e.ts>from).slice(-20)});
   bkBusy=true;let ok=false,confirmed=false;
   try{
     try{const r=await fetch(B.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});ok=r.ok;confirmed=r.ok;if(!r.ok)L.err='The receiver answered '+r.status;

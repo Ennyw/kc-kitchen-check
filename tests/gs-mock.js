@@ -10,6 +10,7 @@ async function gsTest(payloads, opt = { key: 'k' }) {
       setValues(v) { v.forEach((row, i) => row.forEach((x, j) => { cell(r + i, 0)[c - 1 + j] = typeof x !== 'string' ? x : x[0] === "'" ? x.slice(1) : /^[=+@]|^-(?!\d)/.test(x) ? { formula: x } : x })); return this },
       getDisplayValues() { return Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => { const x = (data[r - 1 + i] || [])[c - 1 + j]; return x == null ? '' : x instanceof Date ? x.toISOString() : String(x) })) },
       getValues() { return Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => (data[r - 1 + i] || [])[c - 1 + j] ?? '')) },
+      getValue() { return (data[r - 1] || [])[c - 1] ?? '' },
       setFontWeight() { return this }, setNumberFormat() { return this }
     });
     return { name, data, getRange(a, b, c, d) { return typeof a === 'string' ? range(1, 1, 0, 0) : range(a, b, c || 1, d || 1) },
@@ -46,6 +47,6 @@ async function gsTest(payloads, opt = { key: 'k' }) {
   if (!ss) return { replies };
   const tab = n => ss.getSheetByName(n).data;
   return { replies, sheets: ss.sheets.map(s => s.name), records: tab('Records').length - 1, days: tab('Days').slice(1).map(r => r.slice(0, 4).concat([r[10], r[12]])),
-    sites: tab('Sites').slice(1).map(r => [r[0], r[2], r[3]]), mails: mails.map(m => m.subject), summary: mails.at(-1)?.body, files: files.length,
+    sites: tab('Sites').slice(1).map(r => [r[0], r[2], r[3]]), siteKeys: tab('Sites').slice(1).map(r => [r[5], r[6]]), mails: mails.map(m => m.subject), summary: mails.at(-1)?.body, files: files.length,
     formulas: ss.sheets.flatMap(s => s.data.flat()).filter(x => x && x.formula).length };
 }

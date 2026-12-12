@@ -84,6 +84,6 @@ render();tick();setInterval(tick,1000);
 setInterval(()=>{const v=curView();if(['today','deliveries'].includes(v)&&!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render()},60000);
 if(link)setupFromLink(link);else if(firstRun)setupWizard();else if(!state.user||pinsOn())chooseUser();
 // check the seals in a quiet moment after opening, so the first screen isn't held up
-(window.requestIdleCallback||setTimeout)(()=>verifyChain(),{timeout:4000});
+(window.requestIdleCallback||setTimeout)(()=>{verifyChain();checkSignatures().then(()=>scheduleSign())},{timeout:4000});
 navigator.storage?.estimate?.().then(e=>DB.est=e).catch(()=>{});
 })();
