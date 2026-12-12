@@ -20,7 +20,13 @@ const RECORDS_EMAIL = 'records@your-company.co.uk';  // where each site's record
 const SUMMARY_EMAIL = '';                             // who gets the morning summary; '' = RECORDS_EMAIL. Several: 'a@x.com,b@x.com'
 const SUMMARY_HOUR = 7;                               // morning summary time (the script's time zone)
 const DRIVE_FOLDER = 'KC kitchen records';            // Drive folder for file copies; '' to skip
-const KEY = '';                                       // optional: the same key goes in KC's "Receiver key"
+const KEY = '';                                       // required unless SITE_KEYS is used: the same key goes in KC's "Receiver key"
+// Better: one key per site. The site name then comes from here, so no tablet can send as another site, and a
+// lost tablet's key can be removed without touching the others. Make each key long and random.
+const SITE_KEYS = {
+  // 'paste-a-long-random-key-here': 'Riverside Kitchen',
+};
+const MAX_BYTES = 25e6;                               // a send bigger than this is refused
 const EMAIL_EACH_SEND = true;                         // set false if tablets send every hour (the sheet keeps everything)
 const EMAIL_TESTS = true;                             // email "Send a test" too, so you can see it working
 
@@ -31,11 +37,17 @@ const SITE_H = ['Site', 'Last send', 'Records received', 'Last send covered', 'L
 
 function doPost(e) {
   let p;
-  try { p = JSON.parse(e.postData.contents); } catch (err) { return reply({ ok: false, error: 'not KC' }); }
+  const body = e && e.postData && e.postData.contents || '';
+  if (body.length > MAX_BYTES) return reply({ ok: false, error: 'too big' });
+  try { p = JSON.parse(body); } catch (err) { return reply({ ok: false, error: 'not KC' }); }
   if (!p || p.kc !== 'records-backup') return reply({ ok: false, error: 'not KC' });
-  if (KEY && p.key !== KEY) return reply({ ok: false, error: 'wrong key' });
+  const siteKeys = Object.keys(SITE_KEYS).length > 0;
+  // with no key at all, anyone who finds the address could add records and send email in your name
+  if (!siteKeys && !KEY) return reply({ ok: false, error: 'the receiver has no key set: see docs/email-backup.md' });
+  const key = String(p.key || '');
+  if (siteKeys ? !Object.prototype.hasOwnProperty.call(SITE_KEYS, key) : !sameKey(key, KEY)) return reply({ ok: false, error: 'wrong key' });
 
-  const site = String(p.site || 'Kitchen').slice(0, 80);
+  const site = String(siteKeys ? SITE_KEYS[key] : p.site || 'Kitchen').slice(0, 80);
   const label = String(p.label || '').slice(0, 80);
   const lock = LockService.getScriptLock();
   lock.waitLock(30000); // two sites sending at once take turns
@@ -70,6 +82,14 @@ function doPost(e) {
     });
   }
   return reply({ ok: true, count: p.count || 0 });
+}
+
+// compares every character, so the time taken doesn't hint at how much of a guess was right
+function sameKey(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
 }
 
 // ---- the sheet ----

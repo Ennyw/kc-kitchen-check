@@ -1,5 +1,5 @@
 // Runs docs/email-backup.gs against a fake Google Sheets/Drive/Mail, in the browser
-async function gsTest(payloads) {
+async function gsTest(payloads, opt = { key: 'k' }) {
   const mails = [], files = [], props = {};
   const books = [];
   const mkSheet = name => {
@@ -35,13 +35,17 @@ async function gsTest(payloads) {
     Session: { getScriptTimeZone: () => 'Europe/London' },
     ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create() {} }) }) }) }) }
   };
-  const src = await (await fetch('/docs/email-backup.gs')).text();
+  let src = await (await fetch('/docs/email-backup.gs')).text();
+  // the script's settings, as a company would fill them in
+  src = src.replace(/^const KEY = '';/m, `const KEY = ${JSON.stringify(opt.key || '')};`)
+    .replace(/^const SITE_KEYS = \{[^}]*\};/m, `const SITE_KEYS = ${JSON.stringify(opt.siteKeys || {})};`);
   const api = new Function(...Object.keys(env), src + '\nreturn {doPost, morningSummary};')(...Object.values(env));
   const replies = payloads.map(p => JSON.parse(api.doPost({ postData: { contents: JSON.stringify(p) } }).t));
   api.morningSummary();
   const ss = books[0];
+  if (!ss) return { replies };
   const tab = n => ss.getSheetByName(n).data;
   return { replies, sheets: ss.sheets.map(s => s.name), records: tab('Records').length - 1, days: tab('Days').slice(1).map(r => r.slice(0, 4).concat([r[10], r[12]])),
-    sites: tab('Sites').slice(1).map(r => [r[0], r[2], r[3]]), mails: mails.map(m => m.subject), summary: mails.at(-1).body, files: files.length,
+    sites: tab('Sites').slice(1).map(r => [r[0], r[2], r[3]]), mails: mails.map(m => m.subject), summary: mails.at(-1)?.body, files: files.length,
     formulas: ss.sheets.flatMap(s => s.data.flat()).filter(x => x && x.formula).length };
 }
