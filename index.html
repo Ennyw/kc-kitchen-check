@@ -1136,6 +1136,12 @@ html,body{max-width:100%;overflow-x:clip}
 /* ================= helpers ================= */
 // ?test keeps everything in a separate database, so the test suite never touches a kitchen's real records
 const TEST=new URLSearchParams(location.search).has('test'),KEY='mise-kitchen-v3'+(TEST?'-test':''), MIN=60000, HOUR=3600000, DAY=86400000;
+// problems the tablet hits are kept on it (the last 50), so whoever looks after KC can see what went wrong
+const ERR_KEY='kc-errors'+(TEST?'-test':'');
+const errorLog=()=>{try{return JSON.parse(localStorage.getItem(ERR_KEY)||'[]')}catch(e){return[]}};
+function logError(where,e){try{const a=errorLog();a.push({ts:Date.now(),where,msg:String(e&&e.message||e||'unknown').slice(0,300)});localStorage.setItem(ERR_KEY,JSON.stringify(a.slice(-50)))}catch(_){}}
+addEventListener('error',e=>logError('page',e.error||e.message));
+addEventListener('unhandledrejection',e=>logError('background',e.reason));
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1315,7 +1321,7 @@ function planDay(open,close){const o=s2m(open),c=s2m(close)<o?1439:s2m(close);
 /* ---- kitchen set-up files: the organisation of a kitchen, without records, staff or the site name ---- */
 const SETUP_KEYS=['backup','orders','dishes','courses','type','accent','probeName','modules','lists','schedule','units','grillItems','services','saladItems','saladTimes','waste','rotis','checklists'];
 function setupFile(){const S=state.settings;
-  return JSON.stringify({kc:'kitchen-setup',v:1,made:new Date().toISOString(),from:S.site,settings:Object.fromEntries(SETUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,S[k]])),suppliers:state.suppliers.map(({account,codesAt,...s})=>s),stock:state.stock.map(k=>({...k,onHand:0}))},null,1)}
+  return JSON.stringify({kc:'kitchen-setup',v:1,made:new Date().toISOString(),from:S.site,settings:Object.fromEntries(SETUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,(k==='backup'||k==='orders')&&S[k]?{...S[k],key:''}:S[k]])),suppliers:state.suppliers.map(({account,codesAt,...s})=>s),stock:state.stock.map(k=>({...k,onHand:0}))},null,1)}
 function readSetup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
   i.onchange=async()=>{const f=i.files[0];if(!f)return res(null);
     try{res(checkSetup(JSON.parse(await f.text())))}
@@ -1345,6 +1351,8 @@ function cleanSetup(j){const J=j.settings,tm=/^\d\d:\d\d$/;
   if(J.dishes!==undefined)J.dishes=Array.isArray(J.dishes)?J.dishes.filter(d=>d&&txt(d.name)).slice(0,400).map((d,i)=>({id:txt(d.id,40)||'d'+i,name:txt(d.name),allergens:Array.isArray(d.allergens)?ALLERGENS.filter(a=>d.allergens.includes(a)):[]})):[];
   if(J.courses!==undefined){J.courses=Array.isArray(J.courses)?J.courses.filter(c=>c&&txt(c.name)).slice(0,40).map((c,i)=>({id:txt(c.id,40)||'c'+i,name:txt(c.name),months:Math.max(0,Math.min(120,Math.round(+c.months||0))),required:!!c.required})):[];if(!J.courses.length)delete J.courses}}
 function applySetup(j,st=state){const S=st.settings,D=defaults().settings;cleanSetup(j);
+  // a set-up carries no keys: a site that already has a key for the same address keeps it
+  ['backup','orders'].forEach(k=>{const n=j.settings[k];if(n&&!n.key&&S[k]?.key&&S[k].url===n.url)n.key=S[k].key});
   SETUP_KEYS.forEach(k=>{if(j.settings[k]!==undefined)S[k]=j.settings[k]});
   S.schedule={...D.schedule,...(S.schedule||{})};if(!S.lists)S.lists={...D.lists};
   if(Array.isArray(j.suppliers)&&j.suppliers.length)st.suppliers=j.suppliers.map(s=>({...s,days:Array.isArray(s.days)?s.days:[]}));
@@ -1471,14 +1479,31 @@ const idbReq=q=>new Promise((res,rej)=>{q.onsuccess=()=>res(q.result);q.onerror=
 function idbOpen(){return new Promise(res=>{try{const q=indexedDB.open(TEST?'kc-kitchen-test':'kc-kitchen',1);
   q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('kv');d.createObjectStore('records',{keyPath:'id'})};
   q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>d.close();res(d)};q.onerror=q.onblocked=()=>res(null)}catch(e){res(null)}})}
-async function idbLoad(){const t=DB.db.transaction(['kv','records']),meta=await idbReq(t.objectStore('kv').get('state'));if(!meta)return null;DB.metaStr=JSON.stringify({...meta,user:null});
+async function idbLoad(){const t=DB.db.transaction(['kv','records']),meta=await idbReq(t.objectStore('kv').get('state'));if(!meta)return null;const head=await idbReq(t.objectStore('kv').get('head'));DB.metaStr=JSON.stringify({...meta,user:null});
   const rows=await idbReq(t.objectStore('records').getAll());rows.sort((a,b)=>a.n-b.n);
-  DB.sigs.clear();DB.ns.clear();DB.maxN=0;meta.records=rows.map(w=>{DB.sigs.set(w.id,sigOf(w.r));DB.ns.set(w.id,w.n);if(w.n>DB.maxN)DB.maxN=w.n;return w.r});return meta}
+  DB.sigs.clear();DB.ns.clear();DB.maxN=0;meta.records=rows.map(w=>{DB.sigs.set(w.id,sigOf(w.r));DB.ns.set(w.id,w.n);if(w.n>DB.maxN)DB.maxN=w.n;return w.r});if(head&&head.n>DB.maxN)DB.maxN=head.n;return meta}
 // write what changed since the last save; returns false if the browser refused
+// Another window (a second tab, say) saved records this one hasn't loaded yet. Both windows sealed their new
+// records onto the same last record, so writing ours as they are would fork the chain and make the Records page
+// report a record as changed. Instead: take the other window's records as they were saved, then re-seal only
+// this window's new records (never saved anywhere yet) on top of them. Runs inside the write transaction,
+// which the browser gives to one window at a time.
+async function mergeOther(rs,head){
+  const rows=(await idbReq(rs.getAll())).filter(w=>!DB.ns.has(w.id)).sort((a,b)=>a.n-b.n);
+  DB.maxN=Math.max(DB.maxN,head.n,...rows.map(w=>w.n));if(!rows.length)return;
+  const known=r=>DB.ns.has(r.id),theirs=rows.map(w=>w.r),mine=state.records.filter(r=>!known(r)),kept=state.records.filter(known);
+  rows.forEach(w=>{DB.sigs.set(w.id,sigOf(w.r));DB.ns.set(w.id,w.n)});
+  let prev=state.chainAnchor||'';for(const r of kept)if(r.h)prev=r.h;for(const r of theirs)if(r.h)prev=r.h;
+  for(const r of mine){r.h=sha256(prev+canon(r));prev=r.h}
+  state.records=[...kept,...theirs,...mine];chainCache=null;recVer++;DB.merged=(DB.merged||0)+rows.length}
 async function flush(){
   if(!DB.db)return false;if(DB.busy){DB.again=true;return DB.busy}
   DB.busy=(async()=>{let ok=true;
-    try{const recs=state.records,{records,...meta}=state,seen=new Set(),put=[];
+    try{const t=DB.db.transaction(['kv','records'],'readwrite'),kv=t.objectStore('kv'),rs=t.objectStore('records'),
+        done=new Promise((res,rej)=>{t.oncomplete=res;t.onerror=t.onabort=()=>rej(t.error)});
+      // 'head' is the highest row number any window has written: higher than ours means another window saved since we loaded
+      const head=await idbReq(kv.get('head'));if(head&&head.n>DB.maxN){await mergeOther(rs,head);setTimeout(()=>{if(!modalOpen())render()},0)}
+      const recs=state.records,{records,...meta}=state,seen=new Set(),put=[];
       // n keeps the stored order the same as the list (the seals depend on it): a record out of step gets a new, later n
       let prevN=-Infinity;
       for(const r of recs){if(typeof r.id!=='string'||!r.id)continue; // a record without an id can't be stored; never let it block the rest
@@ -1488,14 +1513,13 @@ async function flush(){
       const del=[];for(const id of DB.sigs.keys())if(!seen.has(id))del.push(id);
       // nothing new (who is signed in doesn't count: each window has its own): no write, and no message to other windows
       const ms=JSON.stringify({...meta,user:null});
-      if(put.length||del.length||ms!==DB.metaStr){
-        const t=DB.db.transaction(['kv','records'],'readwrite'),rs=t.objectStore('records');
-        t.objectStore('kv').put(meta,'state');put.forEach(([r,,n])=>rs.put({id:r.id,n,r}));del.forEach(id=>rs.delete(id));
-        await new Promise((res,rej)=>{t.oncomplete=res;t.onerror=t.onabort=()=>rej(t.error)});
-        put.forEach(([r,s])=>DB.sigs.set(r.id,s));del.forEach(id=>{DB.sigs.delete(id);DB.ns.delete(id)});DB.metaStr=ms;
+      const changed=put.length||del.length||ms!==DB.metaStr;
+      if(changed){kv.put(meta,'state');kv.put({n:DB.maxN},'head');put.forEach(([r,,n])=>rs.put({id:r.id,n,r}));del.forEach(id=>rs.delete(id))}
+      await done;
+      if(changed){put.forEach(([r,s])=>DB.sigs.set(r.id,s));del.forEach(id=>{DB.sigs.delete(id);DB.ns.delete(id)});DB.metaStr=ms;
         try{DB.bc?.postMessage('saved')}catch(e){}}
       if(Date.now()-DB.estAt>30000){DB.estAt=Date.now();navigator.storage?.estimate?.().then(e=>DB.est=e).catch(()=>{})}
-    }catch(e){ok=false;DB.lastErr=String(e&&e.message||e);if(!DB.warned){DB.warned=true;toast('This tablet would not save the last change. Check the device has free space, then try again.','fail')}}
+    }catch(e){ok=false;DB.lastErr=String(e&&e.message||e);logError('save',e);if(!DB.warned){DB.warned=true;toast('This tablet would not save the last change. Check the device has free space, then try again.','fail')}}
     DB.busy=null;if(DB.again){DB.again=false;return flush()}return ok})();
   return DB.busy}
 async function load(){
@@ -1833,7 +1857,7 @@ function todayTasks(){
   {const due=trainDue();if(due.length)T.push({rank:7,title:'Staff training running out',due:hm(S.closeBy),done:null,sub:due.slice(0,3).map(x=>`${first(x.p)}: ${x.c.name}`).join(' · ')+(due.length>3?` · and ${due.length-3} more`:''),go:'#safety/training'})}
   {const rev=lastOf(r=>r.kind==='review');if(!rev||now-rev.ts>365*DAY||rev.planKey!==planKey())T.push({rank:7,title:rev?'Review the food safety plan':'Check and sign off the food safety plan',due:hm(S.closeBy),done:null,sub:!rev?'KC has written it from your set-up · read it through once':rev.planKey!==planKey()?'The kitchen set-up has changed since it was last reviewed':'Last reviewed over a year ago',go:'#safety/haccp'})}
   // the records live only on this tablet: a weekly reminder to take a copy off it
-  if(state.records.length&&state.records[0].ts<now-7*DAY&&(!state.lastBackup||state.lastBackup<now-7*DAY))T.push({rank:6,title:'Back up the records',due:hm(S.closeBy),done:null,sub:state.lastBackup?`Last backup ${fmtDate(state.lastBackup)} · download the full history`:'Never backed up · download the full history',act:'exportCsv',v:'all'});
+  if(state.records.length&&state.records[0].ts<now-7*DAY&&(!state.lastBackup||state.lastBackup<now-7*DAY))T.push({rank:6,title:'Back up the records',due:hm(S.closeBy),done:null,sub:state.lastBackup?`Last backup ${fmtDate(state.lastBackup)} · save a full backup`:'Never backed up · save a full backup',act:'downloadBackup'});
   if(mod('order')){const P=state.suppliers[0]&&orderPlan();if(P&&P.isOrderDay)T.push({title:`${P.s.name} order for ${dayName(P.forTs)}`,due:P.cutoff,done:P.sent,sub:P.sent?`${P.sent.lines.length} items sent by ${first(P.sent.user)}`:'Count stock, then send one order for everything',go:'#order'})}
   if(mod('rotis'))state.batches.filter(b=>b.status==='holding').forEach(b=>{const i=batchInfo(b);
     T.push({timed:1,title:`Rotisserie hold check · Spit ${b.spit}`,due:Math.min(i.next,i.deadline),done:null,sub:`${b.qty} birds · hold ends ${fmtTime(i.deadline)}`,go:'#rotis',act:'rotisHold',id:b.id})});
@@ -2398,9 +2422,9 @@ function readiness(){
   add('Storage on this tablet',!DB.db?false:persisted===false?'warn':true,
     !DB.db?'This browser keeps only about 5 MB, and may not keep it. Use Chrome, Edge or Safari, not a private window.':persisted===false?'The browser may clear KC\'s data if the tablet runs low on space.':'Kept permanently, with room for many years',
     DB.db&&persisted===false?act('persist','Keep permanently'):null);
-  add('Company backup',!B.url?false:L.err?false:!L.lastOk&&!L.testOk?'warn':L.lastOk&&now-L.lastOk>2*DAY?'warn':true,
-    !B.url?'Not set up: the records live only on this tablet':L.err?`Not sending: ${esc(L.err)}`:!L.lastOk&&!L.testOk?'Address added, but nothing sent yet':L.lastOk?`Last sent ${fmtDate(L.lastOk)} ${fmtTime(L.lastOk)}`:`Test sent ${fmtDate(L.testOk)}`,
-    !B.url?go('#settings/backup','Set up'):L.err||!L.testOk&&!L.lastOk?act('backupTest','Send a test'):null);
+  add('Company backup',!B.url?false:L.err?false:!B.key?'warn':!L.lastOk&&!L.testOk?'warn':L.lastOk&&now-L.lastOk>2*DAY?'warn':true,
+    !B.url?'Not set up: the records live only on this tablet':L.err?`Not sending: ${esc(L.err)}`:!B.key?'Add this site\'s receiver key from head office':!L.lastOk&&!L.testOk?'Address added, but nothing sent yet':L.lastOk?`Last sent ${fmtDate(L.lastOk)} ${fmtTime(L.lastOk)}`:`Test sent ${fmtDate(L.testOk)}`,
+    !B.url?go('#settings/backup','Set up'):!B.key&&!L.err?go('#settings/backup','Add key'):L.err||!L.testOk&&!L.lastOk?act('backupTest','Send a test'):null);
   const rev=lastOf(r=>r.kind==='review'),owner=(S.haccp?.owner||'').trim();
   add('Food safety plan',!owner||!rev?false:rev.planKey!==planKey()||now-rev.ts>365*DAY?'warn':true,
     !owner?'Name the person responsible for food safety':!rev?'Read it through and sign it off':rev.planKey!==planKey()?'The set-up has changed since it was signed off':now-rev.ts>365*DAY?'Due its yearly review':`Signed off ${fmtDate(rev.ts)} · ${esc(owner)}`,go('#safety/haccp','Open'));
@@ -2491,12 +2515,14 @@ V.settings=()=>{
     ${(()=>{const s=storeInfo();return`<section class="card"><div class="card-h"><h2>Storage and records</h2></div>
       <p class="muted">${s.count.toLocaleString()} records${s.oldest<Infinity?` since ${fmtDate(s.oldest)}`:''} · ${mb(s.used)} of ${s.db?mb(s.limit)+' available':'about '+mb(s.limit)} on this device · last backup ${state.lastBackup?fmtDate(state.lastBackup):'never'}</p>
       <div style="height:10px;border-radius:6px;background:var(--line,#e5e5e5);overflow:hidden;margin:8px 0 12px"><div style="height:100%;width:${s.pct}%;background:${s.pct>80?'var(--fail,#c0392b)':s.pct>60?'var(--warn,#d68910)':'var(--pass,#1e8449)'}"></div></div>
-      <p class="muted" style="font-size:.9em">${s.db?'A busy site makes about 60 records a day, roughly 6 MB a year, so this tablet has room for many years. The records live only on this tablet, though: if it is lost or reset, they go with it. KC reminds you each week to download the full history and keep it with your due-diligence file.':'A busy site makes about 60 records a day, roughly 6 MB a year, which is more than this browser keeps. Download a full CSV each month for your due-diligence file, then archive older records off the tablet.'} Keep the CSVs for as long as your company policy says.</p>
-      <div class="row"><button class="btn" data-act="exportCsv" data-v="all">Download full history (CSV)</button>${navigator.canShare?'<button class="btn" data-act="shareAll">Share full history (email, Drive…)</button>':''}<button class="btn" data-act="archiveOld">Archive records older than 90 days</button></div></section>`})()}
+      <p class="muted" style="font-size:.9em">${s.db?'A busy site makes about 60 records a day, roughly 6 MB a year, so this tablet has room for many years. The records live only on this tablet, though: if it is lost or reset, they go with it, unless the company backup is on. KC reminds you each week to save a full backup; it is the file that restores every record, seals and all, on a new tablet.':'A busy site makes about 60 records a day, roughly 6 MB a year, which is more than this browser keeps. Download a full CSV each month for your due-diligence file, then archive older records off the tablet.'} Keep the CSVs for as long as your company policy says.</p>
+      <div class="row"><button class="btn primary" data-act="downloadBackup">Save a full backup</button>${navigator.canShare?'<button class="btn" data-act="shareAll">Share full backup (email, Drive…)</button>':''}<button class="btn" data-act="restoreBackup">Restore from a backup</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="exportCsv" data-v="all">Download full history (CSV, for Excel)</button><button class="btn" data-act="archiveOld">Archive records older than 90 days</button></div>
+      ${(()=>{const P=errorLog();return P.length?`<details class="problems" style="margin-top:14px"><summary>Problems on this tablet (${P.length})</summary><ul style="font-size:13px;margin:8px 0;padding-left:18px">${P.slice(-10).reverse().map(p=>`<li><span class="muted">${fmtDate(p.ts)} ${fmtTime(p.ts)} · ${esc(p.where)}</span> ${esc(p.msg)}</li>`).join('')}</ul><div class="row"><button class="btn sm" data-act="copyProblems">Copy for support</button><button class="btn sm" data-act="clearProblems">Clear</button></div></details>`:''})()}</section>`})()}
     ${(()=>{const B=S.backup||{},L=state.backupLog||{},on=!!B.url;return`<section class="card" id="sec-backup"><div class="card-h"><h2>Company backup</h2>${on?`<span class="pill ${L.err?'overdue':'done'}">${L.err?'Not sending':'On'}</span>`:''}</div>
       <p class="muted" style="margin:-4px 0 12px;font-size:13.5px">When the tablet is on Wi-Fi, KC sends the new records to your company's receiver, which emails them to your records address and can file a copy. If the tablet breaks or goes missing, every record up to the last send is safe. <a href="https://github.com/Ennyw/kc-kitchen-check/blob/main/docs/email-backup.md" target="_blank" rel="noopener">How to set up the receiver (5 minutes)</a></p>
       <label class="fld"><span>Receiver address</span><input class="inp" data-set="backup.url" value="${esc(B.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off"></label>
-      <div class="row"><label class="fld"><span>Receiver key (if your receiver uses one)</span><input class="inp" data-set="backup.key" value="${esc(B.key||'')}" autocomplete="off"></label>
+      <div class="row"><label class="fld"><span>Receiver key (from head office, one per site)</span><input class="inp" data-set="backup.key" value="${esc(B.key||'')}" autocomplete="off"></label>
         <label class="fld"><span>Send</span><select class="inp" data-set="backup.every"><option value="day" ${B.every!=='hour'?'selected':''}>Daily, after closing</option><option value="hour" ${B.every==='hour'?'selected':''}>Every hour</option></select></label></div>
       ${on?`<p class="muted" style="font-size:13.5px;margin:0 0 10px">${L.lastOk?`Last sent ${fmtDate(L.lastOk)} at ${fmtTime(L.lastOk)} · ${L.count??0} record(s)${L.confirmed===false?' (sent, but the receiver did not confirm)':''}`:'Nothing sent yet'}${L.err?` · <b style="color:var(--fail)">${esc(L.err)}</b>, KC will try again`:''}</p>`:''}
       <div class="row"><button class="btn" data-act="backupTest">Send a test</button><button class="btn" data-act="backupAll">Send the full history now</button></div></section>`})()}
@@ -2902,7 +2928,7 @@ async function sendBackup(mode='new'){
   const label=mode==='test'?'test':mode==='all'?'full history to '+dayKey(to):(from?fmtDate(from)+' '+fmtTime(from)+' to ':'all records to ')+fmtDate(to)+' '+fmtTime(to);
   // the diary for each day this send covers (up to a week), so head office sees missed checks, not just records
   const days=[];if(mode!=='test')for(let d=Math.max(sod(from||to),sod()-6*DAY);d<=sod();d+=DAY)days.push(daySummary(d));
-  const body=JSON.stringify({kc:'records-backup',v:2,site:state.settings.site,label,key:B.key||'',count:recs.length,from,to,sealHead:verifyChain().head,days,csv:csvOf(recs),records:recs});
+  const body=JSON.stringify({kc:'records-backup',v:2,site:state.settings.site,label,key:B.key||'',count:recs.length,from,to,sealHead:verifyChain().head,days,csv:csvOf(recs),records:recs,problems:errorLog().filter(e=>e.ts>from).slice(-20)});
   bkBusy=true;let ok=false,confirmed=false;
   try{
     try{const r=await fetch(B.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});ok=r.ok;confirmed=r.ok;if(!r.ok)L.err='The receiver answered '+r.status;
@@ -2913,7 +2939,7 @@ async function sendBackup(mode='new'){
   }catch(e){ok=false;L.err='Could not reach the receiver'}
   bkBusy=false;
   if(ok){L.err=null;L.confirmed=confirmed;if(mode!=='test'){L.lastOk=to;L.count=recs.length;if(mode==='new'||!L.upTo)L.upTo=to;state.lastBackup=to}else L.testOk=to}
-  else bkFailAt=Date.now();
+  else{bkFailAt=Date.now();logError('backup',L.err)}
   save();return ok}
 // checked once a minute from the clock; after a failure, waits 15 minutes before trying again
 // with KC open in two windows, only one sends (the browser's lock), and it checks again once it holds the lock
@@ -2928,13 +2954,14 @@ A.backupTest=async()=>{if(!state.settings.backup?.url){toast('Add the receiver a
 A.backupAll=async()=>{if(!await askConfirm('Send the full history now?',`All ${state.records.length.toLocaleString()} records go to the company receiver in one file.`,'Send'))return;
   toast('Sending…');const ok=await sendBackup('all');render();toast(ok?'Full history sent':`Not sent: ${state.backupLog.err||'no connection'}`,ok?'':'fail')};
 // hand the full history to the tablet's share sheet (email, Drive, Teams…) where the browser supports sharing files
-A.shareAll=async()=>{const name=`kitchen-records-full-history-${dayKey(Date.now())}.csv`,f=new File([csvOf(state.records)],name,{type:'text/csv'});
-  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:`${state.settings.site} records`,text:`Full kitchen records from ${state.settings.site}`});state.lastBackup=Date.now();save();render()}catch(e){if(e.name!=='AbortError')toast('Could not share from here','warn')}}
-  else A.exportCsv({v:'all'})};
+A.shareAll=async()=>{const name=`kitchen-records-full-history-${dayKey(Date.now())}.csv`,f=new File([csvOf(state.records)],name,{type:'text/csv'}),
+    fb=new File([fullBackup()],backupName(),{type:'application/json'}),files=navigator.canShare?.({files:[fb,f]})?[fb,f]:[fb];
+  if(navigator.canShare?.({files})){try{await navigator.share({files,title:`${state.settings.site} records`,text:`Full kitchen records from ${state.settings.site}`});state.lastBackup=Date.now();save();render()}catch(e){if(e.name!=='AbortError')toast('Could not share from here','warn')}}
+  else A.downloadBackup()};
 A.exportCsv=d=>{
   const day=new Date(ui.recDate+'T00:00').getTime(),from=d.v==='day'?day:sod()-29*DAY,to=d.v==='day'?day+DAY:Date.now()+DAY;
   const rows=d.v==='all'?state.records:state.records.filter(r=>r.ts>=from&&r.ts<to);
-  download(`kitchen-records-${d.v==='day'?ui.recDate:d.v==='all'?'full-history-'+dayKey(Date.now()):'last-30-days'}.csv`,csvOf(rows)).then(ok=>{if(ok!==false){if(d.v==='all'){state.lastBackup=Date.now();save();render()}toast(`Exported ${rows.length} records`)}});
+  download(`kitchen-records-${d.v==='day'?ui.recDate:d.v==='all'?'full-history-'+dayKey(Date.now()):'last-30-days'}.csv`,csvOf(rows)).then(ok=>{if(ok!==false)toast(`Exported ${rows.length} records`)});
 };
 // a value that starts like a formula (=, +, -, @, tab) would run when the file is opened in Excel or Sheets;
 // a leading apostrophe makes it text. Plain numbers and readings such as -18.0°C are left as they are.
@@ -2943,6 +2970,36 @@ function csvOf(rows){
   const q=s=>`"${csvSafe(s).replace(/"/g,'""')}"`;
   return '﻿'+['Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal',...rows.map(r=>{const [k,dd,v]=describe(r);return [dayKey(r.ts),fmtTime(r.ts),r.user,k,dd,v,r.void?'Voided':(RES[r.result]||r.result),r.void?'VOIDED by '+r.void.by+': '+r.void.reason:noteOf(r),r.h||''].map(q).join(',')})].join('\r\n');
 }
+/* ================= full backup and restore =================
+   A CSV is for people to read; it can't be loaded back. The full backup is the whole kitchen (set-up, staff,
+   suppliers, stock and every sealed record) in one file that KC can restore, seals and all, on any device. */
+const backupName=(what='full-backup')=>`${(state.settings.site||'kitchen').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'kitchen'}-${what}-${dayKey(Date.now())}.json`;
+function fullBackup(){return JSON.stringify({kc:'kitchen-backup',v:1,made:new Date().toISOString(),site:state.settings.site,count:state.records.length,problems:errorLog(),state:{...state,user:null}})}
+// check a backup file before anything on the tablet is touched; the seals are checked against the file's own chain
+function readBackup(text){let j;try{j=JSON.parse(text)}catch(e){throw new Error("That file isn't a KC backup")}
+  const s=j&&j.state;if(!j||j.kc!=='kitchen-backup'||!s||s.v!==3||!s.settings||typeof s.settings!=='object'||!Array.isArray(s.records))throw new Error("That file isn't a KC backup");
+  if(!Array.isArray(s.settings.staff)||!Array.isArray(s.settings.units||[])||!Array.isArray(s.suppliers||[])||!Array.isArray(s.stock||[]))throw new Error('That backup is damaged');
+  s.records=s.records.filter(r=>r&&typeof r==='object'&&typeof r.id==='string'&&r.id&&Number.isFinite(r.ts));
+  s.suppliers=s.suppliers||[];s.stock=s.stock||[];s.batches=Array.isArray(s.batches)?s.batches:[];s.user=null;
+  // values that send data somewhere or that the page shows as colours or times follow the same rules as a set-up file
+  cleanSetup({settings:s.settings,suppliers:s.suppliers});
+  let prev=s.chainAnchor||'',bad=0;for(const r of s.records){if(!r.h)continue;if(sha256(prev+canon(r))!==r.h)bad++;prev=r.h}
+  return{j,s,bad}}
+function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=async()=>{const f=i.files[0];res(f?await f.text():null)};i.click()})}
+A.copyProblems=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'KC',ua:navigator.userAgent,problems:errorLog()},null,1));toast('Copied. Paste it into an email or issue.')}catch(e){toast('Could not copy here','warn')}};
+A.clearProblems=()=>{try{localStorage.removeItem(ERR_KEY)}catch(e){}render()};
+A.downloadBackup=async()=>{if(await download(backupName(),fullBackup(),'application/json')!==false){state.lastBackup=Date.now();save();render();toast('Full backup saved. Keep it somewhere off this tablet.')}};
+A.restoreBackup=async(d={})=>{const text=await pickFile('.json,application/json');if(text==null)return;
+  let b;try{b=readBackup(text)}catch(e){toast(e.message,'warn');if(d.fresh)setupWizard();return}
+  const {j,s,bad}=b,url=s.settings.backup?.url;
+  if(!await askConfirm(`Restore ${s.records.length.toLocaleString()} records from ${j.site||'this backup'}?`,
+    `Made ${j.made?fmtDate(Date.parse(j.made)):'on an unknown date'}. `+(bad?`${bad} record(s) in it don't match their seal, and will show as changed on the Records page. `:'Every seal in it checks out. ')+
+    `Everything on this tablet is replaced by the backup. KC first saves a backup of what is here now (${state.records.length.toLocaleString()} records), in case you need it back.`+(url?` Records will be backed up to ${new URL(url).host}.`:''),'Restore',true)){if(d.fresh)setupWizard();return}
+  // keep what is here now, unless it's empty or the example kitchen
+  if(!d.fresh&&state.records.length&&await download(backupName('before-restore'),fullBackup(),'application/json')===false)return;
+  const user=state.user;state=s;migrate(state);state.user=state.settings.staff.includes(user)?user:null;firstRun=false;
+  chainCache=null;applyChecklists();applyTheme();save();render();toast(`Restored ${state.records.length.toLocaleString()} records`);if(!state.user)chooseUser()};
+
 // storage: browsers give a site roughly 5 MB; localStorage keeps text as UTF-16 (2 bytes a character)
 const STORE_LIMIT=5*1024*1024;
 let siCache=null;
@@ -2955,9 +3012,10 @@ A.archiveOld=async()=>{
   // archive the oldest run of records, so the sealed chain on the tablet still starts cleanly after them
   const cut=sod()-90*DAY;let n=0;while(n<state.records.length&&state.records[n].ts<cut)n++;const old=state.records.slice(0,n);
   if(!old.length){toast('Nothing older than 90 days to archive');return}
-  const ok=await download(`kitchen-archive-to-${dayKey(cut-DAY)}.csv`,csvOf(old));
-  if(ok===false)return;
-  if(!await askConfirm(`Remove ${old.length} archived records from this tablet?`,'Only do this once the CSV file is saved somewhere safe (email it to the manager or copy it to the office PC). The records will no longer show in KC.','Remove from tablet',true))return;
+  // a full backup first, taken before anything is removed: it is the copy that can be restored into KC
+  if(await download(backupName('full-backup-before-archive'),fullBackup(),'application/json')===false)return;
+  if(!await askConfirm(`Remove ${old.length} archived records from this tablet?`,'A full backup of everything, including these records, has just been saved. Only go on once it is somewhere safe (email it to the manager or copy it to the office PC): it is the file that brings them back. KC also saves a CSV of the archived records to read in Excel.','Remove from tablet',true))return;
+  if(await download(`kitchen-archive-to-${dayKey(cut-DAY)}.csv`,csvOf(old))===false)return;
   const last=old.at(-1);if(last&&last.h)state.chainAnchor=last.h;state.records=state.records.slice(old.length);save();render();toast(`Archived ${old.length} records`);
 };
 A.printReport=()=>printEl($('#report'));
@@ -3040,7 +3098,7 @@ function setupWizard(pre){
   let type=S.type||'pub',days=new Set(sup.days),imported=null;
   const sc=S.schedule;let plan=firstRun?planDay('07:00','23:00'):{...sc,openAt:sc.openAt||m2s(s2m(sc.amBy)-60),closeAt:sc.closeAt||m2s(s2m(sc.closeBy)-30)};
   modal(`${mh('Set up KC for your kitchen','Takes a minute. You can change all of it later in Settings.')}
-    <div class="wz-import"><span id="wzImp">Got a set-up file from another site or head office?</span><button type="button" class="btn sm" data-k="import">Import a set-up file</button></div>
+    <div class="wz-import"><span id="wzImp">Got a set-up file from another site or head office?</span><button type="button" class="btn sm" data-k="import">Import a set-up file</button></div>${firstRun?'<div class="wz-import"><span>Replacing a lost or reset tablet?</span><button type="button" class="btn sm" data-k="restore">Restore from a backup</button></div>':''}
     <label class="fld"><span>Restaurant or site name</span><input class="inp" id="wzName" value="${esc(firstRun?'':S.site)}" placeholder="e.g. Riverside Kitchen"></label>
     <div class="fld"><span>What kind of kitchen is it?</span><div class="tpls">${Object.entries(TEMPLATES).map(([k,t])=>`<button type="button" class="tpl ${k===type?'on':''}" data-tp="${k}"><i style="background:${t.accent}"></i><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></button>`).join('')}</div></div>
     <div class="row"><label class="fld"><span>Main supplier</span><input class="inp" id="wzSup" value="${esc(sup.name)}" placeholder="e.g. your wholesaler"></label>
@@ -3070,6 +3128,7 @@ function setupWizard(pre){
       const dy=e.target.closest('[data-day]');if(dy){const d=+dy.dataset.day;days.has(d)?days.delete(d):days.add(d);dy.classList.toggle('on',days.has(d));return}
       const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
       if(k==='import'){readSetup().then(useFile);return}
+      if(k==='restore'){closeModal();A.restoreBackup({fresh:1});return}
       const wasFirst=firstRun,thenTour=()=>{if(!state.user)chooseUser(false,startTour);else startTour()};
       if(k==='cancel'){closeModal();if(wasFirst){firstRun=false;thenTour()}return}
       const st=defaults(),staff=$('#wzStaff',el).value.split('\n').map(x=>x.trim()).filter(Boolean);

@@ -21,24 +21,24 @@ You need a Google account, ideally a company one.
 
 1. Go to [script.google.com](https://script.google.com) and click **New project**.
 2. Delete what's there and paste in everything from [`email-backup.gs`](email-backup.gs).
-3. At the top, set `RECORDS_EMAIL` to your records address. Optionally set a `KEY` (any password-like word).
+3. At the top, set `RECORDS_EMAIL` to your records address, and give each site its own key in `SITE_KEYS`, for example `'k7Qp2-riverside-9fXz…': 'Riverside Kitchen'`. Make each key long and random (a password manager's generator is ideal). The site name in the sheet then comes from the key, so no tablet can send as another site, and a lost tablet's key can be removed on its own. For a single site you can set one `KEY` instead. The receiver refuses every send until one of them is set, because without a key anyone who found the address could add records and send email from your account.
 4. Click **Deploy › New deployment**, choose the type **Web app**, and set:
    - **Execute as:** Me
    - **Who has access:** Anyone
 
    Click **Deploy** and allow the permissions it asks for (sending email and creating files in your Drive).
 5. Copy the **Web app URL**. It looks like `https://script.google.com/macros/s/…/exec`.
-6. On the tablet, open KC › **Settings › Company backup**. Paste the address, and the key if you set one, then tap **Send a test**. A test email should arrive within a minute.
+6. On the tablet, open KC › **Settings › Company backup**. Paste the address and that site's key, then tap **Send a test**. A test email should arrive within a minute. If the key is wrong, KC says so on Settings and in Site readiness, and nothing is counted as sent.
 7. Back in the script editor, pick **setUpMorningSummary** in the function list at the top and click **Run**. This schedules the morning summary (7am by default; change `SUMMARY_HOUR`). Set `SUMMARY_EMAIL` to whoever should get it, such as area managers.
 
 Tap **Send the full history now** once, so the records from before the backup was set up are included. The sheet, called **KC – all sites**, appears in the Google Drive of the account that set up the script, and every email links to it. Share it with area managers as view-only.
 
 **How big can it get?** A Google Sheet holds up to 10 million cells. The Records tab uses 10 cells per record, so it holds about a million records: roughly 40 busy site-years. Past that, start a new sheet each year (delete the `SHEET_ID` script property and the next send creates a fresh one), or move to the cloud sync in [plan-multi-site-sync.md](plan-multi-site-sync.md).
 
-**If you change the script later,** use **Deploy › Manage deployments › Edit** and pick a new version. That keeps the same address, so the tablets don't need updating.
+**If you change the script later,** use **Deploy › Manage deployments › Edit** and pick a new version. That keeps the same address, so the tablets don't need updating. When updating from a version without keys, add the keys to the script first, then each site's key in KC, or the sites' sends are refused until they have one.
 
 ### Every site at once
-Set up the receiver once and put its address in one tablet's Settings, then use **Settings › Your kitchen › Copy a set-up link** and send the link to every site. The link carries the backup address (and key), so every site that opens it backs up to the same place, and KC shows where its records will go before anything is saved. Because the link holds the key, send it only to your own sites. Each site's **Site readiness** shows whether its backup is actually sending.
+Set up the receiver once and put its address in one tablet's Settings, then use **Settings › Your kitchen › Copy a set-up link** and send the link to every site. The link carries the backup address, so every site that opens it backs up to the same place, and KC shows where its records will go before anything is saved. Keys never travel in a set-up link or file: send each site its own key separately, and Site readiness reminds the site until it is entered. A site that already has a key for the same address keeps it when it loads a new set-up. Each site's **Site readiness** shows whether its backup is actually sending.
 
 ## Using something other than Google
 Any web address that accepts a `POST` works, for example a Microsoft Power Automate flow ("When an HTTP request is received" → "Send an email"), Zapier or Make. KC sends JSON as plain text:
@@ -59,4 +59,4 @@ Any web address that accepts a `POST` works, for example a Microsoft Power Autom
 ```
 
 ## Without a receiver
-**Settings › Storage and records › Share full history** opens the tablet's share sheet, so you can email the file or save it to Drive in two taps. KC also reminds you on the Today screen when the records haven't been backed up for a week.
+**Settings › Storage and records › Save a full backup** saves one file with the whole kitchen: set-up, staff, suppliers, stock and every sealed record. **Restore from a backup** loads it back on any tablet, re-checking every seal, so a lost or reset tablet loses nothing up to the last backup. Where the tablet can share files, **Share full backup** sends it to email or Drive in two taps. KC reminds you on the Today screen when there's been no backup for a week. The CSV download is for reading in Excel; it can't be restored.

@@ -187,7 +187,8 @@ const tests = [
     const r = E('readiness()'); eq(r.total, 7, 'required items');
     const st = t => E(`readiness().items.find(x=>x.title==='${t}').ok`);
     E(`state.settings.backup={url:'',key:'',every:'day'};state.backupLog={}`); eq(st('Company backup'), false, 'backup with no address');
-    E(`state.settings.backup.url='https://example.com/exec'`); eq(st('Company backup'), 'warn', 'backup never sent');
+    E(`state.settings.backup.url='https://example.com/exec'`); eq(st('Company backup'), 'warn', 'backup with no key');
+    E(`state.settings.backup.key='site-key'`); eq(st('Company backup'), 'warn', 'backup never sent');
     E(`state.backupLog={lastOk:Date.now(),testOk:Date.now()}`); eq(st('Company backup'), true, 'backup sent today');
     E(`state.backupLog.err='Could not reach the receiver'`); eq(st('Company backup'), false, 'backup failing');
     E(`state.settings.backup={url:'',key:'',every:'day'};state.backupLog={}`);
@@ -267,9 +268,9 @@ const tests = [
     if (!window.gsTest) eval(await (await fetch('gs-mock.js')).text());
     const mk = (site, fromDays, toDays) => JSON.parse(E(`(()=>{const from=sod()-${fromDays}*DAY,to=sod()-${toDays}*DAY;
       const recs=state.records.filter(r=>r.ts>=from&&r.ts<to),days=[];for(let d=from;d<to;d+=DAY)days.push(daySummary(d));
-      return JSON.stringify({kc:'records-backup',v:2,site:${JSON.stringify(site)},label:'send',key:'',count:recs.length,from,to,sealHead:'x',days,csv:csvOf(recs),records:recs})})()`));
+      return JSON.stringify({kc:'records-backup',v:2,site:${JSON.stringify(site)},label:'send',key:'k',count:recs.length,from,to,sealHead:'x',days,csv:csvOf(recs),records:recs})})()`));
     const a = mk('Riverside', 2, 0), b = mk('Harbour Road', 3, 1);
-    const r = await gsTest([{ kc: 'records-backup', v: 2, site: 'Riverside', label: 'test', count: 0, csv: '', records: [], days: [] }, a, a, b]);
+    const r = await gsTest([{ kc: 'records-backup', v: 2, site: 'Riverside', key: 'k', label: 'test', count: 0, csv: '', records: [], days: [] }, a, a, b]);
     ok(r.replies.every(x => x.ok), 'the receiver refused a send');
     eq(r.sheets, ['Days', 'Sites', 'Records'], 'tabs');
     eq(r.records, a.count + b.count, 'records in the sheet (a re-send must not duplicate)');
@@ -298,9 +299,64 @@ const tests = [
     if (!window.gsTest) eval(await (await fetch('gs-mock.js')).text());
     // an older KC that doesn't neutralise its CSV, and a site name that is itself a formula
     const raw = 'Date,Time,Staff,Type,Detail,Reading,Result,Corrective action / notes,Seal\r\n"2026-12-01","09:00","=IMPORTXML(""http://x"",""//a"")","Fridge/freezer","Walk-in · AM check","-18.0°C","Pass","@x","abc123"';
-    const r = await gsTest([{ kc: 'records-backup', v: 2, site: '=1+1', label: 'send', count: 1, csv: raw, records: [], days: [{ day: '2026-12-01', amTemps: '1/1', pmTemps: '1/1', missed: ['-cleaning'], noAction: ['=x'] }] }]);
+    const r = await gsTest([{ kc: 'records-backup', v: 2, site: '=1+1', key: 'k', label: 'send', count: 1, csv: raw, records: [], days: [{ day: '2026-12-01', amTemps: '1/1', pmTemps: '1/1', missed: ['-cleaning'], noAction: ['=x'] }] }]);
     eq(r.formulas, 0, 'cells that Sheets would run as formulas');
     eq(r.records, 1, 'records in the sheet');
+  }],
+
+  ['A full backup restores every record, seals and all', async () => {
+    const before = E('({n:state.records.length,head:verifyChain().head,site:state.settings.site})');
+    const file = E('fullBackup()');
+    // a good file, a doctored one, and something that isn't a backup
+    eq(E(`readBackup(${JSON.stringify(file)}).bad`), 0, 'seals in a fresh backup');
+    const doctored = JSON.parse(file); doctored.state.records[5].temp = 99; doctored.state.settings.backup = { url: 'http://evil.example', key: '', every: 'day' };
+    const d = E(`(()=>{const b=readBackup(${JSON.stringify(JSON.stringify(doctored))});return{bad:b.bad,url:b.s.settings.backup.url}})()`);
+    eq(d, { bad: 1, url: '' }, 'a doctored backup: changed record found, unsafe address dropped');
+    ok(E(`(()=>{try{readBackup('{"kc":"kitchen-setup"}');return false}catch(e){return true}})()`), 'a set-up file was taken as a backup');
+    // lose everything, then restore through the real button (file picker, confirm and download stubbed)
+    E(`state.records=state.records.slice(0,3);state.settings.site='Wiped';save()`); await flush();
+    const r = await E(`(async()=>{const P=pickFile,C=askConfirm,D=download,saved=[];pickFile=async()=>${JSON.stringify(file)};askConfirm=async()=>true;download=async(n)=>{saved.push(n);return true};
+      try{await A.restoreBackup()}finally{pickFile=P;askConfirm=C;download=D}closeModal();return saved})()`);
+    ok(r.length === 1 && /before-restore/.test(r[0]), 'what was on the tablet was not saved first');
+    await flush(); await boot(false);
+    eq(E('({n:state.records.length,head:verifyChain().head,site:state.settings.site})'), before, 'restored kitchen after a restart');
+    ok(E('verifyChain().ok'), 'seals after a restore');
+  }],
+
+  ['Two windows saving at once keep one unbroken seal chain', async () => {
+    const f2 = document.createElement('iframe'); f2.src = '../index.html?test&t=' + Date.now(); document.body.append(f2);
+    await new Promise(r => f2.onload = r); const w2 = f2.contentWindow, E2 = x => w2.eval(x);
+    await until(() => E2('typeof state!=="undefined"&&!!state&&!!DB.db'));
+    // the first window is mid-entry, so it can't pick up the second window's save before making its own
+    E(`modal('<p>busy</p>')`);
+    E2(`addRec({kind:'temp',unitId:'u1',unitName:'Second window',slot:'AM',temp:3,result:'pass'})`); await E2('flush()');
+    E(`addRec({kind:'temp',unitId:'u1',unitName:'First window',slot:'AM',temp:4,result:'pass'})`); await flush();
+    E('closeModal()'); f2.remove(); await boot(false);
+    eq(E('state.records.slice(-2).map(r=>r.unitName)'), ['Second window', 'First window'], 'both records kept, in order');
+    ok(E('verifyChain().ok'), 'a record was reported as changed outside KC');
+  }],
+
+  ['Keys stay out of set-up links, and the receiver needs one', async () => {
+    const j = await E(`(async()=>{state.settings.backup={url:'https://example.com/r',key:'secret',every:'day'};state.settings.orders={url:'https://example.com/o',key:'secret2'};
+      const f=JSON.parse(setupFile()),l=await unpackSetup((await setupLink()).split('#setup=')[1]);applySetup(JSON.parse(setupFile()));
+      const kept=[state.settings.backup.key,state.settings.orders.key];state.settings.backup={url:'',key:'',every:'day'};state.settings.orders={url:'',key:''};
+      return{file:[f.settings.backup.key,f.settings.orders.key],link:[l.settings.backup.key,l.settings.orders.key],kept}})()`);
+    eq(j.file, ['', ''], 'keys in a set-up file'); eq(j.link, ['', ''], 'keys in a set-up link'); eq(j.kept, ['secret', 'secret2'], 'a site kept its own key');
+    if (!window.gsTest) eval(await (await fetch('gs-mock.js')).text());
+    const send = (site, key) => ({ kc: 'records-backup', v: 2, site, key, label: 'send', count: 0, csv: '', records: [], days: [] });
+    eq((await gsTest([send('A', '')], { key: '' })).replies.map(r => r.error), ['the receiver has no key set: see docs/email-backup.md'], 'a receiver with no key');
+    const r = await gsTest([send('Pretend to be Harbour', 'kr'), send('A', 'nope'), send('A', 'k')], { siteKeys: { kr: 'Riverside', kh: 'Harbour Road' } });
+    eq(r.replies.map(x => x.ok), [true, false, false], 'per-site keys');
+    eq(r.sites.map(x => x[0]), ['Riverside'], 'the site name comes from the key');
+  }],
+
+  ['Problems are logged on the tablet and shown in Settings', async () => {
+    E(`localStorage.removeItem(ERR_KEY);logError('test','Disk said no <b>')`);
+    w.location.hash = '#settings'; await wait(80);
+    ok(E('document.querySelector(".problems summary").textContent').includes('(1)'), 'problem count in Settings');
+    ok(E('document.querySelector(".problems li").textContent').includes('Disk said no <b>'), 'problem text');
+    eq(JSON.parse(E('fullBackup()')).problems.length, 1, 'problems in the full backup');
+    E(`localStorage.removeItem(ERR_KEY)`);
   }],
 
   ['No errors anywhere', async () => { eq(errors, [], 'errors') }],

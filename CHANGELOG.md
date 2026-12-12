@@ -1,6 +1,10 @@
 # What's new
 
 ## December 2026
+- **Full backup and restore.** Settings › Storage and records › **Save a full backup** keeps the whole kitchen (set-up, staff, suppliers, stock and every sealed record) in one file. **Restore from a backup** loads it on any tablet and re-checks every seal, and set-up offers it on a new tablet. KC saves a copy of what's on the tablet before restoring, and Archive now saves a full backup before it removes anything. The weekly reminder asks for a full backup; a CSV is for Excel and can't be restored.
+- **Two tabs no longer cause a false "changed outside KC".** When KC is open twice and both save, the second one now takes in the first one's records and seals its own on top, so the chain stays whole.
+- **The company receiver needs a key.** The receiver script refuses sends until a key is set, and can give each site its own key (`SITE_KEYS`), which also fixes the site's name so no tablet can send as another. Keys no longer travel in set-up links or files; Site readiness asks for the site's key. See [docs/email-backup.md](docs/email-backup.md) before updating the script.
+- **Problems on this tablet.** Errors are kept on the device (the last 50), listed in Settings with a Copy for support button, and included in backups.
 - **Safer company backup.** A send the receiver refuses (a wrong receiver key, say) now shows as failed on Settings and site readiness, and is retried, instead of counting as sent.
 - **Exports can't run formulas.** A name or note that starts like a spreadsheet formula (`=`, `+`, `-`, `@`) is kept as text in CSV exports and in the head-office sheet. To protect the head-office sheet, paste the updated `docs/email-backup.gs` into your Apps Script project and deploy a new version.
 - Record ids now come from the browser's secure random generator.
