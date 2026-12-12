@@ -2,21 +2,24 @@
    colour is kept for the accent and for small status marks; panels and rows stay neutral */
 :root{
   --accent:#c96442;
-  --bg:#f6f5f1;--card:#fff;--ink:#1a1918;--ink2:#3d3c38;--muted:#6b6a65;--faint:#9b9a94;
+  /* text colours are dark enough to read at 4.5:1 (WCAG AA) on cards and the page; --brand is the accent,
+     deepened, so links, tabs and buttons in any chosen accent stay readable */
+  --brand:color-mix(in srgb,var(--accent) 84%,#000);
+  --bg:#f6f5f1;--card:#fff;--ink:#1a1918;--ink2:#3d3c38;--muted:#64635e;--faint:#6f6e68;
   --line:#e8e6df;--line2:#dad8d0;--line3:#c3c1b8;--soft:#f1efe9;--soft2:#e9e7e0;--hover:#faf9f6;
   --glass:rgba(246,245,241,.92);--inv:#1a1918;--primary:#1a1918;--primary-ink:#fff;
-  --pass:#3d7a52;--pass-bg:#e8f1ea;--pass-tint:#f6faf7;
-  --warn:#a86a1c;--warn-bg:#f8eedf;--warn-line:#ead3ad;--warn-tint:#fdf9f2;
-  --fail:#b4533f;--fail-bg:#f8e9e4;--fail-line:#ebc6bb;--fail-tint:#fdf8f6;
-  --info:#56708f;--info-bg:#ebeff4;
+  --pass:#346a47;--pass-bg:#e8f1ea;--pass-tint:#f6faf7;
+  --warn:#8a5512;--warn-bg:#f8eedf;--warn-line:#ead3ad;--warn-tint:#fdf9f2;
+  --fail:#a0452f;--fail-bg:#f8e9e4;--fail-line:#ebc6bb;--fail-tint:#fdf8f6;
+  --info:#4a6280;--info-bg:#ebeff4;
   --brand-soft:color-mix(in srgb,var(--brand) 8%,var(--card));--brand-line:color-mix(in srgb,var(--brand) 28%,var(--card));
   --lav:linear-gradient(135deg,color-mix(in srgb,var(--accent) 5%,var(--card)),color-mix(in srgb,var(--accent) 11%,var(--card)));
   --edge:0 0 0 1px var(--line);
   --sh:var(--edge),0 1px 2px rgba(26,25,24,.03);--sh2:var(--edge),0 6px 20px rgba(26,25,24,.07);
 }
 :root[data-theme=dark]{
-  --brand:color-mix(in srgb,var(--accent) 80%,#fff);--brand-2:color-mix(in srgb,var(--brand) 88%,#fff);
-  --bg:#1f1e1d;--card:#2a2928;--ink:#f0eee8;--ink2:#d4d2cb;--muted:#a3a19a;--faint:#7c7a74;
+  --brand:color-mix(in srgb,var(--accent) 70%,#fff);--brand-2:color-mix(in srgb,var(--brand) 88%,#fff);
+  --bg:#1f1e1d;--card:#2a2928;--ink:#f0eee8;--ink2:#d4d2cb;--muted:#a3a19a;--faint:#9a9891;
   --line:#383734;--line2:#45443f;--line3:#58564f;--soft:#302f2d;--soft2:#373633;--hover:#2e2d2b;
   --glass:rgba(31,30,29,.96);--inv:#3a3936;--primary:var(--brand);--primary-ink:#1f1e1d;--brand-ink:#1f1e1d;
   --brand-soft:color-mix(in srgb,var(--brand) 13%,var(--card));--brand-line:color-mix(in srgb,var(--brand) 38%,var(--card));
@@ -60,3 +63,5 @@ table.pins{width:100%;border-collapse:collapse;font-size:14px}
 table.pins th{text-align:left;font-weight:600;color:var(--muted,#6b6a65);padding:6px 4px;border-bottom:1px solid var(--line,#e5e5e5)}
 table.pins td{padding:6px 4px;border-bottom:1px solid var(--line,#eee);vertical-align:middle}
 table.pins .pin-mgr{width:22px;height:22px;accent-color:var(--brand);margin:0 0 0 18px}
+:root[data-theme=dark] .btn.danger{color:#1f1e1d}  /* dark text on the light red, readable at 4.5:1 */
+.sheet:focus{outline:none}

@@ -1,0 +1,25 @@
+name: Something isn't working
+description: Report a bug in KC
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Device and browser
+      placeholder: e.g. Samsung tablet, Chrome 131 / Windows app 1.4.2
+  - type: textarea
+    id: problems
+    attributes:
+      label: Problems list
+      description: Settings › Problems on this tablet › Copy for support, then paste here. Remove anything private first.
+      render: text
+  - type: markdown
+    attributes:
+      value: "Please don't paste records, staff names or receiver keys. For a security problem, use the private form linked in SECURITY.md instead."

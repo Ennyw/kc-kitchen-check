@@ -392,6 +392,23 @@ const tests = [
     w.location.hash = '#today'; await wait(50);
   }],
 
+  ['The security policy stops injected script, and dialogs keep focus', async () => {
+    ok(E('!!document.querySelector(\'meta[http-equiv="Content-Security-Policy"]\')'), 'no Content-Security-Policy');
+    E(`window.__cspx=0;document.querySelector('main').insertAdjacentHTML('beforeend','<img id="cspx" src="x:" onerror="window.__cspx=1">')`);
+    await wait(150);
+    eq(E('window.__cspx'), 0, 'an injected onerror handler ran');
+    E(`document.getElementById('cspx').remove()`);
+    // a dialog is labelled, traps Tab and gives focus back when it closes
+    w.location.hash = '#today'; await wait(60);
+    E(`window.__opener=document.querySelector('main button');window.__opener.focus();modal('<h3>Hello</h3><button id="d1">One</button><button id="d2">Two</button>')`); await wait(30);
+    ok(E(`document.querySelector('#modal [role=dialog][aria-modal=true]')?.getAttribute('aria-labelledby')!=null`), 'dialog not labelled');
+    ok(E(`document.querySelector('main').inert`), 'page behind the dialog still reachable');
+    E(`document.getElementById('d2').focus();document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true}))`);
+    eq(E('document.activeElement.id'), 'd1', 'Tab left the dialog');
+    E('closeModal()'); await wait(30);
+    ok(E('!document.querySelector("main").inert && document.activeElement===window.__opener'), 'focus not given back');
+  }],
+
   ['No errors anywhere', async () => { eq(errors, [], 'errors') }],
 ];
 
