@@ -58,7 +58,7 @@ A.backupAll=async()=>{if(!await askConfirm('Send the full history now?',`All ${s
   toast('Sending…');const ok=await sendBackup('all');render();toast(ok?'Full history sent':`Not sent: ${state.backupLog.err||'no connection'}`,ok?'':'fail')};
 // hand the full history to the tablet's share sheet (email, Drive, Teams…) where the browser supports sharing files
 A.shareAll=async()=>{const name=`kitchen-records-full-history-${dayKey(Date.now())}.csv`,f=new File([csvOf(state.records)],name,{type:'text/csv'}),
-    fb=new File([fullBackup()],backupName(),{type:'application/json'}),files=navigator.canShare?.({files:[fb,f]})?[fb,f]:[fb];
+    fb=new File([await fullBackup()],backupName(),{type:'application/json'}),files=navigator.canShare?.({files:[fb,f]})?[fb,f]:[fb];
   if(navigator.canShare?.({files})){try{await navigator.share({files,title:`${state.settings.site} records`,text:`Full kitchen records from ${state.settings.site}`});state.lastBackup=Date.now();save();render()}catch(e){if(e.name!=='AbortError')toast('Could not share from here','warn')}}
   else A.downloadBackup()};
 A.exportCsv=d=>{

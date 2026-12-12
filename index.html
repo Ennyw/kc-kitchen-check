@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f5f1">
 <script>try{const p=localStorage.getItem("kc-theme")||"auto";document.documentElement.dataset.theme=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}catch(e){}
-/* Content-Security-Policy, set before the app's script runs: only that exact script may run (the build puts its hash here), so HTML slipped into a record or a set-up can never run code. Applied where KC is served as itself (GitHub Pages and local testing), not inside the Windows app or another page that hosts it. */(function(){var h=location.hostname;if(!(/\.github\.io$/.test(h)||h==="localhost")||window.claude)return;var m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";m.content="default-src 'self'; script-src 'self' 'sha256-oQNxa7cNFdl9X9ERnJDbKSosjXpWfihaIf4P8XoGz28='"+(/[?&]test(&|=|$)/.test(location.search)?" 'unsafe-eval'":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.appendChild(m)})();</script>
+/* Content-Security-Policy, set before the app's script runs: only that exact script may run (the build puts its hash here), so HTML slipped into a record or a set-up can never run code. Applied where KC is served as itself (GitHub Pages and local testing), not inside the Windows app or another page that hosts it. */(function(){var h=location.hostname;if(!(/\.github\.io$/.test(h)||h==="localhost")||window.claude)return;var m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";m.content="default-src 'self'; script-src 'self' 'sha256-pKj7UHicHNYRjL1BjVFT3jWfSM07oZM0FFOn8fJ3XyA='"+(/[?&]test(&|=|$)/.test(location.search)?" 'unsafe-eval'":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.appendChild(m)})();</script>
 <title>KC – Kitchen Check</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%231d1b24%27/%3E%3Cpath d=%27M45.3 20.2A17 17 0 1 0 47.5 40%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M24.5 32.5l7 7L50 21%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1048,6 +1048,14 @@ button,a,.qt,.unit,.pt,.oi,.tr,.opt,.cli,.toggle,.seg button,.kp button{touch-ac
 }
 html,body{max-width:100%;overflow-x:clip}
 @media (max-width:560px){.units{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.unit{padding:12px 13px}.unit-temp{font-size:24px}.unit-name{font-size:13px}.next-ico{display:none}.next{padding:18px}}
+/* photo evidence */
+.photos{display:grid;gap:14px;max-height:65vh;overflow:auto}
+.photos figure{margin:0}
+.photos img{display:block;width:100%;height:auto;border-radius:10px;background:var(--line,#ddd)}
+.photos figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.photos .bad{color:var(--fail)}
+.ph-missing{padding:40px 12px;text-align:center;border:1px dashed var(--line,#ccc);border-radius:10px;color:var(--muted)}
+.fi .btn.sm.ghost,td .btn.sm.ghost{display:inline-flex;gap:4px;align-items:center;padding:4px 8px;min-height:0}
 /* ================= dark mode, softened: warm greys, muted colours, easy on the eyes at 6am ================= */
 :root[data-theme=dark]{
   --bg:#26272b;--card:#2f3035;--ink:#e7e5e0;--ink2:#cac8c2;--muted:#9c9a95;--faint:#7a7975;
@@ -1949,7 +1957,7 @@ async function download(name,text,type='text/csv'){
 /* ================= record description ================= */
 const EV={load:'Loaded',cook:'Core temp (cooked)',hold:'Hold check',reheat:'Reheated',sold:'Sold out',discard:'Discarded'};
 const OUT={accepted:'Accepted',issues:'Accepted with issues',rejected:'Rejected',missed:'Did not arrive'};
-const KIND={temp:'Fridge/freezer',salad:'Salad bar',probe:'Food probe',rotis:'Rotisserie',checklist:'Checklist',goodsin:'Goods in',label:'Label',calibration:'Calibration',order:'Order',waste:'Wastage',training:'Training',allergen:'Allergens',review:'Plan review',fourweek:'4-weekly review',upkeep:'Visit or certificate',fault:'Equipment fault'};
+const KIND={temp:'Fridge/freezer',salad:'Salad bar',probe:'Food probe',rotis:'Rotisserie',checklist:'Checklist',goodsin:'Goods in',label:'Label',calibration:'Calibration',order:'Order',waste:'Wastage',training:'Training',allergen:'Allergens',review:'Plan review',fourweek:'4-weekly review',upkeep:'Visit or certificate',fault:'Equipment fault',photo:'Photo'};
 function describe(r){const d=describeKind(r);if(r.via)d[1]+=' · Bluetooth probe';return d}
 function describeKind(r){
   switch(r.kind){
@@ -1968,6 +1976,7 @@ function describeKind(r){
     case 'fourweek':return [KIND.fourweek,`4-weekly review signed off${r.notes?' · '+r.notes:''}`,r.flags?.length?`${r.flags.length} flagged`:''];
     case 'upkeep':return [KIND.upkeep,`${r.name}${r.contractor?' · '+r.contractor:''}${r.ref?' · '+r.ref:''} · next due ${fmtDateY(r.nextDue)}`,r.outcome==='issues'?'Issues found':'All fine'];
     case 'fault':return [KIND.fault,`${r.item}: ${r.problem}`,r.action?'Fixed':'Open'];
+    case 'photo':{const o=state.records.find(x=>x.id===r.of);return [KIND.photo,`Photo of ${o?describe(o)[1]:'a record no longer on this tablet'}`,`${Math.round((r.bytes||0)/1024)} KB`]}
     case 'waste':return [`${r.area==='bar'?'Bar':'Food'} wastage`,`${r.qty} × ${r.item} · ${r.reason}`,'£'+(+r.cost||0).toFixed(2)];
   }
   return [r.kind,'',''];
@@ -1975,7 +1984,7 @@ function describeKind(r){
 const noteOf=r=>[r.action,r.note,r.kind==='checklist'?r.items.filter(i=>!i.ok).map(i=>i.t+(i.note?': '+i.note:'')).join('; '):''].filter(Boolean).join(' · ');
 function feed(list){
   if(!list.length)return '<p class="empty">Nothing recorded yet.</p>';
-  return `<div class="feed">${list.map(r=>{const [k,d,v]=describe(r);return `<div class="fi"><time>${fmtTime(r.ts)}</time><div class="fd"><b>${esc(d)}</b><small>${esc(k)} · ${esc(first(r.user))}${noteOf(r)?' · '+esc(noteOf(r)):''}</small></div><span class="fv">${esc(v)}</span>${chip(r.result)}</div>`}).join('')}</div>`;
+  return `<div class="feed">${list.map(r=>{const [k,d,v]=describe(r);return `<div class="fi"><time>${fmtTime(r.ts)}</time><div class="fd"><b>${esc(d)}</b><small>${esc(k)} · ${esc(first(r.user))}${noteOf(r)?' · '+esc(noteOf(r)):''}</small></div><span class="fv">${esc(v)}</span>${photoBtns(r)}${chip(r.result)}</div>`}).join('')}</div>`;
 }
 
 /* ================= check cycle ================= */
@@ -2719,7 +2728,7 @@ V.records=()=>{
   <section class="card" id="report"><div class="card-h"><h2>${esc(state.settings.site)} · ${longDate(day)}</h2><small>${shown.length} records</small></div>
   ${shown.length?`<div class="tblwrap"><table class="tbl"><thead><tr><th>Time</th><th>Type</th><th>Detail</th><th>Reading</th><th>Result</th><th>By</th><th>Corrective action / notes</th><th class="noprint"></th></tr></thead><tbody>
     ${shown.map(r=>{const [k,d,v]=describe(r);return `<tr class="${r.void?'voided':''}"><td class="num">${fmtTime(r.ts)}</td><td>${esc(k)}</td><td>${esc(d)}</td><td class="num">${esc(v)}</td><td>${r.void?'<span class="chip">Voided</span>':chip(r.result)}</td><td>${esc(first(r.user))}</td><td><small>${r.void?`Voided by ${esc(first(r.void.by))} at ${fmtTime(r.void.ts)}: ${esc(r.void.reason)}`:esc(noteOf(r))}</small></td>
-      <td class="noprint">${!r.void&&VOIDABLE.includes(r.kind)?`<button class="btn sm" data-act="voidRec" data-id="${r.id}">Void</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No records for this day.</p>'}</section>`;
+      <td class="noprint" style="white-space:nowrap">${photoBtns(r)}${!r.void&&VOIDABLE.includes(r.kind)?`<button class="btn sm" data-act="voidRec" data-id="${r.id}">Void</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No records for this day.</p>'}</section>`;
 };
 
 V.settings=()=>{
@@ -2893,7 +2902,7 @@ function upkeepView(){
   const st=upkeepStatus(),F=openFaults(),fixed=lastOf(r=>r.kind==='fault'&&!!r.action,5).reverse();
   const pill={never:['','Not recorded'],overdue:['overdue','Overdue'],soon:['soon','Due soon'],ok:['done','In date']};
   return `<section class="card"><div class="card-h"><h2>Faults</h2><button class="btn sm primary" data-act="faultAdd">Report a fault</button></div>
-    ${F.length?`<div class="feed">${F.map(r=>`<div class="fi"><time>${fmtDate(r.ts)}</time><div class="fd"><b>${esc(r.item)}: ${esc(r.problem)}</b><small>Reported by ${esc(first(r.user))}</small></div><button class="btn sm" data-act="faultFix" data-id="${esc(r.id)}">Mark fixed</button></div>`).join('')}</div>`:'<p class="muted">No open faults.</p>'}
+    ${F.length?`<div class="feed">${F.map(r=>`<div class="fi"><time>${fmtDate(r.ts)}</time><div class="fd"><b>${esc(r.item)}: ${esc(r.problem)}</b><small>Reported by ${esc(first(r.user))}</small></div>${photoBtns(r)}<button class="btn sm" data-act="faultFix" data-id="${esc(r.id)}">Mark fixed</button></div>`).join('')}</div>`:'<p class="muted">No open faults.</p>'}
     ${fixed.length?`<p class="muted" style="margin-top:10px">Recently fixed: ${fixed.map(r=>`${esc(r.item)} (${esc(r.action)})`).join(' · ')}</p>`:''}</section>
   <section class="card"><div class="card-h"><h2>Visits and certificates</h2><button class="btn sm" data-act="upkeepType">Add a kind</button></div>
     <div class="tblwrap"><table class="tbl"><thead><tr><th>What</th><th>Every</th><th>Last done</th><th>Next due</th><th></th></tr></thead><tbody>
@@ -2942,6 +2951,71 @@ A.upkeepType=async()=>{
   if(!v)return;upkeepTypes().push({id:'k'+uid(),name:v.name.slice(0,80),months:Math.max(1,Math.min(120,Math.round(+v.months||12)))});save();render()};
 A.upkeepDel=async d=>{const T=upkeepTypes(),t=T.find(x=>x.id===d.id);if(!t)return;
   if(await askConfirm(`Remove "${t.name}"?`,'Past visits stay in the records.','Remove',true)){state.settings.upkeep=T.filter(x=>x!==t);save();render()}};
+/* ================= photo evidence =================
+   A photo of a warm fridge, a damaged delivery or a broken door seal, taken on the tablet and kept on it.
+   Each photo is its own sealed record (kind 'photo', of: the record it shows) carrying a SHA-256 of the image, so
+   a photo swapped later no longer matches its seal. The image itself, a JPEG shrunk to about 350 KB at most, lives in
+   a separate browser database (kc-photos), so the records database and its two-window merge are untouched.
+   Full backups carry the photos; the company receiver gets only the photo records (with their fingerprints). */
+const PHOTO_PX=1280,PHOTO_BYTES=350*1024,PHOTO_MAX_PER=4;
+const PH={db:null,opening:null};
+function phOpen(){
+  if(PH.opening)return PH.opening;
+  return PH.opening=new Promise(res=>{try{const q=indexedDB.open(TEST?'kc-photos-test':'kc-photos',1);
+    q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('p'))q.result.createObjectStore('p')};
+    q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();PH.db=null;PH.opening=null};res(PH.db=d)};
+    q.onerror=q.onblocked=()=>{PH.opening=null;res(null)}}catch(e){PH.opening=null;res(null)}})}
+async function phTx(mode,fn){const d=await phOpen();if(!d)throw new Error('This browser has no room for photos');
+  const t=d.transaction('p',mode),s=t.objectStore('p'),out=fn(s),done=new Promise((r,j)=>{t.oncomplete=r;t.onerror=t.onabort=()=>j(t.error)});
+  const v=out instanceof IDBRequest?await idbReq(out):out;await done;return v}
+const phPut=(id,data)=>phTx('readwrite',s=>s.put(data,id));
+const phGet=id=>phTx('readonly',s=>s.get(id));
+async function phGetMany(ids){const out={};for(const id of ids){try{const v=await phGet(id);if(v)out[id]=v}catch(e){}}return out}
+const phDel=ids=>phTx('readwrite',s=>{ids.forEach(id=>s.delete(id))});
+const phClear=()=>phTx('readwrite',s=>s.clear());
+const photosOf=id=>state.records.filter(r=>r.kind==='photo'&&r.of===id&&!r.void);
+// which records can carry a photo: anything that went wrong, and the things an inspector likes to see
+const photoable=r=>!!r&&!r.void&&r.kind!=='photo'&&(r.result==='fail'||r.result==='warn'||r.kind==='fault'||
+  (r.kind==='goodsin'&&r.outcome&&r.outcome!=='accepted')||(r.kind==='upkeep'&&r.outcome==='issues')||(r.kind==='checklist'&&r.fails>0));
+const CAM='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+// the buttons that sit on a record in a list: add a photo, and see the ones it has
+function photoBtns(r){if(!photoable(r))return'';const n=photosOf(r.id).length;
+  return `${n?`<button type="button" class="btn sm ghost" data-act="photoView" data-id="${esc(r.id)}" aria-label="See ${n} photo${n>1?'s':''}">${CAM}<span>${n}</span></button>`:''}${n<PHOTO_MAX_PER?`<button type="button" class="btn sm ghost" data-act="photoAdd" data-id="${esc(r.id)}" aria-label="Add a photo">${n?'+':CAM}</button>`:''}`}
+// shrink to at most PHOTO_PX on the long side, then lower the quality until it fits PHOTO_BYTES
+async function shrinkPhoto(file){
+  let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){
+    src=await new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("That file isn't a photo KC can read"))};i.src=u})}
+  const W=src.width,H=src.height;if(!W||!H)throw new Error("That file isn't a photo KC can read");
+  let scale=Math.min(1,PHOTO_PX/Math.max(W,H)),q=.8,url='';
+  for(let i=0;i<8;i++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*scale));c.height=Math.max(1,Math.round(H*scale));
+    c.getContext('2d').drawImage(src,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q);
+    if(url.length*.75<=PHOTO_BYTES)return{url,w:c.width,h:c.height};if(q>.5)q-=.1;else scale*=.8}
+  throw new Error('That photo is too large to keep')}
+const pickPhoto=()=>new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');
+  i.onchange=()=>res(i.files[0]||null);i.click()});
+async function addPhoto(of,file){
+  const {url,w,h}=await shrinkPhoto(file),id=uid();
+  await phPut(id,url);
+  // the size is kept as size:[w,h]: 'h' on a record is its seal
+  return addRec({id,kind:'photo',of,ph:sha256(url),size:[w,h],bytes:Math.round(url.length*.75),result:'info'})}
+A.photoAdd=async d=>{const r=state.records.find(x=>x.id===d.id);if(!photoable(r))return;if(!state.user){chooseUser();return}
+  if(photosOf(r.id).length>=PHOTO_MAX_PER){toast(`Up to ${PHOTO_MAX_PER} photos for each record`,'warn');return}
+  const f=await pickPhoto();if(!f)return;
+  try{await addPhoto(r.id,f);render();toast('Photo added')}catch(e){logError('photo',e);toast(e.message||'Could not keep that photo','warn')}};
+A.photoView=async d=>{const r=state.records.find(x=>x.id===d.id),P=photosOf(d.id);if(!r||!P.length)return;
+  const imgs=await phGetMany(P.map(p=>p.id)),[,desc]=describe(r);
+  modal(`${mh('Photos',desc)}<div class="photos">${P.map(p=>{const u=imgs[p.id],okSeal=u&&sha256(u)===p.ph;
+      return `<figure>${u?`<img src="${u}" alt="Photo of ${esc(desc)}" width="${p.size?.[0]||''}" height="${p.size?.[1]||''}">`:'<div class="ph-missing">Photo not on this tablet</div>'}
+        <figcaption>${fmtDate(p.ts)} ${fmtTime(p.ts)} · ${esc(first(p.user))} · ${!u?'kept in a backup':okSeal?'matches its seal':'<b class="bad">does not match its seal</b>'}</figcaption></figure>`}).join('')}</div>
+    <div class="mf"><button class="btn" data-k="cancel">Close</button></div>`,el=>{
+    el.addEventListener('click',e=>{if(e.target.closest('[data-k=cancel]'))closeModal()});keyHandler=e=>{if(e.key==='Escape')closeModal()}},'wide')};
+// for backups: every photo whose record is still on the tablet
+async function photosForBackup(){const ids=state.records.filter(r=>r.kind==='photo').map(r=>r.id);if(!ids.length)return{};try{return await phGetMany(ids)}catch(e){return{}}}
+// a backup's photos: only JPEG data, only for photo records in that backup, and no bigger than a photo KC makes
+function cleanPhotos(p,records){const ok={},want=new Set(records.filter(r=>r.kind==='photo').map(r=>r.id));
+  if(p&&typeof p==='object')for(const [id,v] of Object.entries(p))if(want.has(id)&&typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<=PHOTO_BYTES*1.5)ok[id]=v;
+  return ok}
+async function restorePhotos(p){try{await phClear()}catch(e){}for(const [id,v] of Object.entries(p||{}))try{await phPut(id,v)}catch(e){logError('photo restore',e)}}
 /* ================= actions ================= */
 A.switchUser=()=>chooseUser();
 A.themeToggle=()=>{setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');if(curView()==='settings')render()};
@@ -2984,7 +3058,7 @@ A.giMissed=async d=>{
   if(!c)return;addRec({kind:'goodsin',supplier:d.v,outcome:'missed',note:[c.choices[0],c.note].filter(Boolean).join(' · '),result:'info'});render();toast(`${d.v} marked as not arrived`);
 };
 // records are never deleted after the fact: a wrong entry is voided, with who, when and why kept on it
-const VOIDABLE=['temp','salad','probe','goodsin','checklist','calibration','label'];
+const VOIDABLE=['temp','salad','probe','goodsin','checklist','calibration','label','photo'];
 A.voidRec=async d=>{
   const r=state.records.find(x=>x.id===d.id);if(!r)return;
   const [,desc,v]=describe(r);
@@ -3342,7 +3416,7 @@ A.backupAll=async()=>{if(!await askConfirm('Send the full history now?',`All ${s
   toast('Sending…');const ok=await sendBackup('all');render();toast(ok?'Full history sent':`Not sent: ${state.backupLog.err||'no connection'}`,ok?'':'fail')};
 // hand the full history to the tablet's share sheet (email, Drive, Teams…) where the browser supports sharing files
 A.shareAll=async()=>{const name=`kitchen-records-full-history-${dayKey(Date.now())}.csv`,f=new File([csvOf(state.records)],name,{type:'text/csv'}),
-    fb=new File([fullBackup()],backupName(),{type:'application/json'}),files=navigator.canShare?.({files:[fb,f]})?[fb,f]:[fb];
+    fb=new File([await fullBackup()],backupName(),{type:'application/json'}),files=navigator.canShare?.({files:[fb,f]})?[fb,f]:[fb];
   if(navigator.canShare?.({files})){try{await navigator.share({files,title:`${state.settings.site} records`,text:`Full kitchen records from ${state.settings.site}`});state.lastBackup=Date.now();save();render()}catch(e){if(e.name!=='AbortError')toast('Could not share from here','warn')}}
   else A.downloadBackup()};
 A.exportCsv=d=>{
@@ -3361,7 +3435,7 @@ function csvOf(rows){
    A CSV is for people to read; it can't be loaded back. The full backup is the whole kitchen (set-up, staff,
    suppliers, stock and every sealed record) in one file that KC can restore, seals and all, on any device. */
 const backupName=(what='full-backup')=>`${(state.settings.site||'kitchen').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'kitchen'}-${what}-${dayKey(Date.now())}.json`;
-function fullBackup(){return JSON.stringify({kc:'kitchen-backup',v:1,made:new Date().toISOString(),site:state.settings.site,count:state.records.length,problems:errorLog(),state:{...state,user:null}})}
+async function fullBackup(){return JSON.stringify({kc:'kitchen-backup',v:1,made:new Date().toISOString(),site:state.settings.site,count:state.records.length,problems:errorLog(),state:{...state,user:null},photos:await photosForBackup()})}
 // check a backup file before anything on the tablet is touched; the seals are checked against the file's own chain
 function readBackup(text){let j;try{j=JSON.parse(text)}catch(e){throw new Error("That file isn't a KC backup")}
   const s=j&&j.state;if(!j||j.kc!=='kitchen-backup'||!s||s.v!==3||!s.settings||typeof s.settings!=='object'||!Array.isArray(s.records))throw new Error("That file isn't a KC backup");
@@ -3369,13 +3443,13 @@ function readBackup(text){let j;try{j=JSON.parse(text)}catch(e){throw new Error(
   s.records=s.records.filter(r=>r&&typeof r==='object'&&typeof r.id==='string'&&r.id&&Number.isFinite(r.ts));
   s.suppliers=s.suppliers||[];s.stock=s.stock||[];s.batches=Array.isArray(s.batches)?s.batches:[];s.user=null;
   // values that send data somewhere or that the page shows as colours or times follow the same rules as a set-up file
-  cleanSetup({settings:s.settings,suppliers:s.suppliers});cleanSigning(s);
+  cleanSetup({settings:s.settings,suppliers:s.suppliers});cleanSigning(s);j.photos=cleanPhotos(j.photos,s.records);
   let prev=s.chainAnchor||'',bad=0;for(const r of s.records){if(!r.h)continue;if(sha256(prev+canon(r))!==r.h)bad++;prev=r.h}
   return{j,s,bad}}
 function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.onchange=async()=>{const f=i.files[0];res(f?await f.text():null)};i.click()})}
 A.copyProblems=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'KC',ua:navigator.userAgent,problems:errorLog()},null,1));toast('Copied. Paste it into an email or issue.')}catch(e){toast('Could not copy here','warn')}};
 A.clearProblems=()=>{try{localStorage.removeItem(ERR_KEY)}catch(e){}render()};
-A.downloadBackup=async()=>{if(await download(backupName(),fullBackup(),'application/json')!==false){state.lastBackup=Date.now();save();render();toast('Full backup saved. Keep it somewhere off this tablet.')}};
+A.downloadBackup=async()=>{if(await download(backupName(),await fullBackup(),'application/json')!==false){state.lastBackup=Date.now();save();render();toast('Full backup saved. Keep it somewhere off this tablet.')}};
 A.restoreBackup=async(d={})=>{if(!d.fresh&&!await managerOk())return;const text=await pickFile('.json,application/json');if(text==null)return;
   let b;try{b=readBackup(text)}catch(e){toast(e.message,'warn');if(d.fresh)setupWizard();return}
   const {j,s,bad}=b,url=s.settings.backup?.url,sg=await verifyCheckpoints(s);
@@ -3383,7 +3457,8 @@ A.restoreBackup=async(d={})=>{if(!d.fresh&&!await managerOk())return;const text=
     `Made ${j.made?fmtDate(Date.parse(j.made)):'on an unknown date'}. `+(bad?`${bad} record(s) in it don't match their seal, and will show as changed on the Records page. `:'Every seal in it checks out. ')+(sg.bad.length?`${sg.bad.length} signed checkpoint(s) in it don't match: it was changed after it was saved. `:sg.good?`Its device signatures check out. `:'')+
     `Everything on this tablet is replaced by the backup. KC first saves a backup of what is here now (${state.records.length.toLocaleString()} records), in case you need it back.`+(url?` Records will be backed up to ${new URL(url).host}.`:''),'Restore',true)){if(d.fresh)setupWizard();return}
   // keep what is here now, unless it's empty or the example kitchen
-  if(!d.fresh&&state.records.length&&await download(backupName('before-restore'),fullBackup(),'application/json')===false)return;
+  if(!d.fresh&&state.records.length&&await download(backupName('before-restore'),await fullBackup(),'application/json')===false)return;
+  await restorePhotos(j.photos);
   const user=state.user;state=s;migrate(state);state.user=state.settings.staff.includes(user)?user:null;firstRun=false;
   chainCache=null;SIGN.res=null;applyChecklists();applyTheme();save();render();checkSignatures();toast(`Restored ${state.records.length.toLocaleString()} records`);if(!state.user)chooseUser()};
 
@@ -3400,10 +3475,10 @@ A.archiveOld=async()=>{if(!await managerOk())return;
   const cut=sod()-90*DAY;let n=0;while(n<state.records.length&&state.records[n].ts<cut)n++;const old=state.records.slice(0,n);
   if(!old.length){toast('Nothing older than 90 days to archive');return}
   // a full backup first, taken before anything is removed: it is the copy that can be restored into KC
-  if(await download(backupName('full-backup-before-archive'),fullBackup(),'application/json')===false)return;
+  if(await download(backupName('full-backup-before-archive'),await fullBackup(),'application/json')===false)return;
   if(!await askConfirm(`Remove ${old.length} archived records from this tablet?`,'A full backup of everything, including these records, has just been saved. Only go on once it is somewhere safe (email it to the manager or copy it to the office PC): it is the file that brings them back. KC also saves a CSV of the archived records to read in Excel.','Remove from tablet',true))return;
   if(await download(`kitchen-archive-to-${dayKey(cut-DAY)}.csv`,csvOf(old))===false)return;
-  const last=old.at(-1);if(last&&last.h)state.chainAnchor=last.h;state.records=state.records.slice(old.length);save();render();toast(`Archived ${old.length} records`);
+  const last=old.at(-1);if(last&&last.h)state.chainAnchor=last.h;state.records=state.records.slice(old.length);phDel(old.filter(r=>r.kind==='photo').map(r=>r.id)).catch(()=>{});save();render();toast(`Archived ${old.length} records`);
 };
 A.printReport=()=>printEl($('#report'));
 // a self-contained report for an EHO visit or an audit: opens to print on the tablet, or downloads as a file
@@ -3436,15 +3511,25 @@ th{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#555;fon
 <h2>Deliveries</h2>${tbl(['When','Supplier','Chilled','Frozen','Outcome','Notes','Checked by'],gi.map(r=>`<tr><td>${when(r)}</td><td>${e(r.supplier||'')}</td><td>${r.chilled!=null?fmtT(r.chilled):'—'}</td><td>${r.frozen!=null?fmtT(r.frozen):'—'}</td><td>${e(OUT[r.outcome]||r.outcome||'')}</td><td>${e(noteOf(r))}</td><td>${e(first(r.user))}</td></tr>`),'No deliveries checked in this period.')}
 <h2>Probe calibration</h2>${tbl(['When','Probe','Iced water','Boiling water','Result','By'],cal.map(r=>`<tr><td>${when(r)}</td><td>${e(r.probe||'')}</td><td>${r.ice!=null?fmtT(r.ice):'—'}</td><td>${r.boil!=null?fmtT(r.boil):'—'}</td><td>${e(RES[r.result]||'')}</td><td>${e(first(r.user))}</td></tr>`),'No calibration recorded in this period.')}
 <h2>Voided records</h2>${tbl(['Recorded','Detail','Voided by','Reason'],voids.map(r=>`<tr><td>${when(r)}</td><td>${e(describe(r)[1])} ${e(describe(r)[2])}</td><td>${e(r.void.by)} · ${fmtDate(r.void.ts)} ${fmtTime(r.void.ts)}</td><td>${e(r.void.reason)}</td></tr>`),'No records were voided.')}
-<h2>Staff who signed records</h2><p>${who.map(e).join(', ')||'—'}</p>
+<!--PHOTOS--><h2>Staff who signed records</h2><p>${who.map(e).join(', ')||'—'}</p>
 </body></html>`;
 }
+// the pack with its photos: each one shown beside the record it belongs to, and checked against its seal
+async function packWithPhotos(days){const html=packHtml(days),from=sod()-(days-1)*DAY;
+  const P=since(from).filter(r=>r.kind==='photo'&&!r.void);if(!P.length)return html.replace('<!--PHOTOS-->','');
+  const imgs=await phGetMany(P.map(p=>p.id));
+  const fig=p=>{const u=imgs[p.id],o=state.records.find(x=>x.id===p.of),d=o?describe(o):['','A record no longer on this tablet',''];
+    return `<figure style="display:inline-block;width:240px;margin:0 12px 12px 0;vertical-align:top">${u?`<img src="${u}" alt="" style="width:240px;height:auto;border:1px solid #ccc">`:'<div style="height:120px;border:1px dashed #999;display:grid;place-items:center">Not on this tablet</div>'}
+      <figcaption style="font-size:11px;color:#444">${fmtDate(p.ts)} ${fmtTime(p.ts)} · ${esc(first(p.user))}<br>${esc(d[1])} ${esc(d[2])}<br>${!u?'':sha256(u)===p.ph?'Matches its seal':'<b class="no">Does not match its seal</b>'}</figcaption></figure>`};
+  return html.replace('<!--PHOTOS-->',`<h2>Photos</h2><div>${P.map(fig).join('')}</div>`)}
 A.inspectorPack=()=>{
   modal(`${mh('Inspector pack','A summary for an EHO visit or an audit: the daily diary, every out-of-range reading and what was done, fridge ranges, deliveries, calibration and voided records.')}
     <div class="opts">${[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days']].map(([d,l])=>`<button class="opt" data-days="${d}"><span class="box"></span>${l}</button>`).join('')}</div>
     <p class="muted" style="font-size:13.5px;margin:0">${EMBED?'It downloads as a web page you can open and print, or email.':'It opens ready to print. You can also save it as a PDF from the print window.'}</p>`,el=>{
-    el.addEventListener('click',async e=>{const b=e.target.closest('[data-days]');if(b){const html=packHtml(+b.dataset.days);closeModal();
-        if(!EMBED){const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();setTimeout(()=>{try{w.print()}catch(_){}},400);return}}
+    el.addEventListener('click',async e=>{const b=e.target.closest('[data-days]');if(b){closeModal();
+        // open the window while the tap still counts (pop-up blockers), then fill it once the photos are read
+        const w=!EMBED?window.open('','_blank'):null,html=await packWithPhotos(+b.dataset.days);
+        if(w){w.document.write(html);w.document.close();setTimeout(()=>{try{w.print()}catch(_){}},400);return}
         download(`inspector-pack-${dayKey(Date.now())}.html`,html,'text/html').then(ok=>{if(ok!==false)toast('Inspector pack saved')});return}
       if(e.target.closest('[data-k=cancel]'))closeModal()});
   });

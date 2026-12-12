@@ -213,7 +213,7 @@ V.records=()=>{
   <section class="card" id="report"><div class="card-h"><h2>${esc(state.settings.site)} · ${longDate(day)}</h2><small>${shown.length} records</small></div>
   ${shown.length?`<div class="tblwrap"><table class="tbl"><thead><tr><th>Time</th><th>Type</th><th>Detail</th><th>Reading</th><th>Result</th><th>By</th><th>Corrective action / notes</th><th class="noprint"></th></tr></thead><tbody>
     ${shown.map(r=>{const [k,d,v]=describe(r);return `<tr class="${r.void?'voided':''}"><td class="num">${fmtTime(r.ts)}</td><td>${esc(k)}</td><td>${esc(d)}</td><td class="num">${esc(v)}</td><td>${r.void?'<span class="chip">Voided</span>':chip(r.result)}</td><td>${esc(first(r.user))}</td><td><small>${r.void?`Voided by ${esc(first(r.void.by))} at ${fmtTime(r.void.ts)}: ${esc(r.void.reason)}`:esc(noteOf(r))}</small></td>
-      <td class="noprint">${!r.void&&VOIDABLE.includes(r.kind)?`<button class="btn sm" data-act="voidRec" data-id="${r.id}">Void</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No records for this day.</p>'}</section>`;
+      <td class="noprint" style="white-space:nowrap">${photoBtns(r)}${!r.void&&VOIDABLE.includes(r.kind)?`<button class="btn sm" data-act="voidRec" data-id="${r.id}">Void</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No records for this day.</p>'}</section>`;
 };
 
 V.settings=()=>{

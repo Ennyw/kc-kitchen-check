@@ -11,9 +11,9 @@ A.archiveOld=async()=>{if(!await managerOk())return;
   const cut=sod()-90*DAY;let n=0;while(n<state.records.length&&state.records[n].ts<cut)n++;const old=state.records.slice(0,n);
   if(!old.length){toast('Nothing older than 90 days to archive');return}
   // a full backup first, taken before anything is removed: it is the copy that can be restored into KC
-  if(await download(backupName('full-backup-before-archive'),fullBackup(),'application/json')===false)return;
+  if(await download(backupName('full-backup-before-archive'),await fullBackup(),'application/json')===false)return;
   if(!await askConfirm(`Remove ${old.length} archived records from this tablet?`,'A full backup of everything, including these records, has just been saved. Only go on once it is somewhere safe (email it to the manager or copy it to the office PC): it is the file that brings them back. KC also saves a CSV of the archived records to read in Excel.','Remove from tablet',true))return;
   if(await download(`kitchen-archive-to-${dayKey(cut-DAY)}.csv`,csvOf(old))===false)return;
-  const last=old.at(-1);if(last&&last.h)state.chainAnchor=last.h;state.records=state.records.slice(old.length);save();render();toast(`Archived ${old.length} records`);
+  const last=old.at(-1);if(last&&last.h)state.chainAnchor=last.h;state.records=state.records.slice(old.length);phDel(old.filter(r=>r.kind==='photo').map(r=>r.id)).catch(()=>{});save();render();toast(`Archived ${old.length} records`);
 };
 A.printReport=()=>printEl($('#report'));

@@ -1,6 +1,7 @@
 # What's new
 
 ## December 2026
+- **Photo evidence.** A camera button on anything that went wrong (an out-of-range reading, a delivery that wasn't right, a checklist with issues, an equipment fault) takes a photo and keeps it on the tablet, shrunk to about 350 KB at most, up to four per record. Each photo is its own sealed record holding the image's fingerprint, so a swapped photo shows as not matching. Photos appear in the inspector pack and in full backups, and are removed with archived records.
 - **4-weekly review.** Food safety › 4-weekly review fills in the last four weeks from KC's own records (missed checks, out-of-range readings without an action, deliveries, voids, calibrations, wastage) and flags what needs attention. The manager answers the four Safer Food, Better Business questions, notes what was found and signs it off. Today reminds when it's due.
 - **Equipment and contractors.** Food safety › Equipment records faults until someone marks them fixed, and contractor visits and certificates (pest control, gas safety, extraction cleaning, fridge servicing, fire extinguishers, PAT testing, or your own) with when each is next due. Open faults and anything overdue show on Today.
 - **Overdue checks raise the alarm.** When a fridge round, checklist, delivery or re-check goes overdue, KC chimes and shows a banner, then reminds every 15 minutes until it's done, and the window title shows how many are overdue. Settings › Site can also show a system notification when KC is behind another window. Spits and cooling keep their own alerts.
