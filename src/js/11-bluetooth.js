@@ -35,7 +35,7 @@ function askTemp({title,sub,kind,target,progress,skip,prev,hint}){
     const done=x=>{if(sub)BT.subs.delete(sub);BT.src=(typeof x==='number'&&fromBt)?BT.name:null;closeModal();res(x)};
     modal(`${progress?`<div class="kp-prog"><span>${esc(progress.label)}</span><span>${progress.i} of ${progress.n}</span></div><div class="bar" style="margin-bottom:12px"><i style="width:${(progress.i-1)/progress.n*100}%"></i></div>`:''}
       ${prev?`<div class="kp-prev"><span>✓ ${esc(prev)}</span><button data-k="undo">Undo</button></div>`:''}
-      <div class="mh"><div><h3>${esc(title)}</h3><p class="muted">${esc(sub||RULE[kind]||'')}</p></div><div style="display:flex;gap:6px">${skip?'<button class="btn sm" data-k="skip">Skip</button>':''}<button class="x" data-k="cancel" aria-label="Close">×</button></div></div>
+      <div class="mh"><div><h3>${esc(title)}</h3><p class="muted">${esc(sub||rule(kind)||'')}</p></div><div style="display:flex;gap:6px">${skip?'<button class="btn sm" data-k="skip">Skip</button>':''}<button class="x" data-k="cancel" aria-label="Close">×</button></div></div>
       <div class="kp-display"><span id="kpv">–</span><small>°C</small><i style="flex-basis:100%;height:0"></i><span id="kpj" class="chip lg"></span></div>
       <div class="kp">${['1','2','3','4','5','6','7','8','9','±','0','.'].map(k=>`<button data-k="${k}">${k==='±'?'+/−':k}</button>`).join('')}
       <button data-k="del" aria-label="Delete">⌫</button><button data-k="ok" class="primary span2">Save</button></div>

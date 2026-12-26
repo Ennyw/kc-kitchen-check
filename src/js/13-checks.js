@@ -13,7 +13,7 @@ function todayTasks(){
   const G=mod('grill'),SB=mod('salad')&&state.settings.saladItems.length;
   list('opening');slot('AM');if(SB)salad('AM');if(lunch&&G)grill(lunch);list('cleaning');slot('PM');if(SB)salad('PM');if(dinner&&G)grill(dinner);list('closing');
   if(G)state.settings.services.slice(2).forEach(grill);
-  if(mod('cooling'))(state.cooling||[]).forEach(c=>T.push({timed:1,title:`Cooling check · ${c.item}`,due:coolInfo(c).due,done:null,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)} · must be 8°C or below`,go:'#probe',act:'coolCheck',id:c.id}));
+  if(mod('cooling'))(state.cooling||[]).forEach(c=>T.push({timed:1,title:`Cooling check · ${c.item}`,due:coolInfo(c).due,done:null,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)} · must be ${deg(coolInfo(c).target)} or below`,go:'#probe',act:'coolCheck',id:c.id}));
   const cal=lastOf(r=>r.kind==='calibration');
   if(!cal||now-cal.ts>7*DAY||cal.ts>=s0)T.push({title:'Probe calibration (weekly)',due:hm('12:00'),done:cal&&cal.ts>=s0?cal:null,sub:cal?`Last done ${fmtDate(cal.ts)}`:'Never recorded',go:'#probe',act:'calibrate'});
   // every supplier due today gets a delivery check, whether or not its order was logged in KC

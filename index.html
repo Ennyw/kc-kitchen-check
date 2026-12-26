@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f5f1">
 <script>try{const p=localStorage.getItem("kc-theme")||"auto";document.documentElement.dataset.theme=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}catch(e){}
-/* Content-Security-Policy, set before the app's script runs: only that exact script may run (the build puts its hash here), so HTML slipped into a record or a set-up can never run code. Applied where KC is served as itself (GitHub Pages and local testing), not inside the Windows app or another page that hosts it. */(function(){var h=location.hostname;if(!(/\.github\.io$/.test(h)||h==="localhost")||window.claude)return;var m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";m.content="default-src 'self'; script-src 'self' 'sha256-gJi0R1Q9knWIEx5t11LabU0G3hXDmLIiaUq0Mc32+v8='"+(/[?&]test(&|=|$)/.test(location.search)?" 'unsafe-eval'":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.appendChild(m)})();</script>
+/* Content-Security-Policy, set before the app's script runs: only that exact script may run (the build puts its hash here), so HTML slipped into a record or a set-up can never run code. Applied where KC is served as itself (GitHub Pages and local testing), not inside the Windows app or another page that hosts it. */(function(){var h=location.hostname;if(!(/\.github\.io$/.test(h)||h==="localhost")||window.claude)return;var m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";m.content="default-src 'self'; script-src 'self' 'sha256-2UMUWWbJUHL9cvi5RbbfxaSyQO4BitG6Jkkfbnmaw/w='"+(/[?&]test(&|=|$)/.test(location.search)?" 'unsafe-eval'":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.appendChild(m)})();</script>
 <title>KC – Kitchen Check</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%231d1b24%27/%3E%3Cpath d=%27M45.3 20.2A17 17 0 1 0 47.5 40%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M24.5 32.5l7 7L50 21%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -693,6 +693,7 @@ nav a.on .badge{background:var(--card);color:var(--fail)}
   aside{display:none}
   .noprint{display:none!important}
 }
+.lim-src{margin:4px 0 10px;padding-left:20px;font-size:13.5px;color:var(--ink2)}.lim-src li{margin:3px 0}.lim-src a{text-decoration:underline;text-underline-offset:2px}
 /* ================= soft look: lavender canvas, round cards, icon rail; light and dark =================
    colours are tokens only, so dark mode is one block below. --accent is the kitchen's chosen colour */
 :root{
@@ -1198,26 +1199,80 @@ const fmtDur=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3
 const fmtLeft=ms=>{const m=Math.round(Math.abs(ms)/MIN);const t=m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`;return t};
 const curSlot=()=>new Date().getHours()<14?'AM':'PM';
 
-/* ================= food-safety rules (FSA SFBB / HACCP) ================= */
-function judge(kind,t){
+/* ================= food-safety limits, one set per country =================
+   Every number cites the official source it comes from (src). Where a country's source gives no figure, the set
+   says so in `gaps` and KC uses the UK figure for that check instead, so nothing is guessed and nothing gets looser.
+   UK limits are the default and must not be loosened (see CONTRIBUTING.md). */
+const UK_SFBB={name:'FSA, Safer Food, Better Business for caterers',url:'https://www.food.gov.uk/sites/default/files/media/document/sfbb-caterers-pack-fixed_0_3.pdf'};
+const UK_LAW={name:'Food Safety and Hygiene (England) Regulations 2013, Schedule 4',url:'https://www.legislation.gov.uk/uksi/2013/2996/schedule/4'};
+const IE_FSAI={name:'FSAI, Temperature control for caterers',url:'https://www.fsai.ie/Business-Advice/Running-a-Food-Business/Caterers/Temperature-Control'};
+const AU_STD={name:'FSANZ Standard 3.2.2, Food Safety Practices and General Requirements',url:'https://www.legislation.gov.au/F2008B00576/latest/text'};
+const AU_COOK={name:'FSANZ, Processing food safely',url:'https://www.foodstandards.gov.au/business/food-safety/processing-food-safely'};
+const LIMIT_SETS={
+  uk:{name:'United Kingdom',by:'FSA',
+    chill:{target:5,max:8},freeze:{target:-18,warn:-15},cook:75,reheat:75,reheatOnce:true,hold:63,
+    cool:[{t:8,mins:90}],chilledIn:{target:5,max:8},cal:1,rinse:82,
+    src:[['Chilled food 8°C or below; hot food 63°C or above (the law in England)',UK_LAW],['Fridges at 5°C or below; cooking, cooling and hot holding',UK_SFBB]],
+    gaps:[]},
+  ie:{name:'Ireland',by:'FSAI',
+    chill:{target:5,max:5},freeze:{target:-18},cook:75,reheat:70,reheatOnce:true,hold:63,holdAbove:true,
+    cool:[{t:8,mins:90}],chilledIn:{target:5,max:5},cal:.5,rinse:82,
+    src:[['Fridges 0–5°C; freezers −18°C or colder; cook to 75°C; reheat once to 70°C or above; hot hold above 63°C; thermometers accurate to ±0.5°C',IE_FSAI]],
+    gaps:['Cooling: FSAI says to refrigerate cooked food within two hours but gives no temperature to probe for, so KC uses the UK check (8°C or below within 90 minutes).',
+      'Deliveries: FSAI gives no delivery figure, so KC applies its storage limits (5°C chilled, −18°C frozen).',
+      'Dishwasher rinse: KC uses its UK figure of 82°C.']},
+  au:{name:'Australia',by:'FSANZ',
+    chill:{target:5,max:5},freeze:{target:-18,warn:-15},cook:75,reheat:60,hold:60,
+    cool:[{t:21,mins:120},{t:5,mins:360}],chilledIn:{target:5,max:5},cal:1,rinse:82,
+    src:[['Cold food 5°C or below, hot food 60°C or above (clause 1, 6 and 8); deliveries 5°C or below, frozen food must arrive frozen (clause 5); cool from 60°C to 21°C within 2 hours and to 5°C within a further 4 hours, reheat rapidly to 60°C or above (clause 7); thermometers accurate to ±1°C (clause 22)',AU_STD],
+      ['Cook chicken and mince to 75°C or above',AU_COOK]],
+    gaps:['Freezers and frozen deliveries: Standard 3.2.2 says food must stay frozen but gives no figure, so KC uses the UK check (−18°C, investigate above −15°C).',
+      'Dishwasher rinse: KC uses its UK figure of 82°C.']}
+};
+// the limits this site uses; with no site loaded (unit tests) it is the UK set
+const limId=()=>{try{const k=state.settings.limits;return LIMIT_SETS[k]?k:'uk'}catch(e){return 'uk'}};
+const LIM=()=>LIMIT_SETS[limId()];
+const deg=n=>(n<0?'−'+(-n):n)+'°C';
+const coolFinal=(L=LIM())=>L.cool[L.cool.length-1];
+function judge(kind,t,L=LIM()){
+  const band=(b,x)=>x<=b.target?'pass':x<=b.max?'warn':'fail';
+  const frz=x=>x<=L.freeze.target?'pass':L.freeze.warn!=null&&x<=L.freeze.warn?'warn':'fail';
   switch(kind){
-    case 'fridge': case 'display': case 'chilled-in': return t<=5?'pass':t<=8?'warn':'fail';
-    case 'freezer': case 'frozen-in': return t<=-18?'pass':t<=-15?'warn':'fail';
-    case 'cook': case 'reheat': return t>=75?'pass':'fail';
-    case 'hold': return t>=63?'pass':'fail';
-    case 'cool': return t<=8?'pass':'fail';
-    case 'cal-ice': return Math.abs(t)<=1?'pass':'fail';
-    case 'cal-boil': return Math.abs(t-100)<=1?'pass':'fail';
-    case 'rinse': return t>=82?'pass':'fail';
+    case 'fridge': case 'display': return band(L.chill,t);
+    case 'chilled-in': return band(L.chilledIn,t);
+    case 'freezer': case 'frozen-in': return frz(t);
+    case 'cook': return t>=L.cook?'pass':'fail';
+    case 'reheat': return t>=L.reheat?'pass':'fail';
+    case 'hold': return (L.holdAbove?t>L.hold:t>=L.hold)?'pass':'fail';
+    case 'cool': return t<=coolFinal(L).t?'pass':'fail';
+    case 'cal-ice': return Math.abs(t)<=L.cal?'pass':'fail';
+    case 'cal-boil': return Math.abs(t-100)<=L.cal?'pass':'fail';
+    case 'rinse': return t>=L.rinse?'pass':'fail';
   }
   return 'info';
 }
-const RULE={
-  fridge:'Target 0–5°C · legal maximum 8°C', display:'Target 0–5°C · legal maximum 8°C', freezer:'Target −18°C or colder · investigate above −15°C',
-  cook:'Core temperature must reach 75°C or above', reheat:'Reheat once only, to 75°C or above', hold:'Hot-held food must stay at 63°C or above',
-  cool:'Must be 8°C or below within 90 minutes of cooking', 'chilled-in':'Chilled deliveries 8°C or below (target 5°C)', 'frozen-in':'Frozen deliveries −15°C or colder (target −18°C)',
-  'cal-ice':'Iced water should read 0°C ±1°C', 'cal-boil':'Boiling water should read 100°C ±1°C', rinse:'Dishwasher final rinse 82°C or above'
-};
+const holdText=(L=LIM())=>L.holdAbove?`above ${deg(L.hold)}`:`${deg(L.hold)} or above`;
+const chillText=(b=LIM().chill)=>b.max>b.target?`Target 0–${deg(b.target)} · legal maximum ${deg(b.max)}`:`Keep at ${deg(b.max)} or below`;
+const freezeText=(F=LIM().freeze)=>`Target ${deg(F.target)} or colder${F.warn!=null?` · investigate above ${deg(F.warn)}`:''}`;
+function coolText(L=LIM()){const c=L.cool;
+  return c.length===1?`Must be ${deg(c[0].t)} or below within ${c[0].mins} minutes of cooking`
+    :c.map((s,i)=>`${i?`then ${deg(s.t)} or below within ${(s.mins-c[i-1].mins)/60} more hours`:`${deg(s.t)} or below within ${s.mins/60} hours`}`).join(', ').replace(/^./,x=>x.toUpperCase())}
+// the rule shown to staff beside each kind of check
+function rule(kind,L=LIM()){const ci=L.chilledIn,F=L.freeze;
+  switch(kind){
+    case 'fridge': case 'display': return chillText(L.chill);
+    case 'freezer': return freezeText(F);
+    case 'cook': return `Core temperature must reach ${deg(L.cook)} or above`;
+    case 'reheat': return L.reheatOnce?`Reheat once only, to ${deg(L.reheat)} or above`:`Reheat quickly to ${deg(L.reheat)} or above`;
+    case 'hold': return `Hot-held food must stay at ${holdText(L)}`;
+    case 'cool': return coolText(L);
+    case 'chilled-in': return `Chilled deliveries ${deg(ci.max)} or below${ci.max>ci.target?` (target ${deg(ci.target)})`:''}`;
+    case 'frozen-in': return F.warn!=null?`Frozen deliveries ${deg(F.warn)} or colder (target ${deg(F.target)})`:`Frozen deliveries ${deg(F.target)} or colder`;
+    case 'cal-ice': return `Iced water should read 0°C ±${L.cal}°C`;
+    case 'cal-boil': return `Boiling water should read 100°C ±${L.cal}°C`;
+    case 'rinse': return `Dishwasher final rinse ${deg(L.rinse)} or above`;
+  }
+  return ''}
 const RES={pass:'Pass',warn:'Borderline',fail:'Fail',info:'Logged'};
 const chip=r=>`<span class="chip ${r}">${RES[r]||r}</span>`;
 const UTYPE={fridge:'Fridge / chiller',display:'Chilled display',freezer:'Freezer'};
@@ -1226,7 +1281,7 @@ const ACTIONS={
   unit:['Re-checked in 30 min (door open / recent delivery)','Adjusted thermostat','Moved food to another unit','Discarded high-risk food','Called engineer','Reported to manager'],
   cook:['Continued cooking and re-probed','Discarded'],
   reheat:['Continued reheating and re-probed','Discarded'],
-  hold:['Reheated to 75°C+ (once only)','Discarded','Reported to manager'],
+  get hold(){return [`Reheated to ${deg(LIM().reheat)}+${LIM().reheatOnce?' (once only)':''}`,'Discarded','Reported to manager']},
   cool:['Moved to blast chiller','Divided into smaller portions','Discarded'],
   goods:['Rejected item(s) back to driver','Credit note requested','Reported to manager','Accepted after manager check'],
   salad:['Removed and discarded the item','Replaced with fresh chilled stock','Checked the salad bar unit temperature','Reduced the amount put out at once','Reported to manager']
@@ -1275,6 +1330,7 @@ const DOTS=[['Sun','#111827'],['Mon','#2563eb'],['Tue','#eab308'],['Wed','#dc262
 const PROBE_EXTRAS=['Soup','Gravy','Beans','Rice','Mac & cheese'];
 const EMBED=!!(window.claude&&window.claude.use);
 
+const displayText=(b=LIM().chill)=>b.max>b.target?`${deg(b.target)} or below, off the bar above ${deg(b.max)}`:`${deg(b.max)} or below, off the bar above that`;
 /* ================= any kitchen: modules, templates, theme ================= */
 const MODULES=[['grill','Service probes','Probe every listed item in each service'],['rotis','Rotisserie','Spit loading, cook-to and hold timers'],['salad','Salad or deli counter','Probe each item on the counter twice a day'],['cooling','Cooling timers','A 90-minute check for anything batch-cooked and chilled'],['order','Stock and ordering','Par levels and a suggested order per delivery'],['bar','Bar wastage','Log drinks waste alongside food']];
 const mod=k=>state.settings.modules?.[k]!==false;
@@ -1356,7 +1412,7 @@ const DAY_STEPS=[['amBy','Fridge & freezer temps'],['deliveryBy','Deliveries che
 function planDay(open,close){const o=s2m(open),c=s2m(close)<o?1439:s2m(close);
   return{openAt:m2s(o),closeAt:m2s(c),amBy:m2s(o+60),openBy:m2s(o+60),deliveryBy:m2s(o+150),cleanBy:m2s(Math.max(o+420,s2m('14:30'))),pmBy:m2s(Math.max(o+600,s2m('17:00'))),closeBy:m2s(c+30)}}
 /* ---- kitchen set-up files: the organisation of a kitchen, without records, staff or the site name ---- */
-const SETUP_KEYS=['backup','orders','dishes','courses','type','accent','probeName','modules','lists','schedule','units','grillItems','services','saladItems','saladTimes','waste','rotis','checklists'];
+const SETUP_KEYS=['backup','orders','dishes','courses','type','accent','probeName','modules','lists','schedule','units','grillItems','services','saladItems','saladTimes','waste','rotis','checklists','limits'];
 function setupFile(){const S=state.settings;
   return JSON.stringify({kc:'kitchen-setup',v:1,made:new Date().toISOString(),from:S.site,settings:Object.fromEntries(SETUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,(k==='backup'||k==='orders')&&S[k]?{...S[k],key:''}:S[k]])),suppliers:state.suppliers.map(({account,codesAt,...s})=>s),stock:state.stock.map(k=>({...k,onHand:0}))},null,1)}
 function readSetup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
@@ -1379,7 +1435,7 @@ async function setupLink(){const base=/^https?:$/.test(location.protocol)&&!EMBE
 function cleanSetup(j){const J=j.settings,tm=/^\d\d:\d\d$/;
   if(J.backup){const b=J.backup;J.backup={url:/^https:\/\/[^\s"'<>]+$/.test(b.url||'')?b.url:'',key:String(b.key||'').slice(0,80),every:b.every==='hour'?'hour':'day'}}
   if(J.orders){const o=J.orders;J.orders={url:/^https:\/\/[^\s"'<>]+$/.test(o.url||'')?o.url:'',key:String(o.key||'').slice(0,80)}}
-  if(J.accent&&!/^#[0-9a-f]{6}$/i.test(J.accent))delete J.accent;if(J.type&&!TEMPLATES[J.type])delete J.type;
+  if(J.accent&&!/^#[0-9a-f]{6}$/i.test(J.accent))delete J.accent;if(J.limits!==undefined&&!Object.hasOwn(LIMIT_SETS,J.limits))delete J.limits;if(J.type&&!TEMPLATES[J.type])delete J.type;
   if(J.schedule)J.schedule=Object.fromEntries(Object.entries(J.schedule).filter(([k,v])=>DAY_STEPS.some(s=>s[0]===k)||k==="openAt"||k==="closeAt").filter(([k,v])=>tm.test(v)));
   if(J.saladTimes&&!Object.values(J.saladTimes).every(v=>tm.test(v)))delete J.saladTimes;
   (J.services||[]).forEach(s=>{if(!tm.test(s.from))s.from='12:00';if(!tm.test(s.to))s.to='14:00'});
@@ -1431,9 +1487,13 @@ function verifyChain(){
   return chainCache={key,arr:recs,len:recs.length,last:recs.at(-1)?.h,prev,anchor:state.chainAnchor,bad,sealed,head,ok:!bad.length};
 }
 
-/* ================= cooling: anything cooked to be chilled gets a 90-minute check ================= */
-const COOL_MINS=90;
-function coolInfo(c){const due=c.startTs+COOL_MINS*MIN;return{due,left:due-Date.now(),late:Date.now()>due}}
+/* ================= cooling: anything cooked to be chilled gets a timed check =================
+   The site's limits give one or more stages (UK: 8°C within 90 minutes; Australia: 21°C within 2 hours, then 5°C
+   within 6 hours of the start). A cooling batch keeps the stages it started with, so changing the limits mid-way
+   doesn't move its deadline. */
+const coolStages=c=>c.stages||LIM().cool;
+function coolInfo(c){const S=coolStages(c),n=Math.min(c.stage||0,S.length-1),st=S[n],due=c.startTs+st.mins*MIN;
+  return{due,left:due-Date.now(),late:Date.now()>due,target:st.t,stage:n,last:n===S.length-1,mins:st.mins}}
 
 /* ================= numbered migrations =================
    Saved data carries the number of the last migration it has been through (state.schema). On opening, KC runs each
@@ -1608,6 +1668,7 @@ addEventListener('pagehide',()=>{if(DB.db&&!practice)flush()});
 let persistAsked=false;
 function addRec(o){const r={id:uid(),ts:Date.now(),user:state.user||'Unknown',...o};
   if(pinsOn()&&userAuth==='pin'&&r.user===state.user)r.pin=1; // signed in with their own PIN: part of the sealed record
+  if(r.temp!=null&&limId()!=='uk')r.lim=limId(); // judged against another country's limits: say which, in the sealed record
   if(BT.src&&r.temp!=null&&!r.via)r.via=BT.src;BT.src=null; // the reading came from a Bluetooth probe
   state.records.push(r);seal(r);save();
   // ask once that the browser never clears KC's data to free space
@@ -1861,7 +1922,7 @@ function askTemp({title,sub,kind,target,progress,skip,prev,hint}){
     const done=x=>{if(sub)BT.subs.delete(sub);BT.src=(typeof x==='number'&&fromBt)?BT.name:null;closeModal();res(x)};
     modal(`${progress?`<div class="kp-prog"><span>${esc(progress.label)}</span><span>${progress.i} of ${progress.n}</span></div><div class="bar" style="margin-bottom:12px"><i style="width:${(progress.i-1)/progress.n*100}%"></i></div>`:''}
       ${prev?`<div class="kp-prev"><span>✓ ${esc(prev)}</span><button data-k="undo">Undo</button></div>`:''}
-      <div class="mh"><div><h3>${esc(title)}</h3><p class="muted">${esc(sub||RULE[kind]||'')}</p></div><div style="display:flex;gap:6px">${skip?'<button class="btn sm" data-k="skip">Skip</button>':''}<button class="x" data-k="cancel" aria-label="Close">×</button></div></div>
+      <div class="mh"><div><h3>${esc(title)}</h3><p class="muted">${esc(sub||rule(kind)||'')}</p></div><div style="display:flex;gap:6px">${skip?'<button class="btn sm" data-k="skip">Skip</button>':''}<button class="x" data-k="cancel" aria-label="Close">×</button></div></div>
       <div class="kp-display"><span id="kpv">–</span><small>°C</small><i style="flex-basis:100%;height:0"></i><span id="kpj" class="chip lg"></span></div>
       <div class="kp">${['1','2','3','4','5','6','7','8','9','±','0','.'].map(k=>`<button data-k="${k}">${k==='±'?'+/−':k}</button>`).join('')}
       <button data-k="del" aria-label="Delete">⌫</button><button data-k="ok" class="primary span2">Save</button></div>
@@ -2007,7 +2068,7 @@ function todayTasks(){
   const G=mod('grill'),SB=mod('salad')&&state.settings.saladItems.length;
   list('opening');slot('AM');if(SB)salad('AM');if(lunch&&G)grill(lunch);list('cleaning');slot('PM');if(SB)salad('PM');if(dinner&&G)grill(dinner);list('closing');
   if(G)state.settings.services.slice(2).forEach(grill);
-  if(mod('cooling'))(state.cooling||[]).forEach(c=>T.push({timed:1,title:`Cooling check · ${c.item}`,due:coolInfo(c).due,done:null,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)} · must be 8°C or below`,go:'#probe',act:'coolCheck',id:c.id}));
+  if(mod('cooling'))(state.cooling||[]).forEach(c=>T.push({timed:1,title:`Cooling check · ${c.item}`,due:coolInfo(c).due,done:null,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)} · must be ${deg(coolInfo(c).target)} or below`,go:'#probe',act:'coolCheck',id:c.id}));
   const cal=lastOf(r=>r.kind==='calibration');
   if(!cal||now-cal.ts>7*DAY||cal.ts>=s0)T.push({title:'Probe calibration (weekly)',due:hm('12:00'),done:cal&&cal.ts>=s0?cal:null,sub:cal?`Last done ${fmtDate(cal.ts)}`:'Never recorded',go:'#probe',act:'calibrate'});
   // every supplier due today gets a delivery check, whether or not its order was logged in KC
@@ -2101,7 +2162,7 @@ function batchCard(b,compact){
 function endBatch(b,reason,qty,note){
   b.status='done';b.endTs=Date.now();b.endReason=reason;
   addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:reason,qty:reason==='discard'?qty:undefined,note,result:reason==='discard'?'warn':'info'});
-  if(reason==='discard'&&qty){const w=wasteItems('food').find(x=>/rotis/i.test(x.name));addWaste({area:'food',item:w?w.name:'Rotisserie chicken',qty:w&&/half/i.test(w.unit)?qty*2:qty,reason:/63|temp/i.test(note||'')?'Failed temp check':'Over-produced',note:`Spit ${b.spit}: ${note||'discarded'}`,unit:w?w.unit:'bird'})}
+  if(reason==='discard'&&qty){const w=wasteItems('food').find(x=>/rotis/i.test(x.name));addWaste({area:'food',item:w?w.name:'Rotisserie chicken',qty:w&&/half/i.test(w.unit)?qty*2:qty,reason:/below \d|temp/i.test(note||'')?'Failed temp check':'Over-produced',note:`Spit ${b.spit}: ${note||'discarded'}`,unit:w?w.unit:'bird'})}
   state.batches=state.batches.filter(x=>x.status!=='done');save();
 }
 
@@ -2163,7 +2224,7 @@ function fridgeSteps(slot=curSlot()){
 }
 function saladSteps(slot=curSlot()){
   const done=new Set(todayRecs().filter(r=>r.kind==='salad'&&r.slot===slot).map(r=>r.item));
-  return state.settings.saladItems.filter(i=>!done.has(i)).map(item=>({title:item,sub:'Salad bar · 5°C or below, off the bar above 8°C',kind:'display',actions:ACTIONS.salad,hint:lastHint(r=>r.kind==='salad'&&r.item===item),
+  return state.settings.saladItems.filter(i=>!done.has(i)).map(item=>({title:item,sub:`Salad bar · ${displayText()}`,kind:'display',actions:ACTIONS.salad,hint:lastHint(r=>r.kind==='salad'&&r.item===item),
     save:(t,result,action)=>addRec({kind:'salad',item,slot,temp:t,result,action})}));
 }
 function grillSteps(sv){
@@ -2251,7 +2312,7 @@ function spark(unit){
   const pts=lastOf(r=>r.kind==='temp'&&r.unitId===unit.id,14).map(r=>r.temp);
   if(pts.length<2)return '';
   const lo=unit.type==='freezer'?-25:-1,hi=unit.type==='freezer'?-10:10,W=200,H=30;
-  const y=t=>H-((Math.min(hi,Math.max(lo,t))-lo)/(hi-lo))*H, lim=unit.type==='freezer'?-15:8;
+  const y=t=>H-((Math.min(hi,Math.max(lo,t))-lo)/(hi-lo))*H, lim=unit.type==='freezer'?(LIM().freeze.warn??LIM().freeze.target):LIM().chill.max;
   const d=pts.map((t,i)=>`${(i/(pts.length-1)*W).toFixed(1)},${y(t).toFixed(1)}`).join(' ');
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(lim)}" y2="${y(lim)}" stroke="#f3b4b4" stroke-dasharray="4 4"/><polyline points="${d}" fill="none" stroke="#1f6f50" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
@@ -2276,7 +2337,7 @@ V.temps=()=>{
       <div class="unit-name">${esc(it)}</div><div class="unit-temp">${last?last.temp.toFixed(1)+'°':'—'}</div>
       <div class="slots"><span class="${am?'ok':''}">AM ${am?fmtTime(am.ts):'—'}</span><span class="${pm?'ok':''}">PM ${pm?fmtTime(pm.ts):'—'}</span></div></button>`}).join('')}</div>`})()}
   <section class="card" style="margin-top:18px"><div class="card-h"><h2>Today's readings</h2></div>${feed(todayRecs().filter(r=>r.kind==='temp'||r.kind==='salad').reverse())}</section>
-  <p class="muted" style="font-size:13px">Fridges and chilled displays: target 0–5°C, legal maximum 8°C. Freezers: −18°C or colder. Dashed line on the trend shows the limit.</p>`;
+  <p class="muted" style="font-size:13px">Fridges and chilled displays: ${LIM().chill.max>LIM().chill.target?`target 0–${deg(LIM().chill.target)}, legal maximum ${deg(LIM().chill.max)}`:`${deg(LIM().chill.max)} or below`}. Freezers: ${deg(LIM().freeze.target)} or colder. Dashed line on the trend shows the limit.</p>`;
 };
 
 V.rotis=()=>{
@@ -2284,7 +2345,7 @@ V.rotis=()=>{
   const recs=since(s0).filter(r=>!r.void&&r.kind==='rotis');
   const loaded=sum(recs.filter(r=>r.event==='load').map(r=>r.qty)),wasted=sum(recs.filter(r=>r.event==='discard').map(r=>r.qty));
   const week=since(s0-6*DAY).filter(r=>!r.void&&r.kind==='rotis'),wl=sum(week.filter(r=>r.event==='load').map(r=>r.qty)),ww=sum(week.filter(r=>r.event==='discard').map(r=>r.qty));
-  return `<header class="page-h"><div><h1>Rotisserie chicken</h1><p class="muted">Cook to 75°C+ core · hold at 63°C+ · hold check every ${S.checkEvery} min · maximum hold ${S.holdMins} min</p></div>
+  return `<header class="page-h"><div><h1>Rotisserie chicken</h1><p class="muted">Cook to ${deg(LIM().cook)}+ core · hold ${LIM().holdAbove?'above '+deg(LIM().hold):'at '+deg(LIM().hold)+'+'} · hold check every ${S.checkEvery} min · maximum hold ${S.holdMins} min</p></div>
     <div class="h-actions"><button class="btn primary" data-act="rotisLoad">+ Load new batch</button></div></header>
   <section class="kpis">${kpi('Birds loaded today',loaded)}${kpi('On the spits now',sum(active.map(b=>b.qty)))}${kpi('Wasted today',wasted,wasted?'warn':'pass')}${kpi('7-day waste rate',(wl?Math.round(ww/wl*100):0)+'%',wl&&ww/wl>.08?'warn':'pass')}</section>
   ${active.length?`<div class="batches">${active.map(b=>batchCard(b,false)).join('')}</div>`:`<div class="card"><p class="empty">No batches on. Load a batch to start the cook timer.</p></div>`}
@@ -2301,11 +2362,11 @@ V.probe=()=>{
     const line=ci?(ci.rec?`✓ ${fmtT(ci.rec.temp)} · ${fmtTime(ci.rec.ts)}`:`Needs probing · ${esc(sv.name)}`):last?`${fmtT(last.temp)} · ${fmtTime(last.ts)}`:'Tap to probe';
     return `<button class="pt ${st}" data-act="probeItem" data-v="${esc(name)}"><b>${esc(name)}</b><small>${line}</small></button>`;
   };
-  return `<header class="page-h"><div><h1>Probe food</h1><p class="muted">Tap an item and type the temperature. ${p.check==='cook'?'Each item has its own target (Settings).':RULE[p.check]}</p></div>
+  return `<header class="page-h"><div><h1>Probe food</h1><p class="muted">Tap an item and type the temperature. ${p.check==='cook'?'Each item has its own target (Settings).':rule(p.check)}</p></div>
     ${sv&&left&&p.check==='cook'?`<div class="h-actions"><button class="btn primary" data-act="roundGrill">Probe the ${left} left for ${esc(sv.name.toLowerCase())}</button></div>`:''}</header>
   <div class="seg" style="margin-bottom:14px">${Object.entries(CHECK).map(([k,v])=>`<button data-act="probeCheck" data-v="${k}" class="${p.check===k?'on':''}">${v}</button>`).join('')}</div>
   <div class="ptiles">${[...state.settings.grillItems.map(g=>g.name),...PROBE_EXTRAS].map(tile).join('')}<button class="pt other" data-act="probeOther"><b>+ Other item</b><small>Type a name</small></button></div>
-  ${mod('cooling')?`<section class="card"><div class="card-h"><h2>Cooling · ${COOL_MINS}-minute timers</h2><button class="btn sm" data-act="coolStart">+ Start cooling</button></div>${coolList()}</section>`:''}
+  ${mod('cooling')?`<section class="card"><div class="card-h"><h2>${LIM().cool.length===1?`Cooling · ${LIM().cool[0].mins}-minute timers`:'Cooling timers'}</h2><button class="btn sm" data-act="coolStart">+ Start cooling</button></div>${coolList()}</section>`:''}
   <section class="card"><div class="card-h"><h2>Today's probe readings</h2></div>${feed(recs.slice().reverse())}</section>
   <section class="card"><div class="card-h"><h2>Weekly probe calibration</h2>${cal?chip(calDue?'warn':'pass'):'<span class="chip warn">Due</span>'}</div>
     <div class="row" style="align-items:center"><p class="muted" style="margin:0;flex:2">Iced water should read 0°C ±1°C, boiling water 100°C ±1°C. ${cal?`Last done ${fmtDate(cal.ts)} by ${esc(first(cal.user))}.`:'Not yet recorded.'}</p>
@@ -2373,7 +2434,7 @@ V.deliveries=(tab='in')=>{
   const tabs='';
   const exp=expectedToday(),waiting=exp.filter(x=>!x.g);
   const g=ui.gi,sup=g.supplier||(waiting[0]&&waiting[0].o.supplier)||state.suppliers[0].name;
-  const rb=(k,label,v)=>`<button class="readbtn ${v!=null?judge(k,v):''}" data-act="giTemp" data-k="${k}"><span>${label}<br><small>${RULE[k]}</small></span><b>${v!=null?fmtT(v):'Tap to probe'}</b></button>`;
+  const rb=(k,label,v)=>`<button class="readbtn ${v!=null?judge(k,v):''}" data-act="giTemp" data-k="${k}"><span>${label}<br><small>${rule(k)}</small></span><b>${v!=null?fmtT(v):'Tap to probe'}</b></button>`;
   return `<header class="page-h"><div><h1>Goods in</h1><p class="muted">Probe chilled and frozen items between packs, check the delivery, then sign for it.</p></div></header>${tabs}
   ${exp.length?`<section class="card"><div class="card-h"><h2>Expected today</h2><small>From orders you sent</small></div>${exp.map(({o,g:done})=>`<div class="exp"><div><b>${esc(o.supplier)}</b><small>${o.lines.map(l=>`${l.qty} × ${esc(l.name)}`).join(' · ')}</small></div>
     ${done?`<span class="chip ${done.outcome==='missed'?'warn':done.result}">${OUT[done.outcome]} · ${fmtTime(done.ts)}</span>`:`<div class="row" style="flex:0 0 auto;gap:8px"><button class="btn sm" data-act="giMissed" data-v="${esc(o.supplier)}">Didn't arrive</button><button class="btn sm primary" data-act="giPick" data-v="${esc(o.supplier)}">Check it in</button></div>`}</div>`).join('')}</section>`:''}
@@ -2402,7 +2463,7 @@ V.checks=(list)=>{
   ${doneRec?`<div class="done-banner">✓ ${esc(L.name)} signed off by ${esc(doneRec.user)} at ${fmtTime(doneRec.ts)}${list==='weekly'?' on '+fmtDate(doneRec.ts):''}${doneRec.fails?` · ${doneRec.fails} issue(s) noted`:''}</div>`:''}
   <section class="card"><div class="card-h"><h2>${esc(L.name)}</h2><small>${L.due?'Due by '+state.settings.schedule[L.due]:'Once a week'}</small></div>
   <div class="cl">${L.items.map((it,i)=>{const s=a[i]||{};
-    return `<div class="cli ${s.ok===true?'ok':s.ok===false?'no':''}"><div class="top"><div class="txt">${esc(it.t)}${it.temp?`<br><small>${RULE[it.temp]}</small>`:''}</div>
+    return `<div class="cli ${s.ok===true?'ok':s.ok===false?'no':''}"><div class="top"><div class="txt">${esc(it.t)}${it.temp?`<br><small>${rule(it.temp)}</small>`:''}</div>
       ${it.temp?`<button class="btn sm" data-act="clTemp" data-l="${list}" data-i="${i}">${s.val!=null?fmtT(s.val):'Probe'}</button>`:''}
       <div class="yn"><button class="y ${s.ok===true?'on':''}" data-act="clSet" data-l="${list}" data-i="${i}" data-v="1" aria-label="Yes">✓</button><button class="n ${s.ok===false?'on':''}" data-act="clSet" data-l="${list}" data-i="${i}" data-v="0" aria-label="No">✗</button></div></div>
       ${s.ok===false?`<textarea class="inp" rows="2" data-bind="check.${list}.${i}.note" placeholder="What was wrong and what did you do about it? (required)">${esc(s.note||'')}</textarea>`:''}</div>`}).join('')}</div>
@@ -2597,28 +2658,28 @@ const planKeyOf=st=>{const S=st.settings;return sha256(JSON.stringify([S.units,S
 const planKey=memo(()=>planKeyOf(state));
 function planSteps(){
   const S=state.settings,U=t=>S.units.filter(u=>u.type===t).map(u=>u.name),sc=S.schedule,days=s=>s.days.map(d=>DOTS[d][0]).join(', ');
-  const act=k=>ACTIONS[k].join('; '),steps=[];
+  const act=k=>ACTIONS[k].join('; '),steps=[],L=LIM();
   steps.push(['Delivery','Harmful bacteria growing in chilled or frozen food that arrived too warm; damaged packaging; out-of-date or wrongly labelled food',
-    'Chilled food 8°C or below (target 5°C); frozen −15°C or colder (target −18°C); packaging intact; in date',
+    `${rule('chilled-in').replace('Chilled deliveries','Chilled food')}; ${rule('frozen-in').replace('Frozen deliveries','frozen')}; packaging intact; in date`,
     `Probe and sign every delivery in Goods in by ${sc.deliveryBy}. ${state.suppliers.map(s=>`${s.name}: ${days(s)}`).join('; ')}`,act('goods'),'Goods in']);
   if(U('fridge').length||U('display').length)steps.push(['Chilled storage','Bacteria growing in food kept too warm',
-    '8°C or below (legal maximum); target 0–5°C',`Every unit twice a day: AM by ${sc.amBy}, PM by ${sc.pmBy}. Units: ${[...U('fridge'),...U('display')].join(', ')}`,act('unit'),'Fridge/freezer']);
-  if(U('freezer').length)steps.push(['Frozen storage','Food thawing and bacteria growing','−18°C or colder; investigate above −15°C',
+    L.chill.max>L.chill.target?`${deg(L.chill.max)} or below (legal maximum); target 0–${deg(L.chill.target)}`:`${deg(L.chill.max)} or below`,`Every unit twice a day: AM by ${sc.amBy}, PM by ${sc.pmBy}. Units: ${[...U('fridge'),...U('display')].join(', ')}`,act('unit'),'Fridge/freezer']);
+  if(U('freezer').length)steps.push(['Frozen storage','Food thawing and bacteria growing',`${deg(L.freeze.target)} or colder${L.freeze.warn!=null?`; investigate above ${deg(L.freeze.warn)}`:''}`,
     `Twice a day with the fridges. Units: ${U('freezer').join(', ')}`,act('unit'),'Fridge/freezer']);
   steps.push(['Preparation','Cross-contamination from raw to ready-to-eat food; allergens getting into the wrong dish; food used past its use-by',
     'Separate boards, knives and areas for raw and ready-to-eat food; hands washed; every prepared item labelled with use-by and allergens',
     'Opening and daily cleaning checklists; prep labels printed from KC','Discard food that is unlabelled, past its use-by or may be contaminated; re-clean the area','Checklist, Label']);
   if(mod('grill')&&S.grillItems.length)steps.push(['Cooking','Bacteria surviving undercooking',
-    `Core temperature 75°C or above (${S.grillItems.filter(g=>g.target!==75).map(g=>`${g.name} ${g.target}°C`).join(', ')||'all items'})`,
+    `Core temperature ${deg(L.cook)} or above (${S.grillItems.filter(g=>g.target!==L.cook).map(g=>`${g.name} ${g.target}°C`).join(', ')||'all items'})`,
     `${PN()}: probe each item every service. Items: ${S.grillItems.map(g=>g.name).join(', ')}. Services: ${S.services.map(s=>`${s.name} ${s.from}–${s.to}`).join(', ')}`,act('cook'),'Food probe']);
   if(mod('rotis'))steps.push(['Rotisserie','Undercooked chicken; bacteria growing during hot holding',
-    `Cook to 75°C or above; hold at 63°C or above for no more than ${S.rotis.holdMins} minutes`,
+    `Cook to ${deg(L.cook)} or above; hold at ${holdText()} for no more than ${S.rotis.holdMins} minutes`,
     `Probe every spit when cooked; hold check every ${S.rotis.checkEvery} minutes; KC times the maximum hold`,act('hold'),'Rotisserie']);
-  steps.push(['Hot holding','Bacteria growing in food kept below 63°C','63°C or above','Probe hot-held food during service',act('hold'),'Food probe']);
-  if(mod('cooling'))steps.push(['Cooling','Bacteria growing while cooked food cools slowly','8°C or below within 90 minutes',
-    'Start a cooling timer when food goes in to chill; probe it before 90 minutes',act('cool'),'Food probe (cooling)']);
-  steps.push(['Reheating','Bacteria surviving in reheated food','75°C or above, reheated once only','Probe reheated food',act('reheat'),'Food probe']);
-  if(mod('salad')&&S.saladItems.length)steps.push(['Chilled display','Bacteria growing in food on display','8°C or below',
+  steps.push(['Hot holding',`Bacteria growing in food kept below ${deg(L.hold)}`,holdText(),'Probe hot-held food during service',act('hold'),'Food probe']);
+  if(mod('cooling'))steps.push(['Cooling','Bacteria growing while cooked food cools slowly',L.cool.length===1?`${deg(L.cool[0].t)} or below within ${L.cool[0].mins} minutes`:coolText(),
+    L.cool.length===1?`Start a cooling timer when food goes in to chill; probe it before ${L.cool[0].mins} minutes`:'Start a cooling timer when food goes in to chill; probe it at each stage before its deadline',act('cool'),'Food probe (cooling)']);
+  steps.push(['Reheating','Bacteria surviving in reheated food',`${deg(L.reheat)} or above${L.reheatOnce?', reheated once only':''}`,'Probe reheated food',act('reheat'),'Food probe']);
+  if(mod('salad')&&S.saladItems.length)steps.push(['Chilled display','Bacteria growing in food on display',`${deg(L.chill.max)} or below`,
     `Probe each item twice a day: by ${S.saladTimes.am} and ${S.saladTimes.pm}. Items: ${S.saladItems.join(', ')}`,act('salad'),'Salad bar']);
   steps.push(['Serving','A guest with an allergy given a dish containing it',
     'Accurate allergen information for every dish; staff trained in allergens',
@@ -2637,6 +2698,7 @@ function planBody(){
   <h3>2. Hazards, controls and critical limits</h3>
   <p class="muted">Each step of how food moves through this kitchen, what could go wrong, how it is controlled, how it is checked, and what staff do if a check fails. Every check is recorded, signed and timed in KC.</p>
   ${t(['Step','Hazard','Control and critical limit','Monitoring','If it goes wrong','KC record'],planSteps())}
+  ${limitSources(true)}
   <h3>3. Prerequisites</h3>
   ${t(['Area','What we do'],[
     ['Suppliers',`Approved suppliers only: ${state.suppliers.map(s=>`${s.name} (deliveries ${s.days.map(d=>DOTS[d][0]).join(', ')})`).join('; ')}. Every delivery is temperature-checked and signed.`],
@@ -2763,6 +2825,7 @@ V.settings=()=>{
       <label class="fld" style="margin-top:6px"><span>Ask who is using the tablet after this many quiet minutes (0 = never)</span><input class="inp" type="number" min="0" max="240" data-set="idleMins" value="${S.idleMins??20}" style="max-width:120px"></label></section>
     ${pinsCard()}
     ${langCard()}
+    ${limitsCard()}
     <section class="card"><div class="card-h"><h2>Check cycle times</h2><button class="btn sm" data-act="replan">Plan from opening time</button></div><div class="row">
       ${time('schedule.openAt','Kitchen opens for work',S.schedule.openAt||'07:00')}${time('schedule.closeAt','Kitchen closes',S.schedule.closeAt||'23:00')}</div><div class="row">
       ${time('schedule.amBy','AM fridge temps by',S.schedule.amBy)}${time('schedule.deliveryBy','Deliveries checked by',S.schedule.deliveryBy||'10:30')}${time('schedule.openBy','Opening checks by',S.schedule.openBy)}${time('schedule.cleanBy','Daily cleaning by',S.schedule.cleanBy)}</div><div class="row">
@@ -2789,7 +2852,7 @@ V.settings=()=>{
       ${on?`<p class="muted" style="font-size:13.5px;margin:0 0 10px">${L.lastOk?`Last sent ${fmtDate(L.lastOk)} at ${fmtTime(L.lastOk)} · ${L.count??0} record(s)${L.confirmed===false?' (sent, but the receiver did not confirm)':''}`:'Nothing sent yet'}${L.err?` · <b style="color:var(--fail)">${esc(L.err)}</b>, KC will try again`:''}</p>`:''}
       <div class="row"><button class="btn" data-act="backupTest">Send a test</button><button class="btn" data-act="backupAll">Send the full history now</button></div></section>`})()}
     <section class="card"><div class="card-h"><h2>${esc(PN())}: items to probe every service</h2><button class="btn sm" data-act="grillAdd">+ Add item</button></div>
-      <p class="muted" style="margin-top:0;font-size:14px">Each item needs a passing core-temperature probe in every service. 75°C is the UK guidance; only lower a target if your food safety plan says so.</p>
+      <p class="muted" style="margin-top:0;font-size:14px">Each item needs a passing core-temperature probe in every service. ${deg(LIM().cook)} is the ${esc(LIM().name)} guidance (${esc(LIM().by)}); only lower a target if your food safety plan says so.</p>
       ${S.grillItems.map((g,i)=>`<div class="row" style="align-items:center;margin-bottom:8px"><input class="inp" data-set="grill.${i}.name" value="${esc(g.name)}" aria-label="Item name"><label style="display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0"><input class="inp" type="number" style="width:84px" data-set="grill.${i}.target" value="${g.target}" aria-label="Target core temperature">°C</label><button class="btn sm" style="flex:0;min-width:0" data-act="grillDel" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}
       <h3 class="sub-h" style="margin-top:18px">Services</h3>
       ${S.services.map((sv,i)=>`<div class="wrow"><input class="inp" data-set="service.${i}.name" value="${esc(sv.name)}" aria-label="Service name"><input class="inp" type="time" data-set="service.${i}.from" value="${sv.from}" aria-label="From"><input class="inp" type="time" data-set="service.${i}.to" value="${sv.to}" aria-label="To">${S.services.length>1?`<button class="btn sm" data-act="serviceDel" data-i="${i}" aria-label="Remove">✕</button>`:''}</div>`).join('')}
@@ -2819,6 +2882,19 @@ V.settings=()=>{
   </div></div>`;
 };
 
+
+// where this site's temperature limits come from: shown in Settings and printed in the HACCP plan
+function limitSources(plan){const L=LIM();
+  return `<p class="muted"${plan?'':' style="font-size:13.5px"'}>${plan?`Critical limits follow the ${esc(L.name)} limits (${esc(L.by)}). Sources:`:'Where each number comes from:'}</p>
+  <ul class="lim-src">${L.src.map(([what,s])=>`<li>${esc(what)}: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a></li>`).join('')}</ul>
+  ${L.gaps.length?`<p class="muted"${plan?'':' style="font-size:13.5px"'}>Where ${esc(L.by)} gives no figure, KC uses the UK check instead:</p><ul class="lim-src">${L.gaps.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}`}
+function limitsCard(){const k=limId();
+  return `<section class="card" id="sec-limits"><div class="card-h"><h2>Temperature limits</h2></div>
+    <label class="fld"><span>Which country's food-safety limits this kitchen follows</span><select class="inp" data-act-change="limits">${Object.entries(LIMIT_SETS).map(([id,L])=>`<option value="${id}" ${id===k?'selected':''}>${esc(L.name)} (${esc(L.by)})</option>`).join('')}</select></label>
+    ${limitSources(false)}
+    <p class="muted" style="font-size:13.5px">A change applies to readings from now on. Records already saved keep the result they were given, and each new reading notes the limits it was judged against.</p></section>`}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.actChange!=='limits'||!Object.hasOwn(LIMIT_SETS,t.value))return;
+  state.settings.limits=t.value;save();render();toast(`Temperature limits: ${LIMIT_SETS[t.value].name} (${LIMIT_SETS[t.value].by})`)});
 /* ================= food safety: the 4-weekly review, and equipment & contractors =================
    Safer Food, Better Business asks for a signed review every four weeks: what went wrong, what changed, and whether
    the safe methods still match. KC fills in the figures from its own records, the manager answers four questions,
@@ -3258,7 +3334,7 @@ A.logTemp=async d=>{
   const u=state.settings.units.find(x=>x.id===d.id);if(!u)return;
   const t=await askTemp({title:u.name,kind:u.type,hint:lastHint(r=>r.kind==='temp'&&r.unitId===u.id)});if(t==null)return;
   const result=judge(u.type,t);let action;
-  if(result!=='pass'){const c=await askChoice({title:result==='fail'?`${u.name} is too warm`:`${u.name} is borderline`,sub:`${fmtT(t)} — ${RULE[u.type]}. What did you do?`,options:ACTIONS.unit});
+  if(result!=='pass'){const c=await askChoice({title:result==='fail'?`${u.name} is too warm`:`${u.name} is borderline`,sub:`${fmtT(t)} — ${rule(u.type)}. What did you do?`,options:ACTIONS.unit});
     action=c?[...c.choices,c.note].filter(Boolean).join(' · '):''}
   const rec=addRec({kind:'temp',unitId:u.id,unitName:u.name,unitType:u.type,slot:curSlot(),temp:t,result,action});
   render();savedToast(rec,u.name);
@@ -3285,7 +3361,7 @@ A.voidRec=async d=>{
   r.void={by:state.user||'Unknown',ts:Date.now(),reason:[c.choices[0],c.note].filter(Boolean).join(' · ')};save();render();toast('Record voided. Log the correct reading if needed.');
 };
 A.logSalad=async d=>{
-  const item=d.v,t=await askTemp({title:`Salad bar · ${item}`,sub:'Probe the centre of the item. Target 5°C or below; above 8°C it must come off the bar.',kind:'display',hint:lastHint(r=>r.kind==='salad'&&r.item===item)});if(t==null)return;
+  const item=d.v,t=await askTemp({title:`Salad bar · ${item}`,sub:LIM().chill.max>LIM().chill.target?`Probe the centre of the item. Target ${deg(LIM().chill.target)} or below; above ${deg(LIM().chill.max)} it must come off the bar.`:`Probe the centre of the item. Above ${deg(LIM().chill.max)} it must come off the bar.`,kind:'display',hint:lastHint(r=>r.kind==='salad'&&r.item===item)});if(t==null)return;
   const result=judge('display',t);let action;
   if(result!=='pass'){const c=await askChoice({title:result==='fail'?`${item} is too warm`:`${item} is borderline`,sub:`${fmtT(t)} on the salad bar. What did you do?`,options:ACTIONS.salad});action=c?[...c.choices,c.note].filter(Boolean).join(' · '):''}
   const rec=addRec({kind:'salad',item,slot:curSlot(),temp:t,result,action});
@@ -3304,31 +3380,31 @@ A.rotisLoad=async()=>{
 };
 A.rotisCook=async d=>{
   const b=state.batches.find(x=>x.id===d.id);if(!b)return;
-  const t=await askTemp({title:`Spit ${b.spit} · core temperature`,sub:'Probe the thickest part of the thigh on 2 birds and enter the lowest reading. Must be 75°C or above.',kind:'cook'});if(t==null)return;
+  const t=await askTemp({title:`Spit ${b.spit} · core temperature`,sub:`Probe the thickest part of the thigh on 2 birds and enter the lowest reading. Must be ${deg(LIM().cook)} or above.`,kind:'cook'});if(t==null)return;
   const result=judge('cook',t);
   if(result==='pass'){b.status='holding';b.cookTemp=t;b.cookTs=Date.now();b.holdStart=Date.now();addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'cook',temp:t,result});toast(`Spit ${b.spit} cooked at ${fmtT(t)} · hold timer started`)}
-  else{addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'cook',temp:t,result,action:'Continued cooking and re-probed'});toast(`${fmtT(t)} is below 75°C. Keep cooking and probe again.`,'fail')}
+  else{addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'cook',temp:t,result,action:'Continued cooking and re-probed'});toast(`${fmtT(t)} is below ${deg(LIM().cook)}. Keep cooking and probe again.`,'fail')}
   save();render();
 };
 A.rotisHold=async d=>{
   const b=state.batches.find(x=>x.id===d.id);if(!b)return;
   const t=await askTemp({title:`Spit ${b.spit} · hold check`,kind:'hold'});if(t==null)return;
   if(judge('hold',t)==='pass'){b.checks.push({ts:Date.now(),temp:t,user:state.user});addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'hold',temp:t,result:'pass'});toast(`Hold check OK · ${fmtT(t)}`);save();render();return}
-  const opts=b.reheated?['Discarded']:['Reheated to 75°C+ (once only)','Discarded'];
-  const c=await askChoice({title:`Spit ${b.spit} has dropped below 63°C`,sub:`${fmtT(t)}. ${b.reheated?'This batch has already been reheated once, so it must be discarded.':'Reheat once to 75°C, or discard.'}`,options:opts,multi:false,confirm:'Continue'});
+  const opts=b.reheated?['Discarded']:[ACTIONS.hold[0],'Discarded'];
+  const c=await askChoice({title:`Spit ${b.spit} has dropped below ${deg(LIM().hold)}`,sub:`${fmtT(t)}. ${b.reheated?'This batch has already been reheated once, so it must be discarded.':`Reheat once to ${deg(LIM().reheat)}, or discard.`}`,options:opts,multi:false,confirm:'Continue'});
   const reheat=c&&c.choices[0].startsWith('Reheat');
   addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'hold',temp:t,result:'fail',action:c?c.choices[0]:''});
   if(reheat){const t2=await askTemp({title:`Spit ${b.spit} · reheat`,kind:'reheat'});
     if(t2!=null&&judge('reheat',t2)==='pass'){b.reheated=true;b.checks.push({ts:Date.now(),temp:t2,user:state.user});addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'reheat',temp:t2,result:'pass'});toast(`Reheated to ${fmtT(t2)}`);save();render();return}
-    if(t2!=null)toast('Reheat did not reach 75°C. Batch discarded.','fail');else{save();render();return}}
-  if(c){endBatch(b,'discard',b.qty,'Dropped below 63°C');toast(`Spit ${b.spit} discarded · ${b.qty} birds logged as waste`,'warn')}
+    if(t2!=null)toast(`Reheat did not reach ${deg(LIM().reheat)}. Batch discarded.`,'fail');else{save();render();return}}
+  if(c){endBatch(b,'discard',b.qty,`Dropped below ${deg(LIM().hold)}`);toast(`Spit ${b.spit} discarded · ${b.qty} birds logged as waste`,'warn')}
   render();
 };
 A.rotisSold=d=>{const b=state.batches.find(x=>x.id===d.id);if(!b)return;endBatch(b,'sold');toast(`Spit ${b.spit} sold out`);render()};
 A.rotisDiscard=async d=>{
   const b=state.batches.find(x=>x.id===d.id);if(!b)return;
   const r=await askQty({title:`Discard spit ${b.spit}`,sub:'How many birds are going in the bin?',value:b.qty,min:0,max:b.qty,confirm:'Log waste & clear spit',
-    extra:`<div class="fld"><span>Reason</span><div class="seg" data-extra="reason">${['Hold time reached','Below 63°C','Dropped / damaged','Overcooked'].map((x,i)=>`<button data-v="${x}" class="${i===0?'on':''}">${x}</button>`).join('')}</div></div>`});
+    extra:`<div class="fld"><span>Reason</span><div class="seg" data-extra="reason">${['Hold time reached',`Below ${deg(LIM().hold)}`,'Dropped / damaged','Overcooked'].map((x,i)=>`<button data-v="${x}" class="${i===0?'on':''}">${x}</button>`).join('')}</div></div>`});
   if(!r)return;endBatch(b,'discard',r.n,r.reason);toast(`${r.n} birds logged as waste`,'warn');render();
 };
 A.probeCheck=d=>{ui.probe.check=d.v;render()};
@@ -3354,19 +3430,25 @@ function coolList(){
     <div class="cool-t"><small>${i.late?'Over by':'Probe within'}</small><b data-until="${i.due}" data-over="1">${fmtDur(Math.abs(i.left))}</b></div><button class="btn sm ${i.late?'primary':''}" data-act="coolCheck" data-id="${c.id}">Probe</button></div>`}).join('')}</div>`;
 }
 A.coolStart=async()=>{
-  const opts=[...new Set([...state.settings.grillItems.map(g=>g.name),...PROBE_EXTRAS])];
-  const item=await askItem('What are you cooling?',`Starts a ${COOL_MINS}-minute timer. It must be 8°C or below when you probe it.`,opts);if(!item)return;
+  const opts=[...new Set([...state.settings.grillItems.map(g=>g.name),...PROBE_EXTRAS])],S=LIM().cool,due=()=>fmtTime(Date.now()+S[0].mins*MIN);
+  const item=await askItem('What are you cooling?',S.length===1?`Starts a ${S[0].mins}-minute timer. It must be ${deg(S[0].t)} or below when you probe it.`:`Starts a timer. ${coolText()}.`,opts);if(!item)return;
   const t=await askTemp({title:`${item}: starting temperature`,sub:'Probe it as it goes into the blast chiller or fridge'});if(t==null)return;
-  (state.cooling||(state.cooling=[])).push({id:uid(),item,startTs:Date.now(),startTemp:t,user:state.user||'Unknown'});
-  addRec({kind:'probe',item,check:'cool',temp:t,result:'info',note:`Cooling started · probe by ${fmtTime(Date.now()+COOL_MINS*MIN)}`});
-  render();toast(`${item}: cooling timer started. Probe it by ${fmtTime(Date.now()+COOL_MINS*MIN)}.`);
+  // a batch keeps the stages it started with, so a change of limits mid-way doesn't move its deadline
+  (state.cooling||(state.cooling=[])).push({id:uid(),item,startTs:Date.now(),startTemp:t,user:state.user||'Unknown',...(limId()==='uk'?{}:{stages:S,stage:0})});
+  addRec({kind:'probe',item,check:'cool',temp:t,result:'info',note:`Cooling started · probe by ${due()}`});
+  render();toast(`${item}: cooling timer started. Probe it by ${due()}.`);
 };
 A.coolCheck=async d=>{
   const c=(state.cooling||[]).find(x=>x.id===d.id);if(!c)return;
-  const t=await askTemp({title:`${c.item}: cooling check`,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)}. Must be 8°C or below within ${COOL_MINS} minutes.`,kind:'cool'});if(t==null)return;
-  const i=coolInfo(c),mins=Math.round((Date.now()-c.startTs)/MIN);
-  if(t>8&&!i.late){addRec({kind:'probe',item:c.item,check:'cool',temp:t,result:'info',note:`Not cool yet after ${mins} min · timer still running`});render();toast(`${fmtT(t)}: not cool yet. Keep cooling and probe again by ${fmtTime(i.due)}.`,'warn');return}
-  let result=judge('cool',t);if(result==='pass'&&Date.now()>i.due+10*MIN)result='warn';
+  const i=coolInfo(c),S=coolStages(c);
+  const t=await askTemp({title:`${c.item}: cooling check`,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)}. Must be ${deg(i.target)} or below within ${S.length===1?i.mins+' minutes':i.mins/60+' hours of the start'}.`,kind:'cool'});if(t==null)return;
+  const mins=Math.round((Date.now()-c.startTs)/MIN),late=Date.now()>i.due;
+  if(t>i.target&&!late){addRec({kind:'probe',item:c.item,check:'cool',temp:t,result:'info',note:`Not cool yet after ${mins} min · timer still running`});render();toast(`${fmtT(t)}: not cool yet. Keep cooling and probe again by ${fmtTime(i.due)}.`,'warn');return}
+  // an early stage reached in time: on to the next one
+  if(t<=i.target&&!i.last){const nx=S[i.stage+1];c.stage=i.stage+1;
+    addRec({kind:'probe',item:c.item,check:'cool',temp:t,result:Date.now()>i.due+10*MIN?'warn':'pass',note:`Cooling stage ${i.stage+1}: ${deg(i.target)} or below in ${mins} min · next ${deg(nx.t)} or below by ${fmtTime(c.startTs+nx.mins*MIN)}`});
+    save();render();toast(`${c.item}: ${fmtT(t)}. Now get it to ${deg(nx.t)} or below by ${fmtTime(c.startTs+nx.mins*MIN)}.`);return}
+  let result=t<=i.target?'pass':'fail';if(result==='pass'&&Date.now()>i.due+10*MIN)result='warn';
   let action='';
   if(result!=='pass'){const ch=await askChoice({title:`${c.item}: ${fmtT(t)} after ${mins} min`,sub:result==='fail'?'It did not cool in time. What did you do?':'Cool enough, but checked late. What did you do?',options:ACTIONS.cool});action=ch?[...ch.choices,ch.note].filter(Boolean).join(' · '):''}
   addRec({kind:'probe',item:c.item,check:'cool',temp:t,result,action,note:`Cooled from ${fmtT(c.startTemp)} in ${mins} min`});
@@ -3387,7 +3469,7 @@ async function probeFood(item){
   const g=p.check==='cook'?grillItem(item):null,target=g?g.target:undefined;
   const t=await askTemp({title:`${item} · ${CHECK[p.check]}`,sub:g?`Core temperature must reach ${target}°C`:undefined,kind:p.check,target});if(t==null)return;
   const result=g?judgeCook(t,target):judge(p.check,t);let action;
-  if(result!=='pass'){const c=await askChoice({title:`${item} failed the ${CHECK[p.check].toLowerCase()} check`,sub:`${fmtT(t)} — ${g?`must reach ${target}°C`:RULE[p.check]}`,options:ACTIONS[p.check]});action=c?[...c.choices,c.note].filter(Boolean).join(' · '):''}
+  if(result!=='pass'){const c=await askChoice({title:`${item} failed the ${CHECK[p.check].toLowerCase()} check`,sub:`${fmtT(t)} — ${g?`must reach ${target}°C`:rule(p.check)}`,options:ACTIONS[p.check]});action=c?[...c.choices,c.note].filter(Boolean).join(' · '):''}
   const rec=addRec({kind:'probe',item:g?g.name:item,check:p.check,target,temp:t,result,action});render();savedToast(rec,item);
 }
 A.calibrate=async()=>{
@@ -3720,7 +3802,7 @@ th{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#555;fon
 .no{color:#b00020;font-weight:600}.seal{border:1px solid #111;border-top:0;padding:10px 12px}.seal code{font-size:11px;word-break:break-all}
 @media print{body{margin:0;padding:0}h2{break-after:avoid}tr{break-inside:avoid}}</style></head><body>
 <h1>${e(S.site)} · food safety records</h1>
-<p class="meta">${longDate(from)} to ${longDate(to)} · ${days} days · produced ${fmtTime(to)} ${fmtDate(to)} by ${e(state.user||'—')} with KC – Kitchen Check</p>
+<p class="meta">${longDate(from)} to ${longDate(to)} · ${days} days · produced ${fmtTime(to)} ${fmtDate(to)} by ${e(state.user||'—')} with KC – Kitchen Check · temperature limits: ${e(LIM().name)} (${e(LIM().by)})</p>
 <div class="nums"><div><b>${L.length.toLocaleString()}</b>records</div><div><b>${issues.length}</b>readings out of range</div><div><b>${issues.length?Math.round(withAct/issues.length*100):100}%</b>of those with a corrective action</div><div><b>${D.filter(x=>(off("opening")||x.open)&&(off("closing")||x.close)).length}/${D.length}</b>days opened and closed with a sign-off</div></div>
 <div class="seal"><b>${c.ok?'Record seal intact.':`Record seal: ${c.bad.length} record(s) changed after saving.`}</b> Each record is fingerprinted (SHA-256) together with the one before it, so editing or deleting a record after it was saved shows up. Latest fingerprint: <code>${c.head||'—'}</code>${(()=>{const sl=signLine();return sl?`<br>${sl.bad?'<b class="no">':''}${e(sl.text)}${sl.bad?'</b>':''}`:''})()}</div>
 <h2>Daily diary</h2>${tbl(['Day','Opening','AM temps','Cleaning','PM temps','Closing','Probes','Issues'],D.map(x=>`<tr><td>${fmtDate(x.d)}</td><td>${off("opening")?"Not used":yes(x.open)}</td><td>${x.am}/${S.units.length}</td><td>${off("cleaning")?"Not used":yes(x.clean)}</td><td>${x.pm}/${S.units.length}</td><td>${off("closing")?"Not used":x.d===sod()&&!x.close?'Today':yes(x.close)}</td><td>${x.probes}</td><td>${x.issues||''}</td></tr>`),'')}
@@ -4301,7 +4383,7 @@ function renderNav(view){
   $('#siteName').textContent=state.settings.site;
 }
 let lastPhaseKey='';
-function phaseKey(){return state.batches.map(b=>b.id+':'+batchInfo(b).phase).join('|')+'#'+(state.cooling||[]).map(c=>c.id+':'+coolInfo(c).late).join('|')}
+function phaseKey(){return state.batches.map(b=>b.id+':'+batchInfo(b).phase).join('|')+'#'+(state.cooling||[]).map(c=>{const i=coolInfo(c);return c.id+'.'+i.stage+':'+i.late}).join('|')}
 let route=location.hash.slice(1)||'today';
 const curView=()=>route.split('/')[0];
 function go(r){
@@ -4342,7 +4424,7 @@ function tick(){if(!state)return;if(DB.stale)pickUpOther();bkTick();
     const urgent=state.batches.filter(b=>['ready','checkdue','expired'].includes(batchInfo(b).phase));
     const prev=lastPhaseKey;
     urgent.forEach(b=>{const ph=batchInfo(b).phase;if(!prev.includes(b.id+':'+ph)){beep();toast({ready:`Spit ${b.spit}: cook time reached. Probe the core temperature.`,checkdue:`Spit ${b.spit}: hold check due`,expired:`Spit ${b.spit}: hold time over. Discard the batch.`}[ph],ph==='expired'?'fail':'warn')}});
-    if(mod('cooling'))(state.cooling||[]).forEach(c=>{if(coolInfo(c).late&&!prev.includes(c.id+':true')){beep();toast(`${c.item}: ${COOL_MINS} minutes are up. Probe it now: it must be 8°C or below.`,'warn')}});
+    if(mod('cooling'))(state.cooling||[]).forEach(c=>{const i=coolInfo(c);if(i.late&&!prev.includes(c.id+'.'+i.stage+':true')){beep();toast(`${c.item}: ${i.mins} minutes are up. Probe it now: it must be ${deg(i.target)} or below.`,'warn')}});
     lastPhaseKey=k;
     if(!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render();else renderNav(curView());
   }

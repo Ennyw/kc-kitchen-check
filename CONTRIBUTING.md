@@ -46,3 +46,5 @@ When you add a feature, add a test for it: a unit test for logic, and an entry i
 
 ## Food safety
 The built-in limits follow UK FSA guidance. Please don't loosen a limit in a pull request. If your site needs different limits, make them a setting.
+
+To add a country's limits, add a set to `LIMIT_SETS` in `src/js/03-rules.js`. Link the official source for every number (a regulator or the law, not a blog or a supplier). Where that source gives no figure, list it in `gaps` and keep the UK figure. Add boundary tests to `tests/unit/rules.test.mjs`.

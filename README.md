@@ -178,6 +178,8 @@ Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/rele
 
 The built-in limits follow public UK guidance (FSA *Safer Food, Better Business*): chilled at 8°C or below (target 5°C), frozen at −18°C or below, cook and reheat to 75°C, hot hold at 63°C or above, cool to 8°C within 90 minutes.
 
+Kitchens in **Ireland** (FSAI) and **Australia** (FSANZ Standard 3.2.2) can switch to their own limits in Settings › Temperature limits. Every number cites the official page it comes from, shown in Settings and printed in the HACCP plan. Where a country's source gives no figure, KC says so and uses the UK check. Each reading notes which limits judged it. To add a country, add a set to `LIMIT_SETS` in `src/js/03-rules.js` with a source for every number, and tests in `tests/unit/rules.test.mjs`.
+
 ## Roadmap
 
 - Sync between tablets at one site, and a live head-office dashboard ([the plan](docs/plan-multi-site-sync.md))

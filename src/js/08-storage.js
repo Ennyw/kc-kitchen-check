@@ -80,6 +80,7 @@ addEventListener('pagehide',()=>{if(DB.db&&!practice)flush()});
 let persistAsked=false;
 function addRec(o){const r={id:uid(),ts:Date.now(),user:state.user||'Unknown',...o};
   if(pinsOn()&&userAuth==='pin'&&r.user===state.user)r.pin=1; // signed in with their own PIN: part of the sealed record
+  if(r.temp!=null&&limId()!=='uk')r.lim=limId(); // judged against another country's limits: say which, in the sealed record
   if(BT.src&&r.temp!=null&&!r.via)r.via=BT.src;BT.src=null; // the reading came from a Bluetooth probe
   state.records.push(r);seal(r);save();
   // ask once that the browser never clears KC's data to free space

@@ -79,7 +79,7 @@ const DAY_STEPS=[['amBy','Fridge & freezer temps'],['deliveryBy','Deliveries che
 function planDay(open,close){const o=s2m(open),c=s2m(close)<o?1439:s2m(close);
   return{openAt:m2s(o),closeAt:m2s(c),amBy:m2s(o+60),openBy:m2s(o+60),deliveryBy:m2s(o+150),cleanBy:m2s(Math.max(o+420,s2m('14:30'))),pmBy:m2s(Math.max(o+600,s2m('17:00'))),closeBy:m2s(c+30)}}
 /* ---- kitchen set-up files: the organisation of a kitchen, without records, staff or the site name ---- */
-const SETUP_KEYS=['backup','orders','dishes','courses','type','accent','probeName','modules','lists','schedule','units','grillItems','services','saladItems','saladTimes','waste','rotis','checklists'];
+const SETUP_KEYS=['backup','orders','dishes','courses','type','accent','probeName','modules','lists','schedule','units','grillItems','services','saladItems','saladTimes','waste','rotis','checklists','limits'];
 function setupFile(){const S=state.settings;
   return JSON.stringify({kc:'kitchen-setup',v:1,made:new Date().toISOString(),from:S.site,settings:Object.fromEntries(SETUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,(k==='backup'||k==='orders')&&S[k]?{...S[k],key:''}:S[k]])),suppliers:state.suppliers.map(({account,codesAt,...s})=>s),stock:state.stock.map(k=>({...k,onHand:0}))},null,1)}
 function readSetup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
@@ -102,7 +102,7 @@ async function setupLink(){const base=/^https?:$/.test(location.protocol)&&!EMBE
 function cleanSetup(j){const J=j.settings,tm=/^\d\d:\d\d$/;
   if(J.backup){const b=J.backup;J.backup={url:/^https:\/\/[^\s"'<>]+$/.test(b.url||'')?b.url:'',key:String(b.key||'').slice(0,80),every:b.every==='hour'?'hour':'day'}}
   if(J.orders){const o=J.orders;J.orders={url:/^https:\/\/[^\s"'<>]+$/.test(o.url||'')?o.url:'',key:String(o.key||'').slice(0,80)}}
-  if(J.accent&&!/^#[0-9a-f]{6}$/i.test(J.accent))delete J.accent;if(J.type&&!TEMPLATES[J.type])delete J.type;
+  if(J.accent&&!/^#[0-9a-f]{6}$/i.test(J.accent))delete J.accent;if(J.limits!==undefined&&!Object.hasOwn(LIMIT_SETS,J.limits))delete J.limits;if(J.type&&!TEMPLATES[J.type])delete J.type;
   if(J.schedule)J.schedule=Object.fromEntries(Object.entries(J.schedule).filter(([k,v])=>DAY_STEPS.some(s=>s[0]===k)||k==="openAt"||k==="closeAt").filter(([k,v])=>tm.test(v)));
   if(J.saladTimes&&!Object.values(J.saladTimes).every(v=>tm.test(v)))delete J.saladTimes;
   (J.services||[]).forEach(s=>{if(!tm.test(s.from))s.from='12:00';if(!tm.test(s.to))s.to='14:00'});
