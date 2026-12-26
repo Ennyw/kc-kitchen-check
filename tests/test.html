@@ -590,6 +590,38 @@ const tests = [
     eq(E(`judge('fridge',6)`), 'warn', 'back to UK limits');
   }],
 
+  ['Practice inspection answers from the records, and writes none', async () => {
+    E(`window.__was=JSON.stringify(state);window.__v=(id)=>INSPECT.find(q=>q.id===id).look()`);
+    const n = E('state.records.length');
+    // an empty kitchen has nothing to show, and is never told it does
+    E(`{const d=defaults();d.user=state.user;d.settings=state.settings;d.chainV=1;state=d;chainCache=null}`);
+    eq(['temps', 'fails', 'cook', 'probe', 'plan', 'goods', 'honest'].map(id => E(`__v('${id}').v`)), Array(7).fill('missing'), 'empty kitchen');
+    // two weeks of full fridge rounds is an answer; one missed evening makes it half an answer
+    E(`for(let i=14;i>=1;i--)for(const [slot,h] of [['AM',8],['PM',17]])for(const u of state.settings.units){const ts=sod(sod()-i*DAY+12*HOUR)+h*HOUR;const r={id:uid(),ts,user:'Tom',kind:'temp',unitId:u.id,unit:u.name,slot,temp:u.type==='freezer'?-19:3,result:'pass'};state.records.push(r);seal(r)}recVer++`);
+    eq(E(`__v('temps').v`), 'strong', 'full rounds'); eq(E(`__v('temps').days.length`), 14, 'days shown');
+    E(`{const r=state.records.at(-1);r.void={by:'Tom',ts:Date.now(),reason:'test'};recVer++}`);
+    eq(E(`__v('temps').v`), 'thin', 'a missed fridge'); ok(/1 day with readings missing/.test(E(`__v('temps').say`)), 'does not say what is missing');
+    // an out-of-range reading with nothing written down is the one it asks about
+    E(`addRec({kind:'temp',unitId:'u1',unit:'Walk-in chiller',slot:'AM',temp:11.4,result:'fail'})`);
+    eq(E(`__v('fails').v`), 'missing', 'fail with no action'); ok(/11\.4/.test(E(`INSPECT.find(q=>q.id==='fails').ask()`)), 'does not ask about the failed reading');
+    E(`{const r=state.records.at(-1);r.action='Called engineer';r.actionBy='Tom';recVer++}`);
+    eq(E(`__v('fails').v`), 'strong', 'fail with an action');
+    eq(E(`__v('honest').v`), 'strong', 'sealed records'); E(`state.records[3].temp=1;chainCache=null`); eq(E(`__v('honest').v`), 'missing', 'changed record');
+    // walk through it on screen
+    E(`state=JSON.parse(__was);chainCache=null;recVer++;ui.inspect=null;go('inspect')`); await wait(60);
+    const before = E('state.records.length'), Q = E('inQs().length');
+    E(`document.querySelector('[data-act="inspGo"]').click()`);
+    for (let i = 0; i < Q; i++) {
+      await wait(10); ok(E(`document.querySelector('.insp-q').textContent.length>10`), 'no question ' + i);
+      if (E(`!!document.querySelector('[data-act="inspShow"]')`)) { E(`document.querySelector('[data-act="inspShow"]').click()`); E(`document.querySelector('[data-act="inspNext"]').click()`) }
+      else E(`document.querySelector('[data-act="inspEyes"][data-v="missing"]').click()`);
+    }
+    await wait(20); ok(/not a food hygiene rating/.test(E(`document.querySelector('.insp-end').textContent`)), 'no plain warning at the end');
+    eq(E(`document.querySelectorAll('.insp-todo>div').length`), Q - E('state.lastInspection.good'), 'to-do list and score disagree');
+    eq(E('state.records.length'), before, 'it wrote to the records'); eq(before, n, 'records not put back');
+    E(`ui.inspect=null;go('today')`);
+  }],
+
   ['No errors anywhere', async () => { eq(errors, [], 'errors') }],
 ];
 
