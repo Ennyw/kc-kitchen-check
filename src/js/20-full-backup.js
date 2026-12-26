@@ -4,7 +4,7 @@
 const backupName=(what='full-backup')=>`${(state.settings.site||'kitchen').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'kitchen'}-${what}-${dayKey(Date.now())}.json`;
 async function fullBackup(){return JSON.stringify({kc:'kitchen-backup',v:1,made:new Date().toISOString(),site:state.settings.site,count:state.records.length,problems:errorLog(),state:{...state,user:null},photos:await photosForBackup()})}
 // check a backup file before anything on the tablet is touched; the seals are checked against the file's own chain
-function readBackup(text){let j;try{j=JSON.parse(text)}catch(e){throw new Error("That file isn't a KC backup")}
+function readBackup(text){let j;try{j=JSON.parse(text)}catch(e){throw new Error("That file isn't a KC backup",{cause:e})}
   const s=j&&j.state;if(!j||j.kc!=='kitchen-backup'||!s||s.v!==3||!s.settings||typeof s.settings!=='object'||!Array.isArray(s.records))throw new Error("That file isn't a KC backup");
   if(!Array.isArray(s.settings.staff)||!Array.isArray(s.settings.units||[])||!Array.isArray(s.suppliers||[])||!Array.isArray(s.stock||[]))throw new Error('That backup is damaged');
   s.records=s.records.filter(r=>r&&typeof r==='object'&&typeof r.id==='string'&&r.id&&Number.isFinite(r.ts));

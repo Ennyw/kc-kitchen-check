@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f5f1">
 <script>try{const p=localStorage.getItem("kc-theme")||"auto";document.documentElement.dataset.theme=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}catch(e){}
-/* Content-Security-Policy, set before the app's script runs: only that exact script may run (the build puts its hash here), so HTML slipped into a record or a set-up can never run code. Applied where KC is served as itself (GitHub Pages and local testing), not inside the Windows app or another page that hosts it. */(function(){var h=location.hostname;if(!(/\.github\.io$/.test(h)||h==="localhost")||window.claude)return;var m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";m.content="default-src 'self'; script-src 'self' 'sha256-jzDs9t39UFLVZgYzy71lwAV3ZxNRVIZ9ObJ2KzCbmYI='"+(/[?&]test(&|=|$)/.test(location.search)?" 'unsafe-eval'":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.appendChild(m)})();</script>
+/* Content-Security-Policy, set before the app's script runs: only that exact script may run (the build puts its hash here), so HTML slipped into a record or a set-up can never run code. Applied where KC is served as itself (GitHub Pages and local testing), not inside the Windows app or another page that hosts it. */(function(){var h=location.hostname;if(!(/\.github\.io$/.test(h)||h==="localhost")||window.claude)return;var m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";m.content="default-src 'self'; script-src 'self' 'sha256-gJi0R1Q9knWIEx5t11LabU0G3hXDmLIiaUq0Mc32+v8='"+(/[?&]test(&|=|$)/.test(location.search)?" 'unsafe-eval'":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'";document.head.appendChild(m)})();</script>
 <title>KC – Kitchen Check</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2715%27 fill=%27%231d1b24%27/%3E%3Cpath d=%27M45.3 20.2A17 17 0 1 0 47.5 40%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M24.5 32.5l7 7L50 21%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%276.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2993,9 +2993,9 @@ async function shrinkPhoto(file){
   let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){
     src=await new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("That file isn't a photo KC can read"))};i.src=u})}
   const W=src.width,H=src.height;if(!W||!H)throw new Error("That file isn't a photo KC can read");
-  let scale=Math.min(1,PHOTO_PX/Math.max(W,H)),q=.8,url='';
+  let scale=Math.min(1,PHOTO_PX/Math.max(W,H)),q=.8;
   for(let i=0;i<8;i++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*scale));c.height=Math.max(1,Math.round(H*scale));
-    c.getContext('2d').drawImage(src,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q);
+    c.getContext('2d').drawImage(src,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',q);
     if(url.length*.75<=PHOTO_BYTES)return{url,w:c.width,h:c.height};if(q>.5)q-=.1;else scale*=.8}
   throw new Error('That photo is too large to keep')}
 const pickPhoto=()=>new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');
@@ -3608,7 +3608,7 @@ async function sendBackup(mode='new'){
   // the diary for each day this send covers (up to a week), so head office sees missed checks, not just records
   const days=[];if(mode!=='test')for(let d=Math.max(sod(from||to),sod()-6*DAY);d<=sod();d+=DAY)days.push(daySummary(d));
   const body=JSON.stringify({kc:'records-backup',v:2,site:state.settings.site,label,key:B.key||'',count:recs.length,from,to,sealHead:verifyChain().head,anchor:anchorOut(),days,csv:csvOf(recs),records:recs,problems:errorLog().filter(e=>e.ts>from).slice(-20)});
-  bkBusy=true;let ok=false,confirmed=false;
+  bkBusy=true;let ok,confirmed=false;
   try{
     try{const r=await fetch(B.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});ok=r.ok;confirmed=r.ok;if(!r.ok)L.err='The receiver answered '+r.status;
       // the receiver answers 200 even when it refuses a send (a wrong key, say), so read what it said
@@ -3655,7 +3655,7 @@ function csvOf(rows){
 const backupName=(what='full-backup')=>`${(state.settings.site||'kitchen').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'kitchen'}-${what}-${dayKey(Date.now())}.json`;
 async function fullBackup(){return JSON.stringify({kc:'kitchen-backup',v:1,made:new Date().toISOString(),site:state.settings.site,count:state.records.length,problems:errorLog(),state:{...state,user:null},photos:await photosForBackup()})}
 // check a backup file before anything on the tablet is touched; the seals are checked against the file's own chain
-function readBackup(text){let j;try{j=JSON.parse(text)}catch(e){throw new Error("That file isn't a KC backup")}
+function readBackup(text){let j;try{j=JSON.parse(text)}catch(e){throw new Error("That file isn't a KC backup",{cause:e})}
   const s=j&&j.state;if(!j||j.kc!=='kitchen-backup'||!s||s.v!==3||!s.settings||typeof s.settings!=='object'||!Array.isArray(s.records))throw new Error("That file isn't a KC backup");
   if(!Array.isArray(s.settings.staff)||!Array.isArray(s.settings.units||[])||!Array.isArray(s.suppliers||[])||!Array.isArray(s.stock||[]))throw new Error('That backup is damaged');
   s.records=s.records.filter(r=>r&&typeof r==='object'&&typeof r.id==='string'&&r.id&&Number.isFinite(r.ts));
