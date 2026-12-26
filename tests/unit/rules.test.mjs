@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { loadApp, loadReceiver } from './load.mjs';
 
-const app = loadApp(['judge', 'judgeCook', 'sha256', 'canon', 'esc', 'dayKey', 'fmtT', 'cleanSetup', 'TEMPLATES', 'RULE', 'UNSEALED', 'uid']);
+const app = loadApp(['judge', 'judgeCook', 'sha256', 'canon', 'esc', 'dayKey', 'fmtT', 'cleanSetup', 'TEMPLATES', 'rule', 'UNSEALED', 'uid', 'LIMIT_SETS', 'coolInfo']);
 
 test('temperature limits follow UK FSA guidance at every boundary', () => {
   const cases = [
@@ -25,7 +25,65 @@ test('a reading that is not a number never passes', () => {
 });
 
 test('every kind of check the app judges has a rule to show staff', () => {
-  for (const kind of ['fridge', 'display', 'freezer', 'cook', 'reheat', 'hold', 'cool', 'chilled-in', 'frozen-in', 'cal-ice', 'cal-boil', 'rinse']) assert.ok(app.RULE[kind], kind);
+  for (const kind of ['fridge', 'display', 'freezer', 'cook', 'reheat', 'hold', 'cool', 'chilled-in', 'frozen-in', 'cal-ice', 'cal-boil', 'rinse']) assert.ok(app.rule(kind), kind);
+});
+
+test('the UK rules staff see are word for word what they were before country limits', () => {
+  const want = {
+    fridge: 'Target 0–5°C · legal maximum 8°C', display: 'Target 0–5°C · legal maximum 8°C', freezer: 'Target −18°C or colder · investigate above −15°C',
+    cook: 'Core temperature must reach 75°C or above', reheat: 'Reheat once only, to 75°C or above', hold: 'Hot-held food must stay at 63°C or above',
+    cool: 'Must be 8°C or below within 90 minutes of cooking', 'chilled-in': 'Chilled deliveries 8°C or below (target 5°C)', 'frozen-in': 'Frozen deliveries −15°C or colder (target −18°C)',
+    'cal-ice': 'Iced water should read 0°C ±1°C', 'cal-boil': 'Boiling water should read 100°C ±1°C', rinse: 'Dishwasher final rinse 82°C or above'
+  };
+  for (const [k, v] of Object.entries(want)) assert.equal(app.rule(k), v, k);
+});
+
+test('Ireland follows FSAI: 5°C chilled, 70°C reheat, hot hold above 63°C, probes within 0.5°C', () => {
+  const L = app.LIMIT_SETS.ie;
+  const cases = [
+    ['fridge', 5, 'pass'], ['fridge', 5.1, 'fail'], ['chilled-in', 5.1, 'fail'], ['freezer', -18, 'pass'], ['freezer', -17.9, 'fail'],
+    ['cook', 75, 'pass'], ['cook', 74.9, 'fail'], ['reheat', 70, 'pass'], ['reheat', 69.9, 'fail'],
+    ['hold', 63, 'fail'], ['hold', 63.1, 'pass'], ['cal-ice', 0.5, 'pass'], ['cal-ice', 0.6, 'fail'], ['cal-boil', 99.4, 'fail']
+  ];
+  for (const [kind, t, want] of cases) assert.equal(app.judge(kind, t, L), want, `ie ${kind} at ${t}°C`);
+});
+
+test('Australia follows FSANZ Standard 3.2.2: 5°C cold, 60°C hot, two-stage cooling', () => {
+  const L = app.LIMIT_SETS.au;
+  const cases = [
+    ['fridge', 5, 'pass'], ['fridge', 5.1, 'fail'], ['chilled-in', 5.1, 'fail'], ['hold', 60, 'pass'], ['hold', 59.9, 'fail'],
+    ['reheat', 60, 'pass'], ['cook', 75, 'pass'], ['cool', 5, 'pass'], ['cool', 5.1, 'fail'], ['freezer', -16, 'warn']
+  ];
+  for (const [kind, t, want] of cases) assert.equal(app.judge(kind, t, L), want, `au ${kind} at ${t}°C`);
+  assert.equal(JSON.stringify(L.cool), JSON.stringify([{ t: 21, mins: 120 }, { t: 5, mins: 360 }]));
+  assert.equal(app.rule('cool', L), '21°C or below within 2 hours, then 5°C or below within 4 more hours');
+});
+
+test('a cooling batch keeps the stages it started with', () => {
+  const start = Date.now();
+  const c = { startTs: start, stages: [{ t: 21, mins: 120 }, { t: 5, mins: 360 }], stage: 0 };
+  let i = app.coolInfo(c);
+  assert.equal(i.target, 21); assert.equal(i.due, start + 120 * 60000); assert.equal(i.last, false);
+  c.stage = 1; i = app.coolInfo(c);
+  assert.equal(i.target, 5); assert.equal(i.due, start + 360 * 60000); assert.equal(i.last, true);
+  i = app.coolInfo({ startTs: start });
+  assert.equal(i.target, 8); assert.equal(i.due, start + 90 * 60000); assert.equal(i.last, true);
+});
+
+test('no country set is looser than the UK where its own source is silent, and every set cites a source', () => {
+  for (const [id, L] of Object.entries(app.LIMIT_SETS)) {
+    assert.ok(L.src.length, id);
+    for (const [what, s] of L.src) { assert.ok(what, id); assert.match(s.url, /^https:\/\/(www\.)?(legislation\.gov\.uk|food\.gov\.uk|fsai\.ie|legislation\.gov\.au|foodstandards\.gov\.au)\//, `${id}: ${s.url}`) }
+    assert.ok(L.chill.max <= 8 && L.freeze.target <= -18 && L.cook >= 75, `${id} storage and cooking`);
+  }
+});
+
+test('a set-up file can only name a limit set KC has', () => {
+  for (const [v, keep] of [['ie', true], ['au', true], ['xx', false], ['__proto__', false], ['toString', false]]) {
+    const j = { settings: { limits: v } };
+    app.cleanSetup(j);
+    assert.equal('limits' in j.settings, keep, v);
+  }
 });
 
 test('grill items are judged against their own target', () => {

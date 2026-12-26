@@ -567,6 +567,29 @@ const tests = [
     ok(/Use KC as an app/.test(E('document.querySelector("main").innerText')), 'no install help in Settings');
   }],
 
+  ['A kitchen outside the UK can follow the limits of its own country, with the sources shown', async () => {
+    const key = async t => { for (const k of String(t)) { E(`document.querySelector('#modal [data-k="${k}"]').click()`); await wait(5) } E(`document.querySelector('#modal [data-k="ok"]').click()`); await wait(40) };
+    eq(E('limId()'), 'uk', 'UK is the default');
+    w.location.hash = '#settings'; await wait(80);
+    E(`const s=document.querySelector('[data-act-change="limits"]');s.value='au';s.dispatchEvent(new Event('change',{bubbles:true}))`); await wait(80);
+    eq(E('state.settings.limits'), 'au', 'setting saved');
+    const txt = E('document.querySelector("#sec-limits").innerText');
+    ok(/Standard 3\.2\.2/.test(txt) && /stay frozen/.test(txt), 'sources and gaps not shown');
+    eq([E(`judge('fridge',6)`), E(`judge('hold',60)`), E(`judge('reheat',60)`)], ['fail', 'pass', 'pass'], 'Australian limits not applied');
+    // two-stage cooling: 21°C within 2 hours, then 5°C within 6 hours of the start
+    const startTs = Date.now() - 60 * 60000;
+    E(`state.cooling=[{id:'c1',item:'Rice',startTs:${startTs},startTemp:70,user:state.user,stages:LIM().cool,stage:0}]`);
+    let p = E(`A.coolCheck({id:'c1'})`); await wait(60); await key(20); await p;
+    eq(E('state.cooling[0].stage'), 1, 'did not move on to stage 2');
+    eq(E(`state.records.at(-1).result`), 'pass', 'stage 1 not recorded as a pass');
+    eq(E(`state.records.at(-1).lim`), 'au', 'record does not say which limits judged it');
+    p = E(`A.coolCheck({id:'c1'})`); await wait(60); await key(4); await p;
+    eq(E('state.cooling.length'), 0, 'batch not finished at 4°C');
+    ok(/Critical limits follow the Australia limits/.test(E('planBody()')), 'HACCP plan does not name the limits');
+    E(`const s=document.querySelector('[data-act-change="limits"]');s.value='uk';s.dispatchEvent(new Event('change',{bubbles:true}))`); await wait(80);
+    eq(E(`judge('fridge',6)`), 'warn', 'back to UK limits');
+  }],
+
   ['No errors anywhere', async () => { eq(errors, [], 'errors') }],
 ];
 

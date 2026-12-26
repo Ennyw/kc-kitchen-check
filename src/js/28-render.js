@@ -28,7 +28,7 @@ function renderNav(view){
   $('#siteName').textContent=state.settings.site;
 }
 let lastPhaseKey='';
-function phaseKey(){return state.batches.map(b=>b.id+':'+batchInfo(b).phase).join('|')+'#'+(state.cooling||[]).map(c=>c.id+':'+coolInfo(c).late).join('|')}
+function phaseKey(){return state.batches.map(b=>b.id+':'+batchInfo(b).phase).join('|')+'#'+(state.cooling||[]).map(c=>{const i=coolInfo(c);return c.id+'.'+i.stage+':'+i.late}).join('|')}
 let route=location.hash.slice(1)||'today';
 const curView=()=>route.split('/')[0];
 function go(r){
@@ -69,7 +69,7 @@ function tick(){if(!state)return;if(DB.stale)pickUpOther();bkTick();
     const urgent=state.batches.filter(b=>['ready','checkdue','expired'].includes(batchInfo(b).phase));
     const prev=lastPhaseKey;
     urgent.forEach(b=>{const ph=batchInfo(b).phase;if(!prev.includes(b.id+':'+ph)){beep();toast({ready:`Spit ${b.spit}: cook time reached. Probe the core temperature.`,checkdue:`Spit ${b.spit}: hold check due`,expired:`Spit ${b.spit}: hold time over. Discard the batch.`}[ph],ph==='expired'?'fail':'warn')}});
-    if(mod('cooling'))(state.cooling||[]).forEach(c=>{if(coolInfo(c).late&&!prev.includes(c.id+':true')){beep();toast(`${c.item}: ${COOL_MINS} minutes are up. Probe it now: it must be 8°C or below.`,'warn')}});
+    if(mod('cooling'))(state.cooling||[]).forEach(c=>{const i=coolInfo(c);if(i.late&&!prev.includes(c.id+'.'+i.stage+':true')){beep();toast(`${c.item}: ${i.mins} minutes are up. Probe it now: it must be ${deg(i.target)} or below.`,'warn')}});
     lastPhaseKey=k;
     if(!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render();else renderNav(curView());
   }

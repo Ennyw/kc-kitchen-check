@@ -56,7 +56,7 @@ function fridgeSteps(slot=curSlot()){
 }
 function saladSteps(slot=curSlot()){
   const done=new Set(todayRecs().filter(r=>r.kind==='salad'&&r.slot===slot).map(r=>r.item));
-  return state.settings.saladItems.filter(i=>!done.has(i)).map(item=>({title:item,sub:'Salad bar · 5°C or below, off the bar above 8°C',kind:'display',actions:ACTIONS.salad,hint:lastHint(r=>r.kind==='salad'&&r.item===item),
+  return state.settings.saladItems.filter(i=>!done.has(i)).map(item=>({title:item,sub:`Salad bar · ${displayText()}`,kind:'display',actions:ACTIONS.salad,hint:lastHint(r=>r.kind==='salad'&&r.item===item),
     save:(t,result,action)=>addRec({kind:'salad',item,slot,temp:t,result,action})}));
 }
 function grillSteps(sv){
@@ -144,7 +144,7 @@ function spark(unit){
   const pts=lastOf(r=>r.kind==='temp'&&r.unitId===unit.id,14).map(r=>r.temp);
   if(pts.length<2)return '';
   const lo=unit.type==='freezer'?-25:-1,hi=unit.type==='freezer'?-10:10,W=200,H=30;
-  const y=t=>H-((Math.min(hi,Math.max(lo,t))-lo)/(hi-lo))*H, lim=unit.type==='freezer'?-15:8;
+  const y=t=>H-((Math.min(hi,Math.max(lo,t))-lo)/(hi-lo))*H, lim=unit.type==='freezer'?(LIM().freeze.warn??LIM().freeze.target):LIM().chill.max;
   const d=pts.map((t,i)=>`${(i/(pts.length-1)*W).toFixed(1)},${y(t).toFixed(1)}`).join(' ');
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(lim)}" y2="${y(lim)}" stroke="#f3b4b4" stroke-dasharray="4 4"/><polyline points="${d}" fill="none" stroke="#1f6f50" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
@@ -169,7 +169,7 @@ V.temps=()=>{
       <div class="unit-name">${esc(it)}</div><div class="unit-temp">${last?last.temp.toFixed(1)+'°':'—'}</div>
       <div class="slots"><span class="${am?'ok':''}">AM ${am?fmtTime(am.ts):'—'}</span><span class="${pm?'ok':''}">PM ${pm?fmtTime(pm.ts):'—'}</span></div></button>`}).join('')}</div>`})()}
   <section class="card" style="margin-top:18px"><div class="card-h"><h2>Today's readings</h2></div>${feed(todayRecs().filter(r=>r.kind==='temp'||r.kind==='salad').reverse())}</section>
-  <p class="muted" style="font-size:13px">Fridges and chilled displays: target 0–5°C, legal maximum 8°C. Freezers: −18°C or colder. Dashed line on the trend shows the limit.</p>`;
+  <p class="muted" style="font-size:13px">Fridges and chilled displays: ${LIM().chill.max>LIM().chill.target?`target 0–${deg(LIM().chill.target)}, legal maximum ${deg(LIM().chill.max)}`:`${deg(LIM().chill.max)} or below`}. Freezers: ${deg(LIM().freeze.target)} or colder. Dashed line on the trend shows the limit.</p>`;
 };
 
 V.rotis=()=>{
@@ -177,7 +177,7 @@ V.rotis=()=>{
   const recs=since(s0).filter(r=>!r.void&&r.kind==='rotis');
   const loaded=sum(recs.filter(r=>r.event==='load').map(r=>r.qty)),wasted=sum(recs.filter(r=>r.event==='discard').map(r=>r.qty));
   const week=since(s0-6*DAY).filter(r=>!r.void&&r.kind==='rotis'),wl=sum(week.filter(r=>r.event==='load').map(r=>r.qty)),ww=sum(week.filter(r=>r.event==='discard').map(r=>r.qty));
-  return `<header class="page-h"><div><h1>Rotisserie chicken</h1><p class="muted">Cook to 75°C+ core · hold at 63°C+ · hold check every ${S.checkEvery} min · maximum hold ${S.holdMins} min</p></div>
+  return `<header class="page-h"><div><h1>Rotisserie chicken</h1><p class="muted">Cook to ${deg(LIM().cook)}+ core · hold ${LIM().holdAbove?'above '+deg(LIM().hold):'at '+deg(LIM().hold)+'+'} · hold check every ${S.checkEvery} min · maximum hold ${S.holdMins} min</p></div>
     <div class="h-actions"><button class="btn primary" data-act="rotisLoad">+ Load new batch</button></div></header>
   <section class="kpis">${kpi('Birds loaded today',loaded)}${kpi('On the spits now',sum(active.map(b=>b.qty)))}${kpi('Wasted today',wasted,wasted?'warn':'pass')}${kpi('7-day waste rate',(wl?Math.round(ww/wl*100):0)+'%',wl&&ww/wl>.08?'warn':'pass')}</section>
   ${active.length?`<div class="batches">${active.map(b=>batchCard(b,false)).join('')}</div>`:`<div class="card"><p class="empty">No batches on. Load a batch to start the cook timer.</p></div>`}
@@ -194,11 +194,11 @@ V.probe=()=>{
     const line=ci?(ci.rec?`✓ ${fmtT(ci.rec.temp)} · ${fmtTime(ci.rec.ts)}`:`Needs probing · ${esc(sv.name)}`):last?`${fmtT(last.temp)} · ${fmtTime(last.ts)}`:'Tap to probe';
     return `<button class="pt ${st}" data-act="probeItem" data-v="${esc(name)}"><b>${esc(name)}</b><small>${line}</small></button>`;
   };
-  return `<header class="page-h"><div><h1>Probe food</h1><p class="muted">Tap an item and type the temperature. ${p.check==='cook'?'Each item has its own target (Settings).':RULE[p.check]}</p></div>
+  return `<header class="page-h"><div><h1>Probe food</h1><p class="muted">Tap an item and type the temperature. ${p.check==='cook'?'Each item has its own target (Settings).':rule(p.check)}</p></div>
     ${sv&&left&&p.check==='cook'?`<div class="h-actions"><button class="btn primary" data-act="roundGrill">Probe the ${left} left for ${esc(sv.name.toLowerCase())}</button></div>`:''}</header>
   <div class="seg" style="margin-bottom:14px">${Object.entries(CHECK).map(([k,v])=>`<button data-act="probeCheck" data-v="${k}" class="${p.check===k?'on':''}">${v}</button>`).join('')}</div>
   <div class="ptiles">${[...state.settings.grillItems.map(g=>g.name),...PROBE_EXTRAS].map(tile).join('')}<button class="pt other" data-act="probeOther"><b>+ Other item</b><small>Type a name</small></button></div>
-  ${mod('cooling')?`<section class="card"><div class="card-h"><h2>Cooling · ${COOL_MINS}-minute timers</h2><button class="btn sm" data-act="coolStart">+ Start cooling</button></div>${coolList()}</section>`:''}
+  ${mod('cooling')?`<section class="card"><div class="card-h"><h2>${LIM().cool.length===1?`Cooling · ${LIM().cool[0].mins}-minute timers`:'Cooling timers'}</h2><button class="btn sm" data-act="coolStart">+ Start cooling</button></div>${coolList()}</section>`:''}
   <section class="card"><div class="card-h"><h2>Today's probe readings</h2></div>${feed(recs.slice().reverse())}</section>
   <section class="card"><div class="card-h"><h2>Weekly probe calibration</h2>${cal?chip(calDue?'warn':'pass'):'<span class="chip warn">Due</span>'}</div>
     <div class="row" style="align-items:center"><p class="muted" style="margin:0;flex:2">Iced water should read 0°C ±1°C, boiling water 100°C ±1°C. ${cal?`Last done ${fmtDate(cal.ts)} by ${esc(first(cal.user))}.`:'Not yet recorded.'}</p>
@@ -266,7 +266,7 @@ V.deliveries=(tab='in')=>{
   const tabs='';
   const exp=expectedToday(),waiting=exp.filter(x=>!x.g);
   const g=ui.gi,sup=g.supplier||(waiting[0]&&waiting[0].o.supplier)||state.suppliers[0].name;
-  const rb=(k,label,v)=>`<button class="readbtn ${v!=null?judge(k,v):''}" data-act="giTemp" data-k="${k}"><span>${label}<br><small>${RULE[k]}</small></span><b>${v!=null?fmtT(v):'Tap to probe'}</b></button>`;
+  const rb=(k,label,v)=>`<button class="readbtn ${v!=null?judge(k,v):''}" data-act="giTemp" data-k="${k}"><span>${label}<br><small>${rule(k)}</small></span><b>${v!=null?fmtT(v):'Tap to probe'}</b></button>`;
   return `<header class="page-h"><div><h1>Goods in</h1><p class="muted">Probe chilled and frozen items between packs, check the delivery, then sign for it.</p></div></header>${tabs}
   ${exp.length?`<section class="card"><div class="card-h"><h2>Expected today</h2><small>From orders you sent</small></div>${exp.map(({o,g:done})=>`<div class="exp"><div><b>${esc(o.supplier)}</b><small>${o.lines.map(l=>`${l.qty} × ${esc(l.name)}`).join(' · ')}</small></div>
     ${done?`<span class="chip ${done.outcome==='missed'?'warn':done.result}">${OUT[done.outcome]} · ${fmtTime(done.ts)}</span>`:`<div class="row" style="flex:0 0 auto;gap:8px"><button class="btn sm" data-act="giMissed" data-v="${esc(o.supplier)}">Didn't arrive</button><button class="btn sm primary" data-act="giPick" data-v="${esc(o.supplier)}">Check it in</button></div>`}</div>`).join('')}</section>`:''}
@@ -295,7 +295,7 @@ V.checks=(list)=>{
   ${doneRec?`<div class="done-banner">✓ ${esc(L.name)} signed off by ${esc(doneRec.user)} at ${fmtTime(doneRec.ts)}${list==='weekly'?' on '+fmtDate(doneRec.ts):''}${doneRec.fails?` · ${doneRec.fails} issue(s) noted`:''}</div>`:''}
   <section class="card"><div class="card-h"><h2>${esc(L.name)}</h2><small>${L.due?'Due by '+state.settings.schedule[L.due]:'Once a week'}</small></div>
   <div class="cl">${L.items.map((it,i)=>{const s=a[i]||{};
-    return `<div class="cli ${s.ok===true?'ok':s.ok===false?'no':''}"><div class="top"><div class="txt">${esc(it.t)}${it.temp?`<br><small>${RULE[it.temp]}</small>`:''}</div>
+    return `<div class="cli ${s.ok===true?'ok':s.ok===false?'no':''}"><div class="top"><div class="txt">${esc(it.t)}${it.temp?`<br><small>${rule(it.temp)}</small>`:''}</div>
       ${it.temp?`<button class="btn sm" data-act="clTemp" data-l="${list}" data-i="${i}">${s.val!=null?fmtT(s.val):'Probe'}</button>`:''}
       <div class="yn"><button class="y ${s.ok===true?'on':''}" data-act="clSet" data-l="${list}" data-i="${i}" data-v="1" aria-label="Yes">✓</button><button class="n ${s.ok===false?'on':''}" data-act="clSet" data-l="${list}" data-i="${i}" data-v="0" aria-label="No">✗</button></div></div>
       ${s.ok===false?`<textarea class="inp" rows="2" data-bind="check.${list}.${i}.note" placeholder="What was wrong and what did you do about it? (required)">${esc(s.note||'')}</textarea>`:''}</div>`}).join('')}</div>

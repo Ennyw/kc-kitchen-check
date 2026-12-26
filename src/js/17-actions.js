@@ -39,7 +39,7 @@ A.logTemp=async d=>{
   const u=state.settings.units.find(x=>x.id===d.id);if(!u)return;
   const t=await askTemp({title:u.name,kind:u.type,hint:lastHint(r=>r.kind==='temp'&&r.unitId===u.id)});if(t==null)return;
   const result=judge(u.type,t);let action;
-  if(result!=='pass'){const c=await askChoice({title:result==='fail'?`${u.name} is too warm`:`${u.name} is borderline`,sub:`${fmtT(t)} — ${RULE[u.type]}. What did you do?`,options:ACTIONS.unit});
+  if(result!=='pass'){const c=await askChoice({title:result==='fail'?`${u.name} is too warm`:`${u.name} is borderline`,sub:`${fmtT(t)} — ${rule(u.type)}. What did you do?`,options:ACTIONS.unit});
     action=c?[...c.choices,c.note].filter(Boolean).join(' · '):''}
   const rec=addRec({kind:'temp',unitId:u.id,unitName:u.name,unitType:u.type,slot:curSlot(),temp:t,result,action});
   render();savedToast(rec,u.name);
@@ -66,7 +66,7 @@ A.voidRec=async d=>{
   r.void={by:state.user||'Unknown',ts:Date.now(),reason:[c.choices[0],c.note].filter(Boolean).join(' · ')};save();render();toast('Record voided. Log the correct reading if needed.');
 };
 A.logSalad=async d=>{
-  const item=d.v,t=await askTemp({title:`Salad bar · ${item}`,sub:'Probe the centre of the item. Target 5°C or below; above 8°C it must come off the bar.',kind:'display',hint:lastHint(r=>r.kind==='salad'&&r.item===item)});if(t==null)return;
+  const item=d.v,t=await askTemp({title:`Salad bar · ${item}`,sub:LIM().chill.max>LIM().chill.target?`Probe the centre of the item. Target ${deg(LIM().chill.target)} or below; above ${deg(LIM().chill.max)} it must come off the bar.`:`Probe the centre of the item. Above ${deg(LIM().chill.max)} it must come off the bar.`,kind:'display',hint:lastHint(r=>r.kind==='salad'&&r.item===item)});if(t==null)return;
   const result=judge('display',t);let action;
   if(result!=='pass'){const c=await askChoice({title:result==='fail'?`${item} is too warm`:`${item} is borderline`,sub:`${fmtT(t)} on the salad bar. What did you do?`,options:ACTIONS.salad});action=c?[...c.choices,c.note].filter(Boolean).join(' · '):''}
   const rec=addRec({kind:'salad',item,slot:curSlot(),temp:t,result,action});
@@ -85,31 +85,31 @@ A.rotisLoad=async()=>{
 };
 A.rotisCook=async d=>{
   const b=state.batches.find(x=>x.id===d.id);if(!b)return;
-  const t=await askTemp({title:`Spit ${b.spit} · core temperature`,sub:'Probe the thickest part of the thigh on 2 birds and enter the lowest reading. Must be 75°C or above.',kind:'cook'});if(t==null)return;
+  const t=await askTemp({title:`Spit ${b.spit} · core temperature`,sub:`Probe the thickest part of the thigh on 2 birds and enter the lowest reading. Must be ${deg(LIM().cook)} or above.`,kind:'cook'});if(t==null)return;
   const result=judge('cook',t);
   if(result==='pass'){b.status='holding';b.cookTemp=t;b.cookTs=Date.now();b.holdStart=Date.now();addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'cook',temp:t,result});toast(`Spit ${b.spit} cooked at ${fmtT(t)} · hold timer started`)}
-  else{addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'cook',temp:t,result,action:'Continued cooking and re-probed'});toast(`${fmtT(t)} is below 75°C. Keep cooking and probe again.`,'fail')}
+  else{addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'cook',temp:t,result,action:'Continued cooking and re-probed'});toast(`${fmtT(t)} is below ${deg(LIM().cook)}. Keep cooking and probe again.`,'fail')}
   save();render();
 };
 A.rotisHold=async d=>{
   const b=state.batches.find(x=>x.id===d.id);if(!b)return;
   const t=await askTemp({title:`Spit ${b.spit} · hold check`,kind:'hold'});if(t==null)return;
   if(judge('hold',t)==='pass'){b.checks.push({ts:Date.now(),temp:t,user:state.user});addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'hold',temp:t,result:'pass'});toast(`Hold check OK · ${fmtT(t)}`);save();render();return}
-  const opts=b.reheated?['Discarded']:['Reheated to 75°C+ (once only)','Discarded'];
-  const c=await askChoice({title:`Spit ${b.spit} has dropped below 63°C`,sub:`${fmtT(t)}. ${b.reheated?'This batch has already been reheated once, so it must be discarded.':'Reheat once to 75°C, or discard.'}`,options:opts,multi:false,confirm:'Continue'});
+  const opts=b.reheated?['Discarded']:[ACTIONS.hold[0],'Discarded'];
+  const c=await askChoice({title:`Spit ${b.spit} has dropped below ${deg(LIM().hold)}`,sub:`${fmtT(t)}. ${b.reheated?'This batch has already been reheated once, so it must be discarded.':`Reheat once to ${deg(LIM().reheat)}, or discard.`}`,options:opts,multi:false,confirm:'Continue'});
   const reheat=c&&c.choices[0].startsWith('Reheat');
   addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'hold',temp:t,result:'fail',action:c?c.choices[0]:''});
   if(reheat){const t2=await askTemp({title:`Spit ${b.spit} · reheat`,kind:'reheat'});
     if(t2!=null&&judge('reheat',t2)==='pass'){b.reheated=true;b.checks.push({ts:Date.now(),temp:t2,user:state.user});addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:'reheat',temp:t2,result:'pass'});toast(`Reheated to ${fmtT(t2)}`);save();render();return}
-    if(t2!=null)toast('Reheat did not reach 75°C. Batch discarded.','fail');else{save();render();return}}
-  if(c){endBatch(b,'discard',b.qty,'Dropped below 63°C');toast(`Spit ${b.spit} discarded · ${b.qty} birds logged as waste`,'warn')}
+    if(t2!=null)toast(`Reheat did not reach ${deg(LIM().reheat)}. Batch discarded.`,'fail');else{save();render();return}}
+  if(c){endBatch(b,'discard',b.qty,`Dropped below ${deg(LIM().hold)}`);toast(`Spit ${b.spit} discarded · ${b.qty} birds logged as waste`,'warn')}
   render();
 };
 A.rotisSold=d=>{const b=state.batches.find(x=>x.id===d.id);if(!b)return;endBatch(b,'sold');toast(`Spit ${b.spit} sold out`);render()};
 A.rotisDiscard=async d=>{
   const b=state.batches.find(x=>x.id===d.id);if(!b)return;
   const r=await askQty({title:`Discard spit ${b.spit}`,sub:'How many birds are going in the bin?',value:b.qty,min:0,max:b.qty,confirm:'Log waste & clear spit',
-    extra:`<div class="fld"><span>Reason</span><div class="seg" data-extra="reason">${['Hold time reached','Below 63°C','Dropped / damaged','Overcooked'].map((x,i)=>`<button data-v="${x}" class="${i===0?'on':''}">${x}</button>`).join('')}</div></div>`});
+    extra:`<div class="fld"><span>Reason</span><div class="seg" data-extra="reason">${['Hold time reached',`Below ${deg(LIM().hold)}`,'Dropped / damaged','Overcooked'].map((x,i)=>`<button data-v="${x}" class="${i===0?'on':''}">${x}</button>`).join('')}</div></div>`});
   if(!r)return;endBatch(b,'discard',r.n,r.reason);toast(`${r.n} birds logged as waste`,'warn');render();
 };
 A.probeCheck=d=>{ui.probe.check=d.v;render()};
@@ -135,19 +135,25 @@ function coolList(){
     <div class="cool-t"><small>${i.late?'Over by':'Probe within'}</small><b data-until="${i.due}" data-over="1">${fmtDur(Math.abs(i.left))}</b></div><button class="btn sm ${i.late?'primary':''}" data-act="coolCheck" data-id="${c.id}">Probe</button></div>`}).join('')}</div>`;
 }
 A.coolStart=async()=>{
-  const opts=[...new Set([...state.settings.grillItems.map(g=>g.name),...PROBE_EXTRAS])];
-  const item=await askItem('What are you cooling?',`Starts a ${COOL_MINS}-minute timer. It must be 8°C or below when you probe it.`,opts);if(!item)return;
+  const opts=[...new Set([...state.settings.grillItems.map(g=>g.name),...PROBE_EXTRAS])],S=LIM().cool,due=()=>fmtTime(Date.now()+S[0].mins*MIN);
+  const item=await askItem('What are you cooling?',S.length===1?`Starts a ${S[0].mins}-minute timer. It must be ${deg(S[0].t)} or below when you probe it.`:`Starts a timer. ${coolText()}.`,opts);if(!item)return;
   const t=await askTemp({title:`${item}: starting temperature`,sub:'Probe it as it goes into the blast chiller or fridge'});if(t==null)return;
-  (state.cooling||(state.cooling=[])).push({id:uid(),item,startTs:Date.now(),startTemp:t,user:state.user||'Unknown'});
-  addRec({kind:'probe',item,check:'cool',temp:t,result:'info',note:`Cooling started · probe by ${fmtTime(Date.now()+COOL_MINS*MIN)}`});
-  render();toast(`${item}: cooling timer started. Probe it by ${fmtTime(Date.now()+COOL_MINS*MIN)}.`);
+  // a batch keeps the stages it started with, so a change of limits mid-way doesn't move its deadline
+  (state.cooling||(state.cooling=[])).push({id:uid(),item,startTs:Date.now(),startTemp:t,user:state.user||'Unknown',...(limId()==='uk'?{}:{stages:S,stage:0})});
+  addRec({kind:'probe',item,check:'cool',temp:t,result:'info',note:`Cooling started · probe by ${due()}`});
+  render();toast(`${item}: cooling timer started. Probe it by ${due()}.`);
 };
 A.coolCheck=async d=>{
   const c=(state.cooling||[]).find(x=>x.id===d.id);if(!c)return;
-  const t=await askTemp({title:`${c.item}: cooling check`,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)}. Must be 8°C or below within ${COOL_MINS} minutes.`,kind:'cool'});if(t==null)return;
-  const i=coolInfo(c),mins=Math.round((Date.now()-c.startTs)/MIN);
-  if(t>8&&!i.late){addRec({kind:'probe',item:c.item,check:'cool',temp:t,result:'info',note:`Not cool yet after ${mins} min · timer still running`});render();toast(`${fmtT(t)}: not cool yet. Keep cooling and probe again by ${fmtTime(i.due)}.`,'warn');return}
-  let result=judge('cool',t);if(result==='pass'&&Date.now()>i.due+10*MIN)result='warn';
+  const i=coolInfo(c),S=coolStages(c);
+  const t=await askTemp({title:`${c.item}: cooling check`,sub:`Started ${fmtTime(c.startTs)} at ${fmtT(c.startTemp)}. Must be ${deg(i.target)} or below within ${S.length===1?i.mins+' minutes':i.mins/60+' hours of the start'}.`,kind:'cool'});if(t==null)return;
+  const mins=Math.round((Date.now()-c.startTs)/MIN),late=Date.now()>i.due;
+  if(t>i.target&&!late){addRec({kind:'probe',item:c.item,check:'cool',temp:t,result:'info',note:`Not cool yet after ${mins} min · timer still running`});render();toast(`${fmtT(t)}: not cool yet. Keep cooling and probe again by ${fmtTime(i.due)}.`,'warn');return}
+  // an early stage reached in time: on to the next one
+  if(t<=i.target&&!i.last){const nx=S[i.stage+1];c.stage=i.stage+1;
+    addRec({kind:'probe',item:c.item,check:'cool',temp:t,result:Date.now()>i.due+10*MIN?'warn':'pass',note:`Cooling stage ${i.stage+1}: ${deg(i.target)} or below in ${mins} min · next ${deg(nx.t)} or below by ${fmtTime(c.startTs+nx.mins*MIN)}`});
+    save();render();toast(`${c.item}: ${fmtT(t)}. Now get it to ${deg(nx.t)} or below by ${fmtTime(c.startTs+nx.mins*MIN)}.`);return}
+  let result=t<=i.target?'pass':'fail';if(result==='pass'&&Date.now()>i.due+10*MIN)result='warn';
   let action='';
   if(result!=='pass'){const ch=await askChoice({title:`${c.item}: ${fmtT(t)} after ${mins} min`,sub:result==='fail'?'It did not cool in time. What did you do?':'Cool enough, but checked late. What did you do?',options:ACTIONS.cool});action=ch?[...ch.choices,ch.note].filter(Boolean).join(' · '):''}
   addRec({kind:'probe',item:c.item,check:'cool',temp:t,result,action,note:`Cooled from ${fmtT(c.startTemp)} in ${mins} min`});
@@ -168,7 +174,7 @@ async function probeFood(item){
   const g=p.check==='cook'?grillItem(item):null,target=g?g.target:undefined;
   const t=await askTemp({title:`${item} · ${CHECK[p.check]}`,sub:g?`Core temperature must reach ${target}°C`:undefined,kind:p.check,target});if(t==null)return;
   const result=g?judgeCook(t,target):judge(p.check,t);let action;
-  if(result!=='pass'){const c=await askChoice({title:`${item} failed the ${CHECK[p.check].toLowerCase()} check`,sub:`${fmtT(t)} — ${g?`must reach ${target}°C`:RULE[p.check]}`,options:ACTIONS[p.check]});action=c?[...c.choices,c.note].filter(Boolean).join(' · '):''}
+  if(result!=='pass'){const c=await askChoice({title:`${item} failed the ${CHECK[p.check].toLowerCase()} check`,sub:`${fmtT(t)} — ${g?`must reach ${target}°C`:rule(p.check)}`,options:ACTIONS[p.check]});action=c?[...c.choices,c.note].filter(Boolean).join(' · '):''}
   const rec=addRec({kind:'probe',item:g?g.name:item,check:p.check,target,temp:t,result,action});render();savedToast(rec,item);
 }
 A.calibrate=async()=>{

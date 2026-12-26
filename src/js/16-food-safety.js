@@ -77,28 +77,28 @@ const planKeyOf=st=>{const S=st.settings;return sha256(JSON.stringify([S.units,S
 const planKey=memo(()=>planKeyOf(state));
 function planSteps(){
   const S=state.settings,U=t=>S.units.filter(u=>u.type===t).map(u=>u.name),sc=S.schedule,days=s=>s.days.map(d=>DOTS[d][0]).join(', ');
-  const act=k=>ACTIONS[k].join('; '),steps=[];
+  const act=k=>ACTIONS[k].join('; '),steps=[],L=LIM();
   steps.push(['Delivery','Harmful bacteria growing in chilled or frozen food that arrived too warm; damaged packaging; out-of-date or wrongly labelled food',
-    'Chilled food 8°C or below (target 5°C); frozen −15°C or colder (target −18°C); packaging intact; in date',
+    `${rule('chilled-in').replace('Chilled deliveries','Chilled food')}; ${rule('frozen-in').replace('Frozen deliveries','frozen')}; packaging intact; in date`,
     `Probe and sign every delivery in Goods in by ${sc.deliveryBy}. ${state.suppliers.map(s=>`${s.name}: ${days(s)}`).join('; ')}`,act('goods'),'Goods in']);
   if(U('fridge').length||U('display').length)steps.push(['Chilled storage','Bacteria growing in food kept too warm',
-    '8°C or below (legal maximum); target 0–5°C',`Every unit twice a day: AM by ${sc.amBy}, PM by ${sc.pmBy}. Units: ${[...U('fridge'),...U('display')].join(', ')}`,act('unit'),'Fridge/freezer']);
-  if(U('freezer').length)steps.push(['Frozen storage','Food thawing and bacteria growing','−18°C or colder; investigate above −15°C',
+    L.chill.max>L.chill.target?`${deg(L.chill.max)} or below (legal maximum); target 0–${deg(L.chill.target)}`:`${deg(L.chill.max)} or below`,`Every unit twice a day: AM by ${sc.amBy}, PM by ${sc.pmBy}. Units: ${[...U('fridge'),...U('display')].join(', ')}`,act('unit'),'Fridge/freezer']);
+  if(U('freezer').length)steps.push(['Frozen storage','Food thawing and bacteria growing',`${deg(L.freeze.target)} or colder${L.freeze.warn!=null?`; investigate above ${deg(L.freeze.warn)}`:''}`,
     `Twice a day with the fridges. Units: ${U('freezer').join(', ')}`,act('unit'),'Fridge/freezer']);
   steps.push(['Preparation','Cross-contamination from raw to ready-to-eat food; allergens getting into the wrong dish; food used past its use-by',
     'Separate boards, knives and areas for raw and ready-to-eat food; hands washed; every prepared item labelled with use-by and allergens',
     'Opening and daily cleaning checklists; prep labels printed from KC','Discard food that is unlabelled, past its use-by or may be contaminated; re-clean the area','Checklist, Label']);
   if(mod('grill')&&S.grillItems.length)steps.push(['Cooking','Bacteria surviving undercooking',
-    `Core temperature 75°C or above (${S.grillItems.filter(g=>g.target!==75).map(g=>`${g.name} ${g.target}°C`).join(', ')||'all items'})`,
+    `Core temperature ${deg(L.cook)} or above (${S.grillItems.filter(g=>g.target!==L.cook).map(g=>`${g.name} ${g.target}°C`).join(', ')||'all items'})`,
     `${PN()}: probe each item every service. Items: ${S.grillItems.map(g=>g.name).join(', ')}. Services: ${S.services.map(s=>`${s.name} ${s.from}–${s.to}`).join(', ')}`,act('cook'),'Food probe']);
   if(mod('rotis'))steps.push(['Rotisserie','Undercooked chicken; bacteria growing during hot holding',
-    `Cook to 75°C or above; hold at 63°C or above for no more than ${S.rotis.holdMins} minutes`,
+    `Cook to ${deg(L.cook)} or above; hold at ${holdText()} for no more than ${S.rotis.holdMins} minutes`,
     `Probe every spit when cooked; hold check every ${S.rotis.checkEvery} minutes; KC times the maximum hold`,act('hold'),'Rotisserie']);
-  steps.push(['Hot holding','Bacteria growing in food kept below 63°C','63°C or above','Probe hot-held food during service',act('hold'),'Food probe']);
-  if(mod('cooling'))steps.push(['Cooling','Bacteria growing while cooked food cools slowly','8°C or below within 90 minutes',
-    'Start a cooling timer when food goes in to chill; probe it before 90 minutes',act('cool'),'Food probe (cooling)']);
-  steps.push(['Reheating','Bacteria surviving in reheated food','75°C or above, reheated once only','Probe reheated food',act('reheat'),'Food probe']);
-  if(mod('salad')&&S.saladItems.length)steps.push(['Chilled display','Bacteria growing in food on display','8°C or below',
+  steps.push(['Hot holding',`Bacteria growing in food kept below ${deg(L.hold)}`,holdText(),'Probe hot-held food during service',act('hold'),'Food probe']);
+  if(mod('cooling'))steps.push(['Cooling','Bacteria growing while cooked food cools slowly',L.cool.length===1?`${deg(L.cool[0].t)} or below within ${L.cool[0].mins} minutes`:coolText(),
+    L.cool.length===1?`Start a cooling timer when food goes in to chill; probe it before ${L.cool[0].mins} minutes`:'Start a cooling timer when food goes in to chill; probe it at each stage before its deadline',act('cool'),'Food probe (cooling)']);
+  steps.push(['Reheating','Bacteria surviving in reheated food',`${deg(L.reheat)} or above${L.reheatOnce?', reheated once only':''}`,'Probe reheated food',act('reheat'),'Food probe']);
+  if(mod('salad')&&S.saladItems.length)steps.push(['Chilled display','Bacteria growing in food on display',`${deg(L.chill.max)} or below`,
     `Probe each item twice a day: by ${S.saladTimes.am} and ${S.saladTimes.pm}. Items: ${S.saladItems.join(', ')}`,act('salad'),'Salad bar']);
   steps.push(['Serving','A guest with an allergy given a dish containing it',
     'Accurate allergen information for every dish; staff trained in allergens',
@@ -117,6 +117,7 @@ function planBody(){
   <h3>2. Hazards, controls and critical limits</h3>
   <p class="muted">Each step of how food moves through this kitchen, what could go wrong, how it is controlled, how it is checked, and what staff do if a check fails. Every check is recorded, signed and timed in KC.</p>
   ${t(['Step','Hazard','Control and critical limit','Monitoring','If it goes wrong','KC record'],planSteps())}
+  ${limitSources(true)}
   <h3>3. Prerequisites</h3>
   ${t(['Area','What we do'],[
     ['Suppliers',`Approved suppliers only: ${state.suppliers.map(s=>`${s.name} (deliveries ${s.days.map(d=>DOTS[d][0]).join(', ')})`).join('; ')}. Every delivery is temperature-checked and signed.`],
@@ -243,6 +244,7 @@ V.settings=()=>{
       <label class="fld" style="margin-top:6px"><span>Ask who is using the tablet after this many quiet minutes (0 = never)</span><input class="inp" type="number" min="0" max="240" data-set="idleMins" value="${S.idleMins??20}" style="max-width:120px"></label></section>
     ${pinsCard()}
     ${langCard()}
+    ${limitsCard()}
     <section class="card"><div class="card-h"><h2>Check cycle times</h2><button class="btn sm" data-act="replan">Plan from opening time</button></div><div class="row">
       ${time('schedule.openAt','Kitchen opens for work',S.schedule.openAt||'07:00')}${time('schedule.closeAt','Kitchen closes',S.schedule.closeAt||'23:00')}</div><div class="row">
       ${time('schedule.amBy','AM fridge temps by',S.schedule.amBy)}${time('schedule.deliveryBy','Deliveries checked by',S.schedule.deliveryBy||'10:30')}${time('schedule.openBy','Opening checks by',S.schedule.openBy)}${time('schedule.cleanBy','Daily cleaning by',S.schedule.cleanBy)}</div><div class="row">
@@ -269,7 +271,7 @@ V.settings=()=>{
       ${on?`<p class="muted" style="font-size:13.5px;margin:0 0 10px">${L.lastOk?`Last sent ${fmtDate(L.lastOk)} at ${fmtTime(L.lastOk)} · ${L.count??0} record(s)${L.confirmed===false?' (sent, but the receiver did not confirm)':''}`:'Nothing sent yet'}${L.err?` · <b style="color:var(--fail)">${esc(L.err)}</b>, KC will try again`:''}</p>`:''}
       <div class="row"><button class="btn" data-act="backupTest">Send a test</button><button class="btn" data-act="backupAll">Send the full history now</button></div></section>`})()}
     <section class="card"><div class="card-h"><h2>${esc(PN())}: items to probe every service</h2><button class="btn sm" data-act="grillAdd">+ Add item</button></div>
-      <p class="muted" style="margin-top:0;font-size:14px">Each item needs a passing core-temperature probe in every service. 75°C is the UK guidance; only lower a target if your food safety plan says so.</p>
+      <p class="muted" style="margin-top:0;font-size:14px">Each item needs a passing core-temperature probe in every service. ${deg(LIM().cook)} is the ${esc(LIM().name)} guidance (${esc(LIM().by)}); only lower a target if your food safety plan says so.</p>
       ${S.grillItems.map((g,i)=>`<div class="row" style="align-items:center;margin-bottom:8px"><input class="inp" data-set="grill.${i}.name" value="${esc(g.name)}" aria-label="Item name"><label style="display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0"><input class="inp" type="number" style="width:84px" data-set="grill.${i}.target" value="${g.target}" aria-label="Target core temperature">°C</label><button class="btn sm" style="flex:0;min-width:0" data-act="grillDel" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}
       <h3 class="sub-h" style="margin-top:18px">Services</h3>
       ${S.services.map((sv,i)=>`<div class="wrow"><input class="inp" data-set="service.${i}.name" value="${esc(sv.name)}" aria-label="Service name"><input class="inp" type="time" data-set="service.${i}.from" value="${sv.from}" aria-label="From"><input class="inp" type="time" data-set="service.${i}.to" value="${sv.to}" aria-label="To">${S.services.length>1?`<button class="btn sm" data-act="serviceDel" data-i="${i}" aria-label="Remove">✕</button>`:''}</div>`).join('')}
@@ -299,3 +301,16 @@ V.settings=()=>{
   </div></div>`;
 };
 
+
+// where this site's temperature limits come from: shown in Settings and printed in the HACCP plan
+function limitSources(plan){const L=LIM();
+  return `<p class="muted"${plan?'':' style="font-size:13.5px"'}>${plan?`Critical limits follow the ${esc(L.name)} limits (${esc(L.by)}). Sources:`:'Where each number comes from:'}</p>
+  <ul class="lim-src">${L.src.map(([what,s])=>`<li>${esc(what)}: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a></li>`).join('')}</ul>
+  ${L.gaps.length?`<p class="muted"${plan?'':' style="font-size:13.5px"'}>Where ${esc(L.by)} gives no figure, KC uses the UK check instead:</p><ul class="lim-src">${L.gaps.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}`}
+function limitsCard(){const k=limId();
+  return `<section class="card" id="sec-limits"><div class="card-h"><h2>Temperature limits</h2></div>
+    <label class="fld"><span>Which country's food-safety limits this kitchen follows</span><select class="inp" data-act-change="limits">${Object.entries(LIMIT_SETS).map(([id,L])=>`<option value="${id}" ${id===k?'selected':''}>${esc(L.name)} (${esc(L.by)})</option>`).join('')}</select></label>
+    ${limitSources(false)}
+    <p class="muted" style="font-size:13.5px">A change applies to readings from now on. Records already saved keep the result they were given, and each new reading notes the limits it was judged against.</p></section>`}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.actChange!=='limits'||!Object.hasOwn(LIMIT_SETS,t.value))return;
+  state.settings.limits=t.value;save();render();toast(`Temperature limits: ${LIMIT_SETS[t.value].name} (${LIMIT_SETS[t.value].by})`)});

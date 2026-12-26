@@ -173,3 +173,4 @@ nav a.on .badge{background:var(--card);color:var(--fail)}
   aside{display:none}
   .noprint{display:none!important}
 }
+.lim-src{margin:4px 0 10px;padding-left:20px;font-size:13.5px;color:var(--ink2)}.lim-src li{margin:3px 0}.lim-src a{text-decoration:underline;text-underline-offset:2px}

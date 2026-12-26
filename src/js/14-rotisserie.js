@@ -28,7 +28,7 @@ function batchCard(b,compact){
 function endBatch(b,reason,qty,note){
   b.status='done';b.endTs=Date.now();b.endReason=reason;
   addRec({kind:'rotis',batchId:b.id,spit:b.spit,event:reason,qty:reason==='discard'?qty:undefined,note,result:reason==='discard'?'warn':'info'});
-  if(reason==='discard'&&qty){const w=wasteItems('food').find(x=>/rotis/i.test(x.name));addWaste({area:'food',item:w?w.name:'Rotisserie chicken',qty:w&&/half/i.test(w.unit)?qty*2:qty,reason:/63|temp/i.test(note||'')?'Failed temp check':'Over-produced',note:`Spit ${b.spit}: ${note||'discarded'}`,unit:w?w.unit:'bird'})}
+  if(reason==='discard'&&qty){const w=wasteItems('food').find(x=>/rotis/i.test(x.name));addWaste({area:'food',item:w?w.name:'Rotisserie chicken',qty:w&&/half/i.test(w.unit)?qty*2:qty,reason:/below \d|temp/i.test(note||'')?'Failed temp check':'Over-produced',note:`Spit ${b.spit}: ${note||'discarded'}`,unit:w?w.unit:'bird'})}
   state.batches=state.batches.filter(x=>x.status!=='done');save();
 }
 
