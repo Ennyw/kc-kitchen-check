@@ -28,7 +28,8 @@ const server = createServer(async (req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 
-const browser = await chromium.launch();
+// KC_CHROMIUM: use a Chromium already on the machine instead of the one Playwright downloads
+const browser = await chromium.launch(process.env.KC_CHROMIUM ? { executablePath: process.env.KC_CHROMIUM } : {});
 let code = 1;
 try {
   const page = await browser.newPage();

@@ -33,9 +33,9 @@ async function shrinkPhoto(file){
   let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){
     src=await new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("That file isn't a photo KC can read"))};i.src=u})}
   const W=src.width,H=src.height;if(!W||!H)throw new Error("That file isn't a photo KC can read");
-  let scale=Math.min(1,PHOTO_PX/Math.max(W,H)),q=.8,url='';
+  let scale=Math.min(1,PHOTO_PX/Math.max(W,H)),q=.8;
   for(let i=0;i<8;i++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*scale));c.height=Math.max(1,Math.round(H*scale));
-    c.getContext('2d').drawImage(src,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q);
+    c.getContext('2d').drawImage(src,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',q);
     if(url.length*.75<=PHOTO_BYTES)return{url,w:c.width,h:c.height};if(q>.5)q-=.1;else scale*=.8}
   throw new Error('That photo is too large to keep')}
 const pickPhoto=()=>new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');
