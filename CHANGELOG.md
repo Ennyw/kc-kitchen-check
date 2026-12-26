@@ -1,6 +1,7 @@
 # What's new
 
 ## December 2026
+- **Practise an inspection.** Food safety or Records › **Practise an inspection**: KC asks what an inspector might ask, one question at a time, and looks for the answer in the kitchen's own records. It shows which questions you could answer, which you'd get half way through, and takes you to fix the rest. Three questions send you to look at the kitchen itself. It gives no rating, writes nothing to the records, and stays on the tablet.
 - **Limits for Ireland and Australia.** Settings › Temperature limits lets a kitchen follow FSAI (Ireland) or FSANZ Standard 3.2.2 (Australia) instead of the UK. Each number links to its official source, in Settings and in the HACCP plan; where a source gives no figure, KC says so and uses the UK check. Australian cooling runs as two stages (21°C within 2 hours, then 5°C within 6 hours of the start). Each reading made under another country's limits records which ones. UK limits are unchanged and stay the default.
 - Updated the developer tools (ESLint 10, Playwright 1.66) and turned on Dependabot for weekly tool updates.
 - **A proper phone app.** KC installs from Chrome or Edge on Android (as a real app in the app list) and from Safari on iPhone and iPad (Share › Add to Home Screen). Icons fit Android's shapes, long-press offers Temps, Checks and Records, and Settings explains how to install on whatever device you're using.

@@ -51,7 +51,7 @@ function render(){if(!state)return;
   const fn=view==='settings'&&settingsLocked()?V.locked:V[view]||V.today;
   const y=window.scrollY;
   $('#view').innerHTML=fn(arg);
-  renderNav(view==='labels'?'checks':V[view]?view:'today');
+  renderNav(view==='labels'?'checks':view==='inspect'?'safety':V[view]?view:'today');
   window.scrollTo(0,y);
   lastPhaseKey=phaseKey();
 }
